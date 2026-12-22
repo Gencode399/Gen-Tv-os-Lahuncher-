@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import tv.gen.os.core.place
 import tv.gen.os.R
 import tv.gen.os.cinema.CinemaPage
 import tv.gen.os.control.ControlCenter
@@ -337,17 +338,16 @@ class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel
         depth = 16.u
         focusable(focus, open)
         contentDescription = ctx.getString(R.string.control_center)
-        addView(clock, LayoutParams(-2, -1).apply { leftMargin = 28.ui })
-        addView(moon, LayoutParams(26.ui, 26.ui, Gravity.CENTER_VERTICAL or Gravity.END).apply { rightMargin = 62.ui })
+        place(clock, 28, 0, null, 60)
+        clock.gravity = Gravity.CENTER_VERTICAL
+        place(moon, 136, 17, 26, 26)
         refresh()
     }
 
     fun refresh() {
         face?.let { removeView(it) }
         val p = Os.profiles.current
-        face = Avatar(context, p.initial, p.color).also {
-            addView(it, LayoutParams(44.ui, 44.ui, Gravity.CENTER_VERTICAL or Gravity.END).apply { rightMargin = 8.ui })
-        }
+        face = place(Avatar(context, p.initial, p.color), 172, 8, 44, 44)
         moon.visibility = if (Os.store[Prefs.doNotDisturb]) View.VISIBLE else View.INVISIBLE
         clock.text = Clock.now(context)
     }

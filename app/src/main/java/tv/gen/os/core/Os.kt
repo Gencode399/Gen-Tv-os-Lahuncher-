@@ -55,10 +55,13 @@ object Os {
     fun localized(base: Context): Context {
         val tag = base.applicationContext?.let { if (booted) store[Prefs.language] else it.getSharedPreferences("gen", 0).getString("language", "") }
             ?: base.getSharedPreferences("gen", 0).getString("language", "")
-        if (tag.isNullOrEmpty()) return base
-        val locale = Locale.forLanguageTag(tag)
-        Locale.setDefault(locale)
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
+        val c = if (tag.isNullOrEmpty()) base else {
+            val locale = Locale.forLanguageTag(tag)
+            Locale.setDefault(locale)
+            base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
+        }
+        Ui.rtl = c.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+        return c
     }
 }
 

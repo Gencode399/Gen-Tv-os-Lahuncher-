@@ -5,6 +5,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import tv.gen.os.core.Ui
 import tv.gen.os.HomeActivity
 import tv.gen.os.R
 import tv.gen.os.control.SystemControls
@@ -72,9 +73,9 @@ class SetupPage(stage: Stage) : Page(stage) {
         val next = content
         Spring(0f, 0.5f, 0.95f) {
             next.alpha = it.coerceIn(0f, 1f)
-            next.translationX = (1 - it) * 160.u
+            next.translationX = (1 - it) * 160.u * Ui.dir
             old.alpha = (1 - it).coerceIn(0f, 1f)
-            old.translationX = -it * 160.u
+            old.translationX = -it * 160.u * Ui.dir
         }.to(1f) { removeView(old) }
     }
 
@@ -208,6 +209,10 @@ class SetupPage(stage: Stage) : Page(stage) {
         if (!SystemControls.isDefaultHome(context)) button(R.string.set_default, 620) {
             val ok = (context.activity() as? HomeActivity)?.let { SystemControls.requestDefaultHome(it) } ?: false
             if (!ok) stage.toast(context.getString(R.string.not_supported))
+            // Some TVs open nothing at all, or a screen without a choice.
+            else Os.main.postDelayed({
+                if (step == 4 && hasWindowFocus() && !SystemControls.isDefaultHome(context)) stage.toast(context.getString(R.string.home_fixed))
+            }, 1500)
         }
         button(R.string.next, if (focus == null) 620 else 712) { go(5) }
     }

@@ -16,6 +16,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import tv.gen.os.core.Ui
 import tv.gen.os.R
 import tv.gen.os.core.Os
 import tv.gen.os.core.Spring
@@ -102,7 +103,7 @@ private class Poster(ctx: Context, val title: Title, open: () -> Unit) : View(ct
 class CinemaPage(stage: Stage) : Page(stage) {
     private class Shelf(val name: String, val head: View, val strip: FrameLayout, val posters: List<Poster>) {
         var at = 0
-        val slide = Spring(0f, 0.42f, 0.92f) { strip.translationX = -it }
+        val slide = Spring(0f, 0.42f, 0.92f) { strip.translationX = -it * Ui.dir }
     }
 
     private val ground = GlassScene(context)
@@ -249,8 +250,8 @@ class CinemaPage(stage: Stage) : Page(stage) {
         if (shelves.isEmpty()) return super.dispatchKeyEvent(e)
         val s = shelves[row]
         val moved = when (e.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (s.at > 0) { { s.at-- } } else null
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (s.at < s.posters.size - 1) { { s.at++ } } else null
+            if (Ui.rtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT -> if (s.at > 0) { { s.at-- } } else null
+            if (Ui.rtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT -> if (s.at < s.posters.size - 1) { { s.at++ } } else null
             KeyEvent.KEYCODE_DPAD_UP -> if (row > 0) { { row-- } } else null
             KeyEvent.KEYCODE_DPAD_DOWN -> if (row < shelves.size - 1) { { row++ } } else null
             else -> return super.dispatchKeyEvent(e)

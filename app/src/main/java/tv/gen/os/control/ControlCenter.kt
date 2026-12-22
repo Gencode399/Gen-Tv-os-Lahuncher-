@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import tv.gen.os.core.Ui
 import tv.gen.os.HomeActivity
 import tv.gen.os.R
 import tv.gen.os.core.Os
@@ -93,12 +94,14 @@ private class Tile(
                 c.drawText(title, w / 2, h - 34.u, big)
             }
             Shape.PILL -> {
-                g.drawIn(c, 22.u, h / 2 - 22.u, 44.u)
-                big.textAlign = Paint.Align.LEFT
-                val x = 78.u
-                val room = w - x - 16.u
+                g.drawIn(c, if (Ui.rtl) w - 64.u else 20.u, h / 2 - 22.u, 44.u)
+                big.textAlign = if (Ui.rtl) Paint.Align.RIGHT else Paint.Align.LEFT
+                val x = if (Ui.rtl) w - 74.u else 74.u
+                val room = w - 74.u - 14.u
+                big.textScaleX = 1f
+                big.textSize = 24.u
                 val lines = if (sub.isNotEmpty()) listOf(title, sub) else title.split(' ', limit = 2).takeIf { it.size == 2 && big.measureText(title) > room } ?: listOf(title)
-                big.textSize = lines.minOf { fit(it, room, 24.u) }
+                big.textSize = fit(lines.maxByOrNull { big.measureText(it) }!!, room, 24.u)
                 val mid = h / 2 - (big.ascent() + big.descent()) / 2
                 if (lines.size == 1) c.drawText(lines[0], x, mid, big)
                 else {
@@ -112,8 +115,12 @@ private class Tile(
 
     private fun fit(s: String, room: Float, size: Float): Float {
         big.textSize = size
+        big.textScaleX = 1f
         val w = big.measureText(s)
-        return if (w <= room) size else (size * room / w).coerceAtLeast(size * 0.62f)
+        if (w <= room) return size
+        // Long words are narrowed a little before they are made smaller.
+        big.textScaleX = (room / w).coerceAtLeast(0.84f)
+        return (size * room / (w * big.textScaleX)).coerceIn(size * 0.62f, size)
     }
 }
 
@@ -186,7 +193,7 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         tiles.forEachIndexed { i, v ->
             val t = ((it - i * 0.045f) / (1f - i * 0.045f)).coerceAtLeast(0f)
             v.alpha = t.coerceIn(0f, 1f)
-            v.translationX = (1f - t) * 70.u
+            v.translationX = (1f - t) * 70.u * Ui.dir
             v.translationY = -(1f - t) * (30 + 16 * i).u
         }
         header.alpha = it.coerceIn(0f, 1f)
@@ -334,7 +341,7 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         p.place(context.label(title, 28, 650), 34, 30)
         build(p)
         place(p, X - 484, y, 460, h)
-        p.pivotX = 460.u
+        p.pivotX = if (Ui.rtl) 0f else 460.u
         p.pivotY = h.u / 3
         detail = p
         Spring(0f, 0.36f, 0.76f) {

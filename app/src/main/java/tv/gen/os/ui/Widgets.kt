@@ -116,34 +116,42 @@ class PillRow(
         val ink = mix(if (destructive) 0xffff6b62.toInt() else -1, if (destructive) 0xffd3261d.toInt() else 0xff0b0c0e.toInt(), f)
         val soft = mix(white(0.5f), 0x99000000.toInt(), f)
         val mid = height / 2f - (t.ascent() + t.descent()) / 2
+        val w = width.toFloat()
+        // Laid out from the reading edge; mirrored when the language reads from the right.
+        fun at(x: Float, size: Float) = if (Ui.rtl) w - x - size else x
         var left = 30.u
         if (icon != null) {
             icon.setTint(ink)
-            icon.drawIn(c, left, height / 2f - 17.u, 34.u)
+            icon.drawIn(c, at(left, 34.u), height / 2f - 17.u, 34.u)
             left += 50.u
         }
-        var right = width - 30.u
+        var right = w - 30.u
         if (chevron) {
             chevronIcon.setTint(soft)
+            c.save()
+            if (Ui.rtl) c.scale(-1f, 1f, w / 2, 0f)
             chevronIcon.drawIn(c, right - 22.u, height / 2f - 13.u, 26.u)
+            c.restore()
             right -= 36.u
         }
         if (checked == true) {
             checkIcon.setTint(ink)
-            checkIcon.drawIn(c, right - 28.u, height / 2f - 15.u, 30.u)
+            checkIcon.drawIn(c, at(right - 28.u, 30.u), height / 2f - 15.u, 30.u)
             right -= 40.u
         }
         if (value.isNotEmpty()) {
             t.color = soft
             val room = (right - left) * 0.55f
             val shown = TextUtils.ellipsize(value, t, room, TextUtils.TruncateAt.END).toString()
-            right -= t.measureText(shown)
-            c.drawText(shown, right, mid, t)
+            val size = t.measureText(shown)
+            right -= size
+            c.drawText(shown, at(right, size), mid, t)
             right -= 18.u
         }
         t.color = ink
         val shown = TextUtils.ellipsize(title, t, right - left, TextUtils.TruncateAt.END).toString()
-        c.drawText(shown, if (centered) (width - t.measureText(shown)) / 2 else left, mid, t)
+        val size = t.measureText(shown)
+        c.drawText(shown, if (centered) (w - size) / 2 else at(left, size), mid, t)
     }
 }
 
@@ -175,7 +183,7 @@ class PillList(ctx: Context) : ScrollView(ctx) {
 
     fun header(text: String) {
         val l = context.label(text.uppercase(resources.configuration.locales[0]), 22, 600, white(0.42f))
-        l.setPadding(30.ui, 22.ui, 0, 0)
+        l.setPadding(30.ui, 22.ui, 30.ui, 0)
         add(l, 60.ui, 6.ui)
     }
 
@@ -273,7 +281,7 @@ class ContextMenu(
         val w = 440
         val h = items.size * 76 + 36
         val s = Ui.scale
-        val toRight = anchor.right / s + 24 + w < 1890
+        val toRight = if (Ui.rtl) anchor.left / s - 24 - w < 30 else anchor.right / s + 24 + w < 1890
         val x = if (toRight) anchor.right / s + 24 else anchor.left / s - 24 - w
         val y = (anchor.centerY() / s - h / 2f).coerceIn(40f, 1040f - h)
         addView(card, LayoutParams(w.ui, h.ui).apply { leftMargin = x.ui; topMargin = y.ui })
@@ -363,7 +371,7 @@ fun TextView.lines(max: Int) = apply {
     ellipsize = TextUtils.TruncateAt.END
 }
 
-/** Darkens artwork towards the left, right and bottom so text on it stays readable. */
+/** Darkens artwork towards the reading edge ([left]), the far edge ([right]) and the bottom so text on it stays readable. */
 class Shade(ctx: Context, private val left: Float, private val right: Float, private val bottom: Float) : View(ctx) {
     private val paints = ArrayList<Paint>()
 
@@ -372,8 +380,9 @@ class Shade(ctx: Context, private val left: Float, private val right: Float, pri
         fun add(a: Float, x0: Float, y0: Float, x1: Float, y1: Float) {
             if (a > 0f) paints += Paint().apply { shader = LinearGradient(x0, y0, x1, y1, (a * 255).toInt() shl 24, 0, Shader.TileMode.CLAMP) }
         }
-        add(left, 0f, 0f, w * 0.62f, 0f)
-        add(right, w * 0.85f, 0f, w * 0.4f, 0f)
+        val x = if (Ui.rtl) w.toFloat() else 0f
+        add(left, x, 0f, x + w * 0.62f * Ui.dir, 0f)
+        add(right, x + w * 0.85f * Ui.dir, 0f, x + w * 0.4f * Ui.dir, 0f)
         add(bottom, 0f, h * 0.78f, 0f, h * 0.32f)
     }
 

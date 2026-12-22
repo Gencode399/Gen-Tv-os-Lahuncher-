@@ -2,6 +2,7 @@ package tv.gen.os.core
 
 import android.content.Context
 import android.graphics.Typeface
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -20,6 +21,12 @@ object Ui {
         private set
     var height = 1080
         private set
+
+    /** Arabic, Persian, Hebrew and Urdu read from the right, so [place] mirrors the whole layout. */
+    var rtl = false
+
+    /** 1, or -1 when the layout is mirrored: for horizontal motion and arrow keys. */
+    val dir get() = if (rtl) -1 else 1
 
     private val faces = HashMap<Int, Typeface>()
 
@@ -52,10 +59,13 @@ fun mix(a: Int, b: Int, t: Float): Int {
 fun white(alpha: Float) = ((alpha.coerceIn(0f, 1f) * 255).roundToInt() shl 24) or 0xffffff
 fun black(alpha: Float) = (alpha.coerceIn(0f, 1f) * 255).roundToInt() shl 24
 
-/** Places a child at absolute design coordinates. Omitted width/height wrap the content. */
-fun <V : View> ViewGroup.place(view: V, x: Number, y: Number, w: Number? = null, h: Number? = null): V {
+/** Places a child at absolute design coordinates, counted from the right in mirrored layouts. Omitted width/height wrap the content. */
+fun <V : View> ViewGroup.place(view: V, x: Number, y: Number, w: Number? = null, h: Number? = null, mirror: Boolean = true): V {
     val lp = FrameLayout.LayoutParams(w?.ui ?: ViewGroup.LayoutParams.WRAP_CONTENT, h?.ui ?: ViewGroup.LayoutParams.WRAP_CONTENT)
-    lp.leftMargin = x.ui
+    if (mirror && Ui.rtl) {
+        lp.gravity = Gravity.TOP or Gravity.RIGHT
+        lp.rightMargin = x.ui
+    } else lp.leftMargin = x.ui
     lp.topMargin = y.ui
     addView(view, lp)
     return view
@@ -71,6 +81,7 @@ fun Context.label(text: CharSequence, size: Number, weight: Int = 500, color: In
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size.u)
         setTextColor(color)
         includeFontPadding = false
+        if (Ui.rtl) gravity = Gravity.TOP or Gravity.RIGHT
         letterSpacing = if (size.toFloat() > 40) -0.02f else -0.008f
     }
 }

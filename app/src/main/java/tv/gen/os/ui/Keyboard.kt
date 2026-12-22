@@ -52,9 +52,37 @@ private class Key(ctx: Context, private val text: String, icon: Int = 0, press: 
     }
 }
 
+/** Three rows of up to twelve letters for each script the keyboard can type. Other scripts use the phone or a real keyboard. */
+private object Letters {
+    private val extra = mapOf(
+        "de" to "üöäß", "es" to "ñáéíóú", "gl" to "ñáéíóú", "ca" to "çàéèíòóú", "fr" to "éèàçêùôî", "it" to "àèéìòù",
+        "pt" to "çãõáéêóí", "nl" to "éëï", "sv" to "åöä", "fi" to "åöä", "nb" to "åøæ", "no" to "åøæ", "da" to "åæø", "is" to "ðþæöáéíó",
+        "pl" to "ąęłóśćńż", "cs" to "ěščřžýáí", "sk" to "ľščťžýáí", "hu" to "őúáéűíóü", "ro" to "ăâîșț", "hr" to "šđčćž", "bs" to "šđčćž",
+        "sl" to "ščž", "lt" to "ąčęėįšųū", "lv" to "āčēģīķļņ", "et" to "üõöä", "sq" to "ëç", "vi" to "ăâđêôơư",
+    )
+
+    fun latin(language: String): List<String> {
+        if (language == "tr" || language == "az") return listOf("qwertyuıopğü", "asdfghjklşi" + if (language == "az") "ə" else "", "zxcvbnmöç.-")
+        val more = extra[language].orEmpty() + ".-"
+        return listOf("qwertyuiop" + more.take(2), "asdfghjkl" + more.drop(2).take(3), "zxcvbnm" + more.drop(5)).map { it.take(12) }
+    }
+
+    fun own(language: String): List<String>? = when (language) {
+        "ru", "be", "bg", "kk", "ky", "mn" -> listOf("йцукенгшщзхъ", if (language == "be") "фывапролджэі" else "фывапролджэ", if (language == "be") "ячсмитьбюёў-" else "ячсмитьбюё.-")
+        "uk" -> listOf("йцукенгшщзхї", "фівапролджєґ", "ячсмитьбю.-'")
+        "sr", "mk" -> listOf(if (language == "mk") "љњертѕуиопшѓ" else "љњертзуиопшђ", if (language == "mk") "асдфгхјклчќж" else "асдфгхјклчћж", if (language == "mk") "зџцвбнм.-" else "џцвбнм.-")
+        "el" -> listOf("ςερτυθιοπάέ", "ασδφγηξκλήί", "ζχψωβνμόύώ.-")
+        "ar" -> listOf("ضصثقفغعهخحجد", "شسيبلاتنمكطذ", "ئءؤرىةوزظأإآ")
+        "fa" -> listOf("ضصثقفغعهخحجچ", "شسیبلاتنمکگپ", "ظطزرذدئوژآء-")
+        "ur" -> listOf("صثقفغعہخحجچٹ", "شسیبلاتنمکگپ", "طزرڑذدڈوںآےھ")
+        "he", "iw" -> listOf("קראטוןםפ", "שדגכעיחלךף", "זסבהנמצתץ.-")
+        else -> null
+    }
+}
+
 /** On-screen keyboard for the remote. Physical keyboards type into it as well. */
 @SuppressLint("ViewConstructor")
-class Keyboard(ctx: Context, digitsOnly: Boolean = false, private val changed: (String) -> Unit) : FrameLayout(ctx) {
+class Keyboard(ctx: Context, private val digitsOnly: Boolean = false, private val changed: (String) -> Unit) : FrameLayout(ctx) {
     var text = ""
         set(v) {
             field = v
@@ -63,33 +91,55 @@ class Keyboard(ctx: Context, digitsOnly: Boolean = false, private val changed: (
     var max = 40
     private var shift = false
 
+    /** The interface language's own letters first; Latin is always one key away. */
+    private val language = ctx.resources.configuration.locales[0].language
+    private val layouts = listOfNotNull(Letters.own(language), Letters.latin(language))
+    private var layout = 0
+    private val locale = if (language == "tr" || language == "az") java.util.Locale("tr") else java.util.Locale.ROOT
+
     init {
         clipChildren = false
-        val rows = if (digitsOnly) listOf("123", "456", "789") else listOf("1234567890", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç.-")
+        build()
+    }
+
+    // Letter order never mirrors: Arabic and Hebrew keyboards run in the same direction as Latin ones.
+    private fun key(k: Key, x: Int, y: Int, w: Int, h: Int) = place(k, x, y, w, h, mirror = false)
+
+    private fun build() {
+        removeAllViews()
+        val rows = if (digitsOnly) listOf("123", "456", "789") else listOf("1234567890") + layouts[layout]
         val pitch = if (digitsOnly) 120 else 82
         val size = if (digitsOnly) 104 else 72
         rows.forEachIndexed { r, row ->
             row.forEachIndexed { i, ch ->
-                val key = ch.toString()
-                place(Key(ctx, key.uppercase(java.util.Locale("tr"))) { type(key) }, i * pitch, r * pitch, size, size)
+                val s = ch.toString()
+                key(Key(context, upper(s)) { type(s) }, i * pitch, r * pitch, size, size)
             }
         }
         val y = rows.size * pitch
         if (digitsOnly) {
-            place(Key(ctx, "0") { type("0") }, pitch, y, size, size)
-            place(Key(ctx, ctx.getString(R.string.delete), R.drawable.ic_backspace) { erase() }, 2 * pitch, y, size, size)
-        } else {
-            place(Key(ctx, ctx.getString(R.string.shift), R.drawable.ic_arrow_fat_up) { shift = !shift }, 0, y, 154, size)
-            place(Key(ctx, ctx.getString(R.string.space)) { type(" ") }, 164, y, 482, size)
-            place(Key(ctx, ctx.getString(R.string.delete), R.drawable.ic_backspace) { erase() }, 656, y, 154, size)
+            key(Key(context, "0") { type("0") }, pitch, y, size, size)
+            key(Key(context, context.getString(R.string.delete), R.drawable.ic_backspace) { erase() }, 2 * pitch, y, size, size)
+            return
         }
+        key(Key(context, context.getString(R.string.shift), R.drawable.ic_arrow_fat_up) { shift = !shift }, 0, y, 154, size)
+        key(Key(context, context.getString(R.string.space)) { type(" ") }, 164, y, 482, size)
+        key(Key(context, context.getString(R.string.delete), R.drawable.ic_backspace) { erase() }, 656, y, 154, size)
+        if (layouts.size > 1) key(Key(context, context.getString(R.string.language), R.drawable.ic_globe_simple) {
+            layout = 1 - layout
+            build()
+            getChildAt(childCount - 1).requestFocus()
+        }, 820, y, 154, size)
     }
+
+    /** Letters without a single capital form stay as they are. */
+    private fun upper(s: String) = s.uppercase(locale).takeIf { it.length == 1 } ?: s
 
     private fun type(s: String) {
         if (text.length >= max) return
         // Names start with a capital without touching Shift.
-        val upper = shift || (autoCapital && (text.isEmpty() || text.last() == ' '))
-        text += if (upper) s.uppercase(java.util.Locale("tr")) else s
+        val big = shift || (autoCapital && (text.isEmpty() || text.last() == ' '))
+        text += if (big) upper(s) else s
         shift = false
     }
 

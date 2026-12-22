@@ -5,6 +5,7 @@ import android.graphics.RectF
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import tv.gen.os.core.Ui
 import tv.gen.os.R
 import tv.gen.os.cinema.Cinema
 import tv.gen.os.core.Os
@@ -63,8 +64,8 @@ class HomePage(stage: Stage) : Page(stage) {
     private val shelfShow = Spring(0f, 0.45f, 1f) {
         shelfIn = it
         shelf.alpha = it * (1f - scroll.value / 220.u).coerceIn(0f, 1f)
-        shelfTitle.translationX = (1f - it) * 24.u
-        shelfNote.translationX = (1f - it) * 40.u
+        shelfTitle.translationX = (1f - it) * 24.u * Ui.dir
+        shelfNote.translationX = (1f - it) * 40.u * Ui.dir
     }
     private val changeShelf = Runnable { showShelf() }
 
@@ -168,7 +169,8 @@ class HomePage(stage: Stage) : Page(stage) {
     private fun layoutTiles() {
         val pitch = (1736 - tileW) / (columns - 1)
         tiles.forEachIndexed { i, t ->
-            t.moveTo((92 + (i % columns) * pitch).u, rowTop(i / columns).u)
+            val x = 92 + (i % columns) * pitch
+            t.moveTo((if (Ui.rtl) 1920 - x - tileW else x).u, rowTop(i / columns).u)
         }
     }
 
@@ -280,8 +282,8 @@ class HomePage(stage: Stage) : Page(stage) {
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         val dx = when (e.keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> -1
-            KeyEvent.KEYCODE_DPAD_RIGHT -> 1
+            KeyEvent.KEYCODE_DPAD_LEFT -> -Ui.dir
+            KeyEvent.KEYCODE_DPAD_RIGHT -> Ui.dir
             else -> 0
         }
         val dy = when (e.keyCode) {
@@ -316,7 +318,7 @@ class HomePage(stage: Stage) : Page(stage) {
             Os.sounds.move()
         } else {
             tiles[j].requestFocus()
-            tiles[j].arrive(dx)
+            tiles[j].arrive(dx * Ui.dir)
         }
         return true
     }
