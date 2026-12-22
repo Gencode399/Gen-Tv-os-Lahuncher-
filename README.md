@@ -44,11 +44,13 @@ base64 -w0 gen.jks
 
 81 dil seçilebilir. İngilizce ve Türkçe tamdır. Almanca, Arapça, Çince, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce ve Rusçada menüler çevrilidir, bazı uzun açıklamalar İngilizcedir. Öbür dillerde yalnızca Android'in kendi çevirilerinden alınan terimler vardır, kalanı İngilizce görünür. Eklemek için `tools/strings.<dil>.tsv` dosyasını düzenleyip `tools/i18n.py` çalıştır.
 
+Arapça, Farsça, İbranice ve Urducada düzen sağdan sola aynalanır. Ekran klavyesi Latin, Kiril, Yunan, Arap ve İbrani harflerini içerir; öbür yazılar için telefon ya da gerçek klavye kullanılır.
+
 ## Android'in sınırları
 
 - Denetim Merkezi'nin başka uygulamaların üzerinde açılması için erişilebilirlik izni gerekir. Bazı televizyonlar Ana Ekran tuşunu uygulamalara iletmez; bu durumda ayarlardan Geri tuşu seçilebilir.
 - Wi-Fi, ekran ve Bluetooth ayarları televizyonun kendi ekranını açar. Android bunları normal uygulamalara kapatır.
-- Bazı üreticiler varsayılan ana ekranın değiştirilmesine izin vermez.
+- Çoğu televizyonda fabrika ana ekranının önceliği daha yüksektir ve Gen TV OS seçilse bile Ana Ekran tuşu onu açar. Gen TV OS bunu fark eder; erişilebilirlik izni verilmişse tuşu kendisine yönlendirir (**Ayarlar > Genel**).
 
 ## Gen Sinema
 
