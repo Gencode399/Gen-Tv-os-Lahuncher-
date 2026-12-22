@@ -65,7 +65,7 @@
     <string name="hide">Gizle</string>
     <string name="hide_home">Ana ekranda gizle</string>
     <string name="hold_button">Basılı tutunca aç</string>
-    <string name="home_fixed">Bu televizyon kendi ana ekranını bırakmıyor. Sonraki adımda Gen TV OS\'i açarsan Ana Ekran tuşu onu açar.</string>
+    <string name="home_fixed">Bu televizyon kendi ana ekranını bırakmıyor. Erişilebilirlik ayarlarında Gen TV OS\'i açarsan Ana Ekran tuşu onu açar.</string>
     <string name="home_key">Ana Ekran tuşu Gen TV OS\'i açsın</string>
     <string name="home_key_note">Hep kendi ana ekranına dönen televizyonlar için. Erişilebilirlik ayarlarında Gen TV OS açık olmalıdır.</string>
     <string name="home_screen">Ana Ekran</string>

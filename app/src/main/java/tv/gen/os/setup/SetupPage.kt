@@ -6,7 +6,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import tv.gen.os.core.Ui
-import tv.gen.os.HomeActivity
 import tv.gen.os.R
 import tv.gen.os.control.SystemControls
 import tv.gen.os.core.Os
@@ -22,7 +21,6 @@ import tv.gen.os.glass.GlassScene
 import tv.gen.os.home.Art
 import tv.gen.os.home.Backdrop
 import tv.gen.os.settings.Catalog
-import tv.gen.os.settings.activity
 import tv.gen.os.system.PairServer
 import tv.gen.os.ui.Page
 import tv.gen.os.ui.PillList
@@ -207,12 +205,7 @@ class SetupPage(stage: Stage) : Page(stage) {
     private fun homeApp() {
         title(R.string.default_home, R.string.default_home_note, R.drawable.ic_house_simple_fill)
         if (!SystemControls.isDefaultHome(context)) button(R.string.set_default, 620) {
-            val ok = (context.activity() as? HomeActivity)?.let { SystemControls.requestDefaultHome(it) } ?: false
-            if (!ok) stage.toast(context.getString(R.string.not_supported))
-            // Some TVs open nothing at all, or a screen without a choice.
-            else Os.main.postDelayed({
-                if (step == 4 && hasWindowFocus() && !SystemControls.isDefaultHome(context)) stage.toast(context.getString(R.string.home_fixed))
-            }, 1500)
+            stage.chooseHome()
         }
         button(R.string.next, if (focus == null) 620 else 712) { go(5) }
     }

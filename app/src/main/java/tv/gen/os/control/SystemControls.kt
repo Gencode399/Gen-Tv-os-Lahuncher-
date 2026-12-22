@@ -42,11 +42,11 @@ object SystemControls {
 
     private fun open(ctx: Context, action: String) = Os.apps.start(ctx, Intent(action))
 
+    /**
+     * What the Home button really opens. The home role is not enough: many TVs give their own
+     * launcher a higher priority, and it then wins even when Gen TV OS holds the role.
+     */
     fun isDefaultHome(ctx: Context): Boolean {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val rm = ctx.getSystemService(RoleManager::class.java)
-            if (rm.isRoleAvailable(RoleManager.ROLE_HOME)) return rm.isRoleHeld(RoleManager.ROLE_HOME)
-        }
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         return ctx.packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == ctx.packageName
     }

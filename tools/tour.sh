@@ -98,9 +98,10 @@ adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAcc
 adb shell settings put secure accessibility_enabled 1
 adb shell am start -a android.settings.SETTINGS >/dev/null
 sleep 5
-press 172 2; shot 36-global 4
+HK=172; [ -n "$DEV" ] && HK=102 # The emulator keyboard has its Home key here.
+press $HK 2; shot 36-global 4
 key $BACK; shot 37-global-closed 2
-press 172 0; shot 38-home-key 4
+press $HK 0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"

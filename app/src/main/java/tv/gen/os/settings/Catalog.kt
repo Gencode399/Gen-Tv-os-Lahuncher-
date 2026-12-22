@@ -85,7 +85,7 @@ class Catalog(private val stage: Stage) {
             Row.Header(s(R.string.software)),
             Row.Act(s(R.string.update), Updater.version(ctx), s(R.string.update_note)) { checkUpdate() },
             Row.Act(s(R.string.default_home), if (SystemControls.isDefaultHome(ctx)) s(R.string.on) else s(R.string.off), s(R.string.default_home_note), chevron = true) {
-                (ctx.activity() as? HomeActivity)?.let { system(SystemControls.requestDefaultHome(it)) }
+                stage.chooseHome()
             },
             Row.Toggle(s(R.string.home_key), Prefs.homeButton, s(R.string.home_key_note)),
             Row.Header(s(R.string.reset)),

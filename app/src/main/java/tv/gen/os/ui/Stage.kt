@@ -9,6 +9,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import tv.gen.os.settings.activity
+import tv.gen.os.control.SystemControls
+import tv.gen.os.HomeActivity
 import tv.gen.os.core.place
 import tv.gen.os.R
 import tv.gen.os.cinema.CinemaPage
@@ -188,6 +191,27 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
                 if (note === p) note = null
             }
         }, 3200)
+    }
+
+    /** Asks Android to make Gen TV OS the Home app, and says so when the TV does not allow it. */
+    fun chooseHome() {
+        val ok = (context.activity() as? HomeActivity)?.let { SystemControls.requestDefaultHome(it) } ?: false
+        // Checked when the system screen closes, or soon after if none opened.
+        homeAsked = ok
+        if (ok) Os.main.postDelayed({ if (hasWindowFocus()) checkHome() }, 1500) else toast(context.getString(R.string.home_fixed))
+    }
+
+    private var homeAsked = false
+
+    private fun checkHome() {
+        if (!homeAsked) return
+        homeAsked = false
+        if (!SystemControls.isDefaultHome(context)) toast(context.getString(R.string.home_fixed))
+    }
+
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        if (has) postDelayed({ checkHome() }, 400) // Android applies the choice a moment later.
     }
 
     private fun lerpY(t: Float) = (-100 + 156 * t).u

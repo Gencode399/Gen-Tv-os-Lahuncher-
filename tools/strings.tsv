@@ -62,7 +62,7 @@ hidden_apps	Hidden apps	Gizli uygulamalar
 hide	Hide	Gizle
 hide_home	Hide from Home Screen	Ana ekranda gizle
 hold_button	Hold to open	Basılı tutunca aç
-home_fixed	This TV keeps its own Home app. Turn on Gen TV OS in the next step and the Home button will open it.	Bu televizyon kendi ana ekranını bırakmıyor. Sonraki adımda Gen TV OS'i açarsan Ana Ekran tuşu onu açar.
+home_fixed	This TV keeps its own Home app. Turn on Gen TV OS in the accessibility settings and the Home button will open it.	Bu televizyon kendi ana ekranını bırakmıyor. Erişilebilirlik ayarlarında Gen TV OS'i açarsan Ana Ekran tuşu onu açar.
 home_key	Home button opens Gen TV OS	Ana Ekran tuşu Gen TV OS'i açsın
 home_key_note	For TVs that always return to their own Home app. Needs Gen TV OS to be turned on in the accessibility settings.	Hep kendi ana ekranına dönen televizyonlar için. Erişilebilirlik ayarlarında Gen TV OS açık olmalıdır.
 home_screen	Home Screen	Ana Ekran

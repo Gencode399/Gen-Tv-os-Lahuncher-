@@ -2,6 +2,7 @@ package tv.gen.os.home
 
 import android.annotation.SuppressLint
 import android.widget.FrameLayout
+import tv.gen.os.core.Ui
 import tv.gen.os.R
 import tv.gen.os.core.Os
 import tv.gen.os.core.Prefs
@@ -59,7 +60,7 @@ class SearchPage(stage: Stage) : Page(stage) {
         found.forEachIndexed { i, a ->
             val t = AppTile(context, a, 310.u, 186.u, { stage.pop(); openLater(a) }, {})
             results.addView(t, FrameLayout.LayoutParams(310.ui, 240.ui))
-            t.moveTo(((i % 2) * 356).u, ((i / 2) * 236).u)
+            t.moveTo((((if (Ui.rtl) 1 - i % 2 else i % 2)) * 356).u, ((i / 2) * 236).u)
         }
     }
 
