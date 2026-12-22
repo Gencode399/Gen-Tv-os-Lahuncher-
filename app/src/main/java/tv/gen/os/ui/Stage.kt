@@ -1,0 +1,367 @@
+package tv.gen.os.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.SystemClock
+import android.view.FocusFinder
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import tv.gen.os.R
+import tv.gen.os.cinema.CinemaPage
+import tv.gen.os.control.ControlCenter
+import tv.gen.os.core.Os
+import tv.gen.os.core.Prefs
+import tv.gen.os.core.Spring
+import tv.gen.os.core.fill
+import tv.gen.os.core.label
+import tv.gen.os.core.u
+import tv.gen.os.core.ui
+import tv.gen.os.core.white
+import tv.gen.os.glass.GlassPanel
+import tv.gen.os.glass.GlassScene
+import tv.gen.os.home.HomePage
+import tv.gen.os.home.ProfilePage
+import tv.gen.os.home.Saver
+import tv.gen.os.settings.Catalog
+import tv.gen.os.settings.SettingsPage
+
+/** One full-screen place in the interface. Focus never leaves it while it is on top. */
+abstract class Page(val stage: Stage) : FrameLayout(stage.context) {
+    private var last: View? = null
+
+    abstract fun focusFirst()
+    open fun back(): Boolean = false
+    open fun shown() {}
+    open fun gone() {}
+    open fun focusables(): List<View> = emptyList()
+
+    fun rememberFocus() {
+        last = findFocus()
+    }
+
+    fun restoreFocus() {
+        val v = last
+        if (v == null || !v.isAttachedToWindow || !v.requestFocus()) focusFirst()
+    }
+
+    override fun focusSearch(focused: View?, direction: Int): View? =
+        FocusFinder.getInstance().findNextFocus(this, focused, direction)
+}
+
+/** Owns the page stack, the overlays above it and everything they need to feel like one system. */
+@SuppressLint("ViewConstructor")
+class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
+    /** Overlays look through this scene at the pages. */
+    val scene = GlassScene(ctx).apply { live = true }
+    private val pages = ArrayList<Page>()
+    private val overlays = ArrayList<Overlay>()
+    private var note: View? = null
+    private var lastInput = SystemClock.uptimeMillis()
+    var active = false
+    val hasOverlay get() = overlays.isNotEmpty()
+
+    init {
+        setBackgroundColor(0xff000000.toInt())
+        clipChildren = false
+        fill(scene)
+    }
+
+    fun isTop(p: Page) = pages.lastOrNull() === p
+
+    fun push(p: Page) {
+        val below = pages.lastOrNull()
+        below?.rememberFocus()
+        pages += p
+        scene.addView(p, LayoutParams(-1, -1))
+        p.alpha = 0f
+        p.shown()
+        p.focusFirst()
+        Spring(0f, 0.42f, 0.95f) {
+            p.alpha = it.coerceIn(0f, 1f)
+            p.scaleX = 0.94f + 0.06f * it
+            p.scaleY = 0.94f + 0.06f * it
+            below?.let { b ->
+                b.scaleX = 1f + 0.05f * it
+                b.scaleY = 1f + 0.05f * it
+            }
+        }.to(1f) {
+            if (below != null && pages.lastOrNull() !== below) below.visibility = View.INVISIBLE
+        }
+    }
+
+    fun pop() {
+        if (pages.size < 2) return
+        val top = pages.removeAt(pages.size - 1)
+        val below = pages.last()
+        below.visibility = View.VISIBLE
+        top.gone()
+        below.shown()
+        below.restoreFocus()
+        Os.sounds.back()
+        Spring(1f, 0.36f, 1f) {
+            top.alpha = it.coerceIn(0f, 1f)
+            top.scaleX = 0.94f + 0.06f * it
+            top.scaleY = 0.94f + 0.06f * it
+            below.scaleX = 1f + 0.05f * it
+            below.scaleY = 1f + 0.05f * it
+        }.to(0f) { scene.removeView(top) }
+    }
+
+    /** Replaces the whole stack, for setup and profile switches. */
+    fun reset(p: Page) {
+        overlays.toList().forEach { dismiss(it) }
+        val old = pages.toList()
+        pages.clear()
+        old.forEach { it.gone() }
+        push(p)
+        Os.main.postDelayed({ old.forEach { scene.removeView(it) } }, 500)
+    }
+
+    /** True while a locked profile has not been opened yet; nothing else may be reached meanwhile. */
+    val guarded get() = Os.profiles.current.locked && pages.any { it is ProfilePage }
+
+    private fun needsPicker() = Os.profiles.current.locked || (Os.store[Prefs.askProfile] && Os.profiles.all.size > 1)
+
+    fun home() {
+        if (guarded || pages.firstOrNull() !is HomePage) return
+        overlays.toList().forEach { dismiss(it) }
+        val home = pages.firstOrNull() as? HomePage ?: return
+        if (pages.size == 1) home.toTop()
+        while (pages.size > 1) pop()
+    }
+
+    fun show(o: Overlay) {
+        if (overlays.isEmpty()) pages.lastOrNull()?.rememberFocus()
+        overlays += o
+        o.close = { dismiss(o) }
+        addView(o, LayoutParams(-1, -1))
+        o.enter()
+    }
+
+    fun dismiss(o: Overlay) {
+        if (!overlays.remove(o)) return
+        // Hand focus back first so the closing overlay cannot swallow the next key press.
+        o.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        val under = overlays.lastOrNull()
+        if (under != null) under.enter() else pages.lastOrNull()?.restoreFocus()
+        o.leave { removeView(o) }
+    }
+
+    fun dialog(title: String, message: String = "", vararg buttons: Pair<String, () -> Unit>) =
+        show(Dialog(context, scene, title, message, buttons.toList()))
+
+    fun toast(text: String) {
+        note?.let { removeView(it) }
+        val p = GlassPanel(context, scene, 44).apply {
+            blur = 20.u
+            tint = 0x70181a1f
+            alpha = 0f
+        }
+        val l = context.label(text, 28, 550).apply {
+            gravity = Gravity.CENTER
+            setPadding(44.ui, 0, 44.ui, 0)
+        }
+        p.addView(l, LayoutParams(-2, -1))
+        addView(p, LayoutParams(-2, 88.ui, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+        note = p
+        val s = Spring(0f, 0.45f, 0.75f) {
+            p.alpha = it.coerceIn(0f, 1f)
+            p.translationY = lerpY(it)
+        }
+        s.to(1f)
+        Os.main.postDelayed({
+            s.to(0f) {
+                removeView(p)
+                if (note === p) note = null
+            }
+        }, 3200)
+    }
+
+    private fun lerpY(t: Float) = (-100 + 156 * t).u
+
+    // Destinations -------------------------------------------------------------------------------
+
+    fun openControl() {
+        if (guarded || pages.firstOrNull() !is HomePage || overlays.any { it is ControlCenter }) return
+        show(ControlCenter(context, scene, object : ControlCenter.Host {
+            override fun search() = push(tv.gen.os.home.SearchPage(this@Stage))
+            override fun profiles() = push(ProfilePage(this@Stage))
+            override fun settings(section: String) = openSettings(section)
+            override fun message(text: String) = toast(text)
+        }))
+    }
+
+    fun openSettings(section: String = "") {
+        val c = Catalog(this)
+        push(SettingsPage(this, c.root()))
+        if (section.isNotEmpty()) c.section(section)?.let { push(SettingsPage(this, it)) }
+    }
+
+    fun openCinema() {
+        if (Os.profiles.current.cinema) push(CinemaPage(this))
+    }
+
+    fun openHome() {
+        val first = HomePage(this)
+        reset(first)
+        if (needsPicker()) push(ProfilePage(this))
+    }
+
+    fun switchProfile(id: String) {
+        Os.profiles.activate(id)
+        Os.applyProfile()
+        reset(HomePage(this))
+    }
+
+    fun wake() {
+        if (pages.firstOrNull() !is HomePage || pages.any { it is ProfilePage }) return
+        if (needsPicker()) push(ProfilePage(this))
+    }
+
+    fun recreate() = restart()
+
+    // Input --------------------------------------------------------------------------------------
+
+    private val idle = object : Runnable {
+        override fun run() {
+            val minutes = Os.store[Prefs.saverAfter]
+            val quiet = SystemClock.uptimeMillis() - lastInput
+            if (active && minutes > 0 && quiet > minutes * 60_000L && !keepAwake && overlays.none { it is Saver } && pages.firstOrNull() is HomePage) {
+                show(Saver(context))
+            }
+            postDelayed(this, 10_000)
+        }
+    }
+
+    /** Set by the player so the screen saver never interrupts a film. */
+    var keepAwake = false
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        postDelayed(idle, 10_000)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(idle)
+        super.onDetachedFromWindow()
+    }
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        lastInput = SystemClock.uptimeMillis()
+        val top = overlays.lastOrNull()
+        if (top is Saver) {
+            if (e.action == KeyEvent.ACTION_UP) dismiss(top)
+            return true
+        }
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
+                if (e.action == KeyEvent.ACTION_UP) back()
+                return true
+            }
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS -> {
+                if (e.action == KeyEvent.ACTION_UP && pages.firstOrNull() is HomePage) {
+                    if (top is ControlCenter) dismiss(top) else openControl()
+                }
+                return true
+            }
+        }
+        if (top != null) return top.dispatchKeyEvent(e) || arrows(top, e)
+        return super.dispatchKeyEvent(e)
+    }
+
+    /** Moves focus inside an overlay without letting it escape to the page below. */
+    private fun arrows(o: Overlay, e: KeyEvent): Boolean {
+        val dir = when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP
+            KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN
+            KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT
+            KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT
+            else -> return false
+        }
+        if (e.action == KeyEvent.ACTION_DOWN) {
+            FocusFinder.getInstance().findNextFocus(o, o.findFocus(), dir)?.requestFocus(dir)
+        }
+        return true
+    }
+
+    fun back() {
+        val o = overlays.lastOrNull()
+        if (o != null) {
+            if (!o.back()) {
+                Os.sounds.back()
+                dismiss(o)
+            }
+            return
+        }
+        val p = pages.lastOrNull() ?: return
+        if (!p.back()) pop()
+    }
+}
+
+/** Clock, Do Not Disturb mark and profile picture in the top corner; opens Control Center. */
+@SuppressLint("ViewConstructor")
+class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel(ctx, scene, 30) {
+    private val clock = ctx.label("", 27, 600).apply { gravity = Gravity.CENTER_VERTICAL }
+    private val moon = View(ctx).apply { background = ctx.glyph(R.drawable.ic_moon_fill) }
+    private var face: Avatar? = null
+    private val focus = Spring(0f, 0.3f, 0.8f) {
+        lit = it.coerceIn(0f, 1f)
+        scaleX = 1f + 0.08f * it
+        scaleY = 1f + 0.08f * it
+        val ink = tv.gen.os.core.mix(-1, 0xff0b0c0e.toInt(), it)
+        clock.setTextColor(ink)
+        moon.background.setTint(ink)
+    }
+    private val tick = object : Runnable {
+        override fun run() {
+            clock.text = Clock.now(context)
+            postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000 + 50)
+        }
+    }
+
+    init {
+        tint = 0x33000000
+        blur = 12.u
+        depth = 16.u
+        focusable(focus, open)
+        contentDescription = ctx.getString(R.string.control_center)
+        addView(clock, LayoutParams(-2, -1).apply { leftMargin = 28.ui })
+        addView(moon, LayoutParams(26.ui, 26.ui, Gravity.CENTER_VERTICAL or Gravity.END).apply { rightMargin = 62.ui })
+        refresh()
+    }
+
+    fun refresh() {
+        face?.let { removeView(it) }
+        val p = Os.profiles.current
+        face = Avatar(context, p.initial, p.color).also {
+            addView(it, LayoutParams(44.ui, 44.ui, Gravity.CENTER_VERTICAL or Gravity.END).apply { rightMargin = 8.ui })
+        }
+        moon.visibility = if (Os.store[Prefs.doNotDisturb]) View.VISIBLE else View.INVISIBLE
+        clock.text = Clock.now(context)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        tick.run()
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(tick)
+        super.onDetachedFromWindow()
+    }
+}
+
+object Clock {
+    fun now(ctx: Context): String {
+        val pattern = if (Os.store[Prefs.clock24]) "HH:mm" else "h:mm a"
+        return java.text.SimpleDateFormat(pattern, ctx.resources.configuration.locales[0]).format(java.util.Date())
+    }
+
+    fun date(ctx: Context): String {
+        val l = ctx.resources.configuration.locales[0]
+        return java.text.SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(l, "EEEEdMMMM"), l).format(java.util.Date())
+    }
+}

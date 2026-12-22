@@ -1,0 +1,199 @@
+about	About	Hakkında
+accessibility	Accessibility	Erişilebilirlik
+add_addon	Add an add-on	Eklenti ekle
+add_addon_note	Works with every add-on that speaks the Stremio protocol, including those used in Nuvio.	Nuvio'da kullandıkların dahil, Stremio protokolünü konuşan her eklentiyle çalışır.
+add_profile	Add profile	Profil ekle
+addon_added	%1$s was added	%1$s eklendi
+addon_failed	That address is not a working add-on. Scan the new code and try again.	Bu adres çalışan bir eklenti değil. Yeni kodu okutup tekrar dene.
+addon_url	Add-on address (manifest.json)	Eklenti adresi (manifest.json)
+addons	Add-ons	Eklentiler
+all	All	Tümü
+allowed	Allowed	İzinli
+app_failed	This app could not be opened	Bu uygulama açılamadı
+app_info	App info	Uygulama bilgisi
+appearance	Appearance	Görünüm
+apps	Apps	Uygulamalar
+ask_profile	Who is watching	Kim izliyor ekranı
+ask_profile_note	Asks for a profile each time Gen TV OS starts.	Gen TV OS her açıldığında profil sorar.
+audio	Audio	Ses
+audio_subtitles	Audio and Subtitles	Ses ve Altyazı
+automatic	Automatic	Otomatik
+bold_text	Bold text	Kalın yazı
+button	Button	Tuş
+button_back	Back	Geri
+button_home	Home	Ana Ekran
+cancel	Cancel	Vazgeç
+cinema	Gen Cinema	Gen Sinema
+cinema_connect	Connect Stremio	Stremio'yu bağla
+cinema_empty	Your add-ons do not offer any catalogs yet.	Eklentilerin henüz bir katalog sunmuyor.
+cinema_note	A player for your own accounts and add-ons. Gen Cinema does not provide any videos itself.	Kendi hesapların ve eklentilerin için bir oynatıcı. Gen Sinema kendisi video sunmaz.
+cinema_offline	Could not reach the internet. Check the network and try again.	İnternete ulaşılamadı. Ağı kontrol edip tekrar dene.
+cinema_permission_note	Only profiles with permission can see Gen Cinema on the Home Screen, in search and in Settings.	Gen Sinema'yı ana ekranda, aramada ve ayarlarda yalnızca izinli profiller görür.
+clock_24	24-hour time	24 saat biçimi
+color	Color	Renk
+color_changed	Color changed	Renk değişti
+connected	Connected	Bağlı
+contrast	Increase contrast	Kontrastı artır
+control_center	Control Center	Denetim Merkezi
+control_note	Quick controls for sound, network, Do Not Disturb and the sleep timer.	Ses, ağ, Rahatsız Etmeyin ve uyku zamanlayıcısı için hızlı denetimler.
+current_profile	Current profile	Geçerli profil
+default_home	Default Home app	Varsayılan ana ekran
+default_home_note	Makes the Home button open Gen TV OS. Some TVs do not allow another Home app.	Ana Ekran tuşu Gen TV OS'i açar. Bazı televizyonlar başka bir ana ekrana izin vermez.
+delete	Delete	Sil
+delete_profile	Delete profile	Profili sil
+device_name	Device name	Cihaz adı
+disconnect	Disconnect	Bağlantıyı kes
+display	Display	Ekran
+dnd	Do Not Disturb	Rahatsız Etmeyin
+done	Done	Bitti
+enable	Turn on	Aç
+enter_pin	Enter PIN	PIN gir
+episode_short	S%1$d E%2$d	S%1$d B%2$d
+ethernet	Ethernet	Ethernet
+general	General	Genel
+glass	Liquid Glass	Sıvı Cam
+glass_clear	Clear	Saydam
+glass_engine	Glass engine	Cam motoru
+glass_note	Glass bends and lights whatever is behind it.	Cam, arkasındaki görüntüyü büker ve aydınlatır.
+glass_tinted	Tinted	Renkli
+global_access	Open over other apps	Diğer uygulamaların üzerinde aç
+global_note	Hold the Home button to open Control Center in any app. This needs Gen TV OS to be turned on in the accessibility settings. It reads only the remote's Home and Back buttons, never what is on screen.	Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi'ni aç. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler, ekrandaki içeriği okumaz.
+hidden_apps	Hidden apps	Gizli uygulamalar
+hide	Hide	Gizle
+hide_home	Hide from Home Screen	Ana ekranda gizle
+hold_button	Hold to open	Basılı tutunca aç
+home_screen	Home Screen	Ana Ekran
+icons_per_row	Icons per row	Satırdaki simge sayısı
+language	Language	Dil
+later	Later	Daha sonra
+licenses	Licenses	Lisanslar
+link_addon_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nPaste the add-on address and send it.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nEklenti adresini yapıştırıp gönder.
+link_expired	This code has expired. Go back and try again.	Bu kodun süresi doldu. Geri dönüp tekrar dene.
+link_failed	The account could not be connected. Go back and try again.	Hesap bağlanamadı. Geri dönüp tekrar dene.
+link_stremio	Connect your Stremio account	Stremio hesabını bağla
+link_stremio_steps	Scan the code with your phone and sign in on Stremio's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve Stremio'nun kendi sayfasında giriş yap.\nŞifren bu televizyona hiç gelmez.
+linked	Connected. Add-ons received: %1$d	Bağlandı. Gelen eklenti sayısı: %1$d
+loading	Loading…	Yükleniyor…
+minutes	%1$d minutes	%1$d dakika
+model	Model	Model
+move	Move	Taşı
+move_hint	Use the arrows to move, OK to finish	Oklarla taşı, OK ile bitir
+movies	Movies	Filmler
+name	Name	Ad
+need_service	This needs Gen TV OS to be turned on in the accessibility settings.	Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalı.
+network	Network	Ağ
+network_settings	Network settings	Ağ ayarları
+never	Never	Hiçbir zaman
+new_pin	New PIN	Yeni PIN
+next	Continue	Devam
+no_local_network	Not connected to a local network	Yerel ağ bağlantısı yok
+no_results	No results	Sonuç yok
+no_source_addon	None of your add-ons offers sources for this title. You can add one that does.	Eklentilerinden hiçbiri bu yapım için kaynak sunmuyor. Sunan bir eklenti ekleyebilirsin.
+no_sources	No source that can be played directly was found. Torrent sources are not supported.	Doğrudan oynatılabilen bir kaynak bulunamadı. Torrent kaynakları desteklenmiyor.
+no_tracks	No other audio or subtitles	Başka ses veya altyazı yok
+not_allowed	Not allowed	İzinli değil
+not_connected	Not connected	Bağlı değil
+not_supported	This TV does not offer that screen	Bu televizyonda böyle bir ekran yok
+off	Off	Kapalı
+on	On	Açık
+open	Open	Aç
+open_now	Open now	Şimdi aç
+opens_system	Opens the TV's own settings.	Televizyonun kendi ayarlarını açar.
+other_profiles	Other profiles	Diğer profiller
+owner_pin	PIN of %1$s	%1$s için PIN
+phone_type_hint	Scan to type with your phone	Telefonunla yazmak için okut
+phone_type_title	Type on your TV	Televizyonuna yaz
+pin	PIN	PIN
+pin_note	Four digits, asked when switching to this profile.	Bu profile geçerken sorulan dört rakam.
+play_failed	Could not play this	Bu oynatılamadı
+play_failed_note	The source may be offline or in a format this TV cannot play. (%1$s)	Kaynak çevrimdışı olabilir veya biçimi bu televizyonda oynatılamıyor. (%1$s)
+power_off	Power Off	Kapat
+press_ok	Press OK to start	Başlamak için OK'e bas
+profile_name	Profile name	Profil adı
+profiles	Profiles	Profiller
+profiles_note	Every profile has its own apps, look and permissions.	Her profilin kendi uygulamaları, görünümü ve izinleri vardır.
+q_high	High	Yüksek
+q_low	Low	Düşük
+q_medium	Medium	Orta
+q_ultra	Ultra	Ultra
+quality	Quality	Kalite
+quality_note	Automatic lowers the quality when animations are not smooth.	Otomatik, animasyonlar akıcı değilse kaliteyi düşürür.
+quality_note_old	Automatic lowers the quality when animations are not smooth. High and Ultra need Android 13.	Otomatik, animasyonlar akıcı değilse kaliteyi düşürür. Yüksek ve Ultra için Android 13 gerekir.
+reduce_motion	Reduce motion	Hareketi azalt
+reduce_motion_note	Replaces movement with short fades.	Hareketlerin yerine kısa geçişler kullanır.
+reduce_transparency	Reduce transparency	Saydamlığı azalt
+reduce_transparency_note	Makes glass solid so text is easier to read.	Yazılar daha kolay okunsun diye camı opaklaştırır.
+refraction	Refraction	Kırılma
+remotes	Remotes and Devices	Kumandalar ve Aygıtlar
+remove	Remove	Kaldır
+repeat_pin	Enter the PIN again	PIN'i yeniden gir
+reset	Reset	Sıfırla
+reset_all	Reset Gen TV OS	Gen TV OS'i sıfırla
+reset_layout	Reset app order	Uygulama sırasını sıfırla
+reset_note	Deletes all profiles, settings and connected accounts from Gen TV OS. Your apps stay.	Gen TV OS'teki tüm profilleri, ayarları ve bağlı hesapları siler. Uygulamaların kalır.
+resolution	Resolution	Çözünürlük
+restart_ui	Restart interface	Arayüzü yeniden başlat
+resume	Resume where you left off	Kaldığın yerden devam et
+resume_note	Remembers the position on this TV only.	Konum yalnızca bu televizyonda saklanır.
+resume_short	Resume	Devam et
+saver_note	Slow moving scenes when the TV is idle.	Televizyon boştayken ağır ağır akan manzaralar.
+scenes	Scenes	Manzaralar
+screen_saver	Screen Saver	Ekran Koruyucu
+search	Search	Ara
+search_hint	Search apps	Uygulama ara
+season	Season %1$d	%1$d. Sezon
+series	Series	Diziler
+set_default	Choose Gen TV OS	Gen TV OS'i seç
+settings	Settings	Ayarlar
+setup_done	Welcome to Gen TV OS	Gen TV OS'e hoş geldin
+setup_done_note	Everything can be changed later in Settings.	Her şeyi daha sonra Ayarlar'dan değiştirebilirsin.
+setup_manual	Use the remote	Kumandayla devam et
+setup_phone	Set up with your phone	Telefonunla kur
+setup_phone_note	Point your phone's camera at the code. The phone must be on the same Wi-Fi.	Telefonunun kamerasını koda tut. Telefon aynı Wi-Fi ağında olmalı.
+setup_title	Set up Gen TV	Gen TV'yi kur
+shelf_app	App in focus	Seçili uygulama
+shelf_cinema	Films and series from your add-ons	Eklentilerinden filmler ve diziler
+shelf_open	Press OK to open	Açmak için OK'e bas
+shelf_search	Find any app in a moment	Her uygulamayı anında bul
+shelf_settings	Make this TV yours	Bu televizyonu kendine göre ayarla
+shift	Shift	Shift
+show	Show	Göster
+show_clock	Show clock	Saati göster
+sleep_timer	Sleep Timer	Uyku Zamanlayıcısı
+software	Software	Yazılım
+sound_settings	Sound settings	Ses ayarları
+space	Space	Boşluk
+specials	Specials	Özel bölümler
+start	Start	Başla
+start_after	Start after	Başlama süresi
+start_now	Start now	Şimdi başlat
+stremio_account	Stremio account	Stremio hesabı
+stremio_note	Brings your add-ons to Gen Cinema.	Eklentilerini Gen Sinema'ya getirir.
+stremio_unlink	Signs this TV out. The add-ons already here stay until you remove them.	Bu televizyonun oturumunu kapatır. Gelen eklentiler sen kaldırana kadar kalır.
+subtitles	Subtitles	Altyazı
+system	System	Sistem
+system_accessibility	Android accessibility	Android erişilebilirlik
+top_shelf	Top Shelf	Üst Raf
+top_shelf_note	Shows the app selected in the Dock at the top of the Home Screen.	Dock'ta seçili uygulamayı ana ekranın üstünde gösterir.
+ui_sounds	Interface sounds	Arayüz sesleri
+uninstall	Uninstall	Kaldır
+unknown	Unknown	Bilinmiyor
+update	Software update	Yazılım güncelleme
+update_checking	Checking for updates…	Güncelleme aranıyor…
+update_downloading	Downloading the update…	Güncelleme indiriliyor…
+update_failed	The update did not work. Check the network and try again.	Güncelleme yapılamadı. Ağı kontrol edip tekrar dene.
+update_install	Install	Yükle
+update_none	Gen TV OS %1$s is the newest version.	Gen TV OS %1$s en yeni sürüm.
+update_note	Updates come from the project's GitHub releases.	Güncellemeler projenin GitHub sürümlerinden gelir.
+version	Version	Sürüm
+video_audio	Video and Audio	Video ve Ses
+volume	Volume	Ses düzeyi
+waiting_phone	Waiting for your phone…	Telefonun bekleniyor…
+wall_alpine	Alpine lake	Dağ gölü
+wall_bosphorus	Bosphorus	İstanbul Boğazı
+wall_dunes	Dunes	Kumullar
+wall_reef	Reef	Mercan resifi
+wallpaper	Wallpaper	Duvar kâğıdı
+who	Who's watching?	Kim izliyor?
+service_label	Gen TV OS Control Center	Gen TV OS Denetim Merkezi
+service_note	Lets you open Control Center in any app by holding the Home or Back button, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.	Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi'ni açmanı ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.

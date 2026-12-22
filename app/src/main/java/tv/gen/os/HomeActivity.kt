@@ -1,0 +1,120 @@
+package tv.gen.os
+
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import tv.gen.os.core.Os
+import tv.gen.os.core.Prefs
+import tv.gen.os.core.Ui
+import tv.gen.os.home.ProfilePage
+import tv.gen.os.home.SearchPage
+import tv.gen.os.setup.SetupPage
+import tv.gen.os.ui.Stage
+
+/** The only activity. Android starts it for the Home button; everything inside is drawn by [Stage]. */
+class HomeActivity : Activity() {
+    private lateinit var stage: Stage
+
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            stage.wake()
+        }
+    }
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Os.localized(base))
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        Ui.measure(this)
+        window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        fullscreen()
+        stage = Stage(this) { recreate() }
+        setContentView(stage)
+        if (Os.store[Prefs.setupDone]) {
+            stage.openHome()
+            route(intent)
+        } else stage.push(SetupPage(stage))
+        registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON))
+    }
+
+    @Suppress("DEPRECATION")
+    private fun fullscreen() {
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+    }
+
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        if (has) fullscreen()
+    }
+
+    override fun onNewIntent(i: Intent) {
+        super.onNewIntent(i)
+        setIntent(i)
+        if (!Os.store[Prefs.setupDone]) return
+        stage.home()
+        route(i)
+    }
+
+    /** Requests from the global Control Center. */
+    private fun route(i: Intent?) {
+        val go = i?.getStringExtra(GO) ?: return
+        i.removeExtra(GO)
+        if (stage.guarded) return
+        when {
+            go == "search" -> stage.push(SearchPage(stage))
+            go == "profiles" -> stage.push(ProfilePage(stage))
+            go == "control" -> stage.openControl()
+            go == "cinema" -> stage.openCinema()
+            // Test hook for tools/tour.sh; absent from release builds.
+            BuildConfig.DEBUG && go.startsWith("play:") ->
+                stage.push(tv.gen.os.cinema.PlayerPage(stage, "test", "Test", go.removePrefix("play:"), emptyMap()))
+            go.startsWith("settings") -> stage.openSettings(go.substringAfter('/', ""))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        current = this
+        stage.active = true
+    }
+
+    override fun onPause() {
+        stage.active = false
+        if (current === this) current = null
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(screen)
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val GO = "tv.gen.os.GO"
+        private var current: HomeActivity? = null
+
+        /** True when the launcher is in front and showed its own Control Center. */
+        @JvmStatic
+        fun openControl(): Boolean {
+            val a = current ?: return false
+            a.stage.openControl()
+            return true
+        }
+
+        fun open(ctx: Context, go: String) = ctx.startActivity(
+            Intent(ctx, HomeActivity::class.java).putExtra(GO, go).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+
+        fun restartProcess(ctx: Context) {
+            ctx.startActivity(Intent(ctx, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            Runtime.getRuntime().exit(0)
+        }
+    }
+}

@@ -1,0 +1,144 @@
+package tv.gen.os.system;
+
+import android.accessibilityservice.AccessibilityService;
+import android.annotation.TargetApi;
+import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
+import android.hardware.HardwareBuffer;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Display;
+import android.view.KeyEvent;
+import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
+
+import tv.gen.os.HomeActivity;
+import tv.gen.os.control.GlobalPanel;
+import tv.gen.os.core.Os;
+import tv.gen.os.core.Prefs;
+
+/**
+ * Opens Control Center over any app when the Home button is held, and performs the few system
+ * actions Android reserves for accessibility services (sleep, home). It does not read window
+ * content: the service is declared without that capability.
+ */
+public final class GenAccessibilityService extends AccessibilityService {
+    private static GenAccessibilityService instance;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private boolean holding;
+    private boolean fired;
+    private GlobalPanel panel;
+
+    public static boolean isRunning() {
+        return instance != null;
+    }
+
+    public static boolean sleep() {
+        return instance != null && instance.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+    }
+
+    public static boolean powerMenu() {
+        return instance != null && instance.performGlobalAction(GLOBAL_ACTION_POWER_DIALOG);
+    }
+
+    @Override
+    protected void onServiceConnected() {
+        instance = this;
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        closePanel();
+        super.onDestroy();
+    }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) {}
+
+    @Override
+    public void onInterrupt() {}
+
+    private final Runnable held = () -> {
+        fired = true;
+        openPanel();
+    };
+
+    @Override
+    protected boolean onKeyEvent(KeyEvent event) {
+        if (!Os.INSTANCE.getStore().get(Prefs.INSTANCE.getGlobalControl()) || !Os.INSTANCE.getStore().get(Prefs.INSTANCE.getSetupDone())) return false;
+        boolean back = "back".equals(Os.INSTANCE.getStore().get(Prefs.INSTANCE.getControlKey()));
+        if (event.getKeyCode() != (back ? KeyEvent.KEYCODE_BACK : KeyEvent.KEYCODE_HOME)) return false;
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (event.getRepeatCount() == 0) {
+                holding = true;
+                fired = false;
+                handler.postDelayed(held, 450);
+            }
+            return true;
+        }
+        handler.removeCallbacks(held);
+        if (holding && !fired) {
+            // A short press keeps its normal meaning.
+            if (panel != null) closePanel();
+            else performGlobalAction(back ? GLOBAL_ACTION_BACK : GLOBAL_ACTION_HOME);
+        }
+        holding = false;
+        return true;
+    }
+
+    private void openPanel() {
+        if (panel != null) {
+            closePanel();
+            return;
+        }
+        if (HomeActivity.openControl()) return;
+        if (Build.VERSION.SDK_INT >= 30) capture();
+        else attach(null);
+    }
+
+    /** One still of the current app, kept in memory only, so the glass has something to refract. */
+    @TargetApi(30)
+    private void capture() {
+        takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
+            @Override
+            public void onSuccess(ScreenshotResult result) {
+                Bitmap copy = null;
+                try (HardwareBuffer buffer = result.getHardwareBuffer()) {
+                    Bitmap hardware = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace());
+                    if (hardware != null) copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
+                }
+                attach(copy);
+            }
+
+            @Override
+            public void onFailure(int code) {
+                attach(null);
+            }
+        });
+    }
+
+    private void attach(Bitmap behind) {
+        if (panel != null) return;
+        panel = new GlobalPanel(Os.INSTANCE.localized(this), behind, this::closePanel);
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT);
+        getSystemService(WindowManager.class).addView(panel, lp);
+        panel.open();
+    }
+
+    private void closePanel() {
+        final GlobalPanel p = panel;
+        if (p == null) return;
+        panel = null;
+        p.close(() -> {
+            if (p.isAttachedToWindow()) getSystemService(WindowManager.class).removeView(p);
+        });
+    }
+}
