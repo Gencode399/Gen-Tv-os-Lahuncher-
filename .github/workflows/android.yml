@@ -53,9 +53,10 @@ jobs:
         with: { name: gen-tv-os-debug }
       - name: Start Android TV
         run: |
+          exec > setup.log 2>&1; set -x +o pipefail
           sudo chmod 666 /dev/kvm
           B=$ANDROID_HOME/cmdline-tools/latest/bin I="system-images;android-${{ matrix.api }};android-tv;x86"
-          yes | $B/sdkmanager emulator platform-tools "$I" > /dev/null
+          yes | $B/sdkmanager emulator platform-tools "$I" | tail -5
           echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_1080p
           echo "hw.keyboard=yes" >> ~/.android/avd/tv.avd/config.ini
           nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
@@ -71,7 +72,7 @@ jobs:
         run: |
           pip install -q pillow
           python3 -c "import glob;from PIL import Image;[Image.open(f).convert('RGB').resize((1280,720)).save(f[:-3]+'jpg',quality=85) for f in glob.glob('shots/*.png')]" || true
-          rm -f shots/*.png; tools/return.sh tour${{ matrix.api }} shots emulator.log
+          rm -f shots/*.png; tools/return.sh tour${{ matrix.api }} shots emulator.log setup.log
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
