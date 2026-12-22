@@ -7,6 +7,8 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - run: |
-          env | grep -iE 'android|java|gradle' ; ls $ANDROID_HOME/ndk $ANDROID_HOME/platforms $ANDROID_HOME/build-tools $ANDROID_HOME/cmake; rustc --version; ls -la /dev/kvm; gradle --version
+          { env | grep -iE '^(android|java|gradle)' ; ls $ANDROID_HOME/ndk $ANDROID_HOME/platforms $ANDROID_HOME/build-tools $ANDROID_HOME/cmake; rustc --version; ls -la /dev/kvm; gradle --version; $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'system-images.*(tv|android-(28|31|3[3-6]);(default|google_apis);x86)' ; } > log.txt 2>&1 || true
+          jq -n --rawfile c log.txt '{content:$c,encoding:"utf-8"}' | gh api repos/$GITHUB_REPOSITORY/git/blobs --input - --jq '"::notice title=blob::log.txt=" + .sha'
