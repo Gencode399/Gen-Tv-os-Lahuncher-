@@ -1,0 +1,12 @@
+name: Android
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          env | grep -iE 'android|java|gradle' ; ls $ANDROID_HOME/ndk $ANDROID_HOME/platforms $ANDROID_HOME/build-tools $ANDROID_HOME/cmake; rustc --version; ls -la /dev/kvm; gradle --version
