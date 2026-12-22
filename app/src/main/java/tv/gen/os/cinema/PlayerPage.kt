@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.SurfaceView
 import android.view.View
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -34,10 +35,14 @@ import tv.gen.os.ui.glyph
 import tv.gen.os.ui.lines
 import java.util.Locale
 
+@OptIn(UnstableApi::class)
+fun play(stage: Stage, id: String, title: String, url: String, headers: Map<String, String> = emptyMap()) =
+    stage.push(PlayerPage(stage, id, title, url, headers))
+
 /** Full-screen player with a tvOS-like transport bar. */
 @UnstableApi
 @SuppressLint("ViewConstructor")
-class PlayerPage(stage: Stage, private val id: String, title: String, url: String, headers: Map<String, String>) : Page(stage), Player.Listener {
+private class PlayerPage(stage: Stage, private val id: String, title: String, url: String, headers: Map<String, String>) : Page(stage), Player.Listener {
     private val surface = SurfaceView(context)
     private val player: ExoPlayer
     private val captions = context.label("", 44, 600).apply {

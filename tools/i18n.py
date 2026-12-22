@@ -112,6 +112,7 @@ def read(repo, base, q):
             t = t[1:-1]
         t = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1], 16)), t)
         t = re.sub(r"\\([\"'@?])", r"\1", t)
+        t = t.replace("...", "…")
         if t and "%" not in t:
             out[s.get("name")] = t
     return out

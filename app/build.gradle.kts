@@ -58,7 +58,7 @@ dependencies {
 }
 
 /** Builds the Rust core for every ABI: cargo plus `rustup target add` for the triples above. */
-val buildRust by tasks.registering(Exec::class) {
+val buildRust = tasks.register<Exec>("buildRust") {
     workingDir = file("../native/rust")
     commandLine(listOf("cargo", "build", "--release") + abis.values.flatMap { listOf("--target", it) })
     inputs.dir("../native/rust/src")

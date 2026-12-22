@@ -373,7 +373,7 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
                     }
                     list.header(a.name)
                     playable.take(40).forEach { s ->
-                        add(PillRow(context, s.name.ifEmpty { a.name }) { stage.push(PlayerPage(stage, id, heading, s.url, s.headers)) })
+                        add(PillRow(context, s.name.ifEmpty { a.name }) { play(stage, id, heading, s.url, s.headers) })
                     }
                     if (first && stage.isTop(this)) rows.first().requestFocus()
                     first = false

@@ -74,7 +74,7 @@ class HomeActivity : Activity() {
             go == "cinema" -> stage.openCinema()
             // Test hook for tools/tour.sh; absent from release builds.
             BuildConfig.DEBUG && go.startsWith("play:") ->
-                stage.push(tv.gen.os.cinema.PlayerPage(stage, "test", "Test", go.removePrefix("play:"), emptyMap()))
+                tv.gen.os.cinema.play(stage, "test", "Test", go.removePrefix("play:"))
             go.startsWith("settings") -> stage.openSettings(go.substringAfter('/', ""))
         }
     }
