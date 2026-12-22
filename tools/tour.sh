@@ -24,9 +24,13 @@ key 66; shot 07-network
 key $OK; shot 08-homeapp
 key $OK; shot 09-control
 # The first run is covered; continue from a finished setup whatever happened above.
-adb shell am force-stop $P
-adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\"?><map><boolean name=\\\"setup.done\\\" value=\\\"true\\\" /></map>\" > shared_prefs/gen.xml'"
-adb shell am start -n $P/.HomeActivity
+prefs() {
+  adb shell am force-stop $P
+  local X=$(echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map>$1</map>" | base64 -w0)
+  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo $X | base64 -d > shared_prefs/gen.xml'"
+  adb shell am start -n $P/.HomeActivity
+}
+prefs '<boolean name="setup.done" value="true" />'
 shot 10-home 5
 key $R $R; shot 11-home-focus
 key $D; shot 12-home-row2
@@ -48,15 +52,26 @@ go cinema; shot 25-cinema 12
 key $R $R; shot 26-cinema-focus 4
 key $D; shot 27-cinema-row2 4
 key $OK; shot 28-detail 7
+key $BACK $BACK $BACK $BACK
+adb emu event send EV_KEY:KEY_ENTER:1; sleep 1; adb emu event send EV_KEY:KEY_ENTER:0; shot 29-menu 2
 key $BACK
-go "play:https://storage.googleapis.com/exoplayer-test-media-0/play.mp4"; shot 29-player 6
-key $D; shot 30-tracks 2
-# Control Center over another app, through the accessibility service.
+go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"; shot 30-player 8
+key $D; shot 31-tracks 2
+key $BACK $BACK
+prefs '<boolean name="setup.done" value="true" /><string name="language">tr</string>'
+shot 32-turkish 5
+go settings/general; shot 33-turkish-settings 3
+go control; shot 34-turkish-control 3
+prefs '<boolean name="setup.done" value="true" /><string name="language">ar</string>'
+sleep 4; go settings; shot 35-arabic 3
+# Control Center over another app, through the accessibility service, with a real key hold.
 adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAccessibilityService
 adb shell settings put secure accessibility_enabled 1
 adb shell am start -a android.settings.SETTINGS >/dev/null
 sleep 5
-adb shell input keyevent --longpress 3; shot 31-global 3
+adb emu event send EV_KEY:KEY_HOMEPAGE:1; sleep 1.2; adb emu event send EV_KEY:KEY_HOMEPAGE:0; shot 36-global 3
+key $BACK; shot 37-global-closed 2
+adb emu event send EV_KEY:KEY_HOMEPAGE:1; adb emu event send EV_KEY:KEY_HOMEPAGE:0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"

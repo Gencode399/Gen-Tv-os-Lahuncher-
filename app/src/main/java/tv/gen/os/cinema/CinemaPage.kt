@@ -109,6 +109,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         it.scene = ground
         it.dim = 0.25f
     }
+    override val pill = StatusPill(context, ground) { stage.openControl() }.apply { isFocusable = false }
     private val name = context.label("", 66, 750).lines(1)
     private val facts = context.label("", 26, 600, white(0.75f))
     private val story = context.label("", 27, 450, white(0.85f)).lines(3).apply { setLineSpacing(6.u, 1f) }
@@ -160,7 +161,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         place(body, 0, TOP, 1920, 700)
         place(status, 360, 640, 1200, 100)
         place(open, 730, 760, 460, 72)
-        place(StatusPill(context, ground) { stage.openControl() }.apply { isFocusable = false }, 1640, 56, 224, 60)
+        place(pill, 1640, 56, 224, 60)
         open.visibility = INVISIBLE
         load()
     }

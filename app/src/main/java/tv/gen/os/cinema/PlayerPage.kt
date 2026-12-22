@@ -49,6 +49,7 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         gravity = Gravity.CENTER
         setShadowLayer(6.u, 0f, 2.u, 0xff000000.toInt())
     }
+    private var released = false
     private val bar = Bar()
     private val heading = context.label(title, 38, 700).lines(1)
     private val hud = Spring(0f, 0.35f, 1f) {
@@ -178,7 +179,7 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
 
     override fun onWindowVisibilityChanged(v: Int) {
         super.onWindowVisibilityChanged(v)
-        if (v != VISIBLE) {
+        if (v != VISIBLE && !released) {
             save()
             player.pause()
         }
@@ -188,6 +189,7 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
 
     override fun gone() {
         save()
+        released = true
         stage.keepAwake = false
         removeCallbacks(tick)
         removeCallbacks(hide)

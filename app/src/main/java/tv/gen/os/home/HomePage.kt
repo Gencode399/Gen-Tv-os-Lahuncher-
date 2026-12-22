@@ -42,7 +42,7 @@ class HomePage(stage: Stage) : Page(stage) {
         clipChildren = false
         clipToPadding = false
     }
-    private val pill = StatusPill(context, ground) { stage.openControl() }
+    override val pill = StatusPill(context, ground) { stage.openControl() }
     private val tiles = ArrayList<AppTile>()
     private var focusId: String? = null
     private var moving: AppTile? = null
@@ -83,6 +83,7 @@ class HomePage(stage: Stage) : Page(stage) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         Os.apps.watch(this) { rebuild() }
+        rebuild() // The list may have arrived between construction and now.
         Os.store.watch(this) { p ->
             when (p) {
                 Prefs.columns -> rebuild()
@@ -109,7 +110,8 @@ class HomePage(stage: Stage) : Page(stage) {
     }
 
     private fun rebuild() {
-        val hadFocus = grid.hasFocus() || (hasWindowFocus() && findFocus() == null && stage.isTop(this))
+        // Without tiles the pill holds focus only because nothing else could.
+        val hadFocus = tiles.isEmpty() || grid.hasFocus() || (hasWindowFocus() && findFocus() == null && stage.isTop(this))
         val cols = Os.store[Prefs.columns]
         val resized = cols != columns || tileW == 0f
         columns = cols
@@ -123,12 +125,17 @@ class HomePage(stage: Stage) : Page(stage) {
             val same = old[a.id]
             if (same != null && same.app === a && !resized) same else make(a)
         }
+        // Removing a focused tile would hand focus, and with it focusId, to its neighbours one by one.
+        val keep = focusId
+        grid.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
         tiles.filter { it !in next }.forEach { grid.removeView(it) }
+        focusId = keep
         tiles.clear()
         tiles += next
         next.forEach {
             if (it.parent == null) grid.addView(it, LayoutParams(tileW.ui, (tileH + 60).ui))
         }
+        grid.descendantFocusability = FOCUS_AFTER_DESCENDANTS
         layoutTiles()
         val target = tiles.firstOrNull { it.app.id == focusId } ?: tiles.firstOrNull()
         if (target != null && (hadFocus || focusId == null)) {

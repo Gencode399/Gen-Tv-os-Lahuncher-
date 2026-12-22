@@ -44,6 +44,11 @@ class SetupPage(stage: Stage) : Page(stage) {
     private val greet = arrayOf("Merhaba", "Hello", "Hola", "Bonjour", "Hallo", "Ciao", "Olá", "Привет", "مرحبا", "你好", "こんにちは", "안녕하세요", "नमस्ते")
     private var word = 0
 
+    private val melt = Spring(0f, 0.8f, 1f) {
+        backdrop.melt = it
+        backdrop.dim = it * 0.5f
+    }
+
     init {
         backdrop.show("w") { Art.wallpaper(context, "alpine") }
         ground.fill(backdrop)
@@ -51,11 +56,6 @@ class SetupPage(stage: Stage) : Page(stage) {
         fill(content)
         isFocusableInTouchMode = true
         build()
-    }
-
-    private val melt = Spring(0f, 0.8f, 1f) {
-        backdrop.melt = it
-        backdrop.dim = it * 0.5f
     }
 
     private fun go(to: Int) {
