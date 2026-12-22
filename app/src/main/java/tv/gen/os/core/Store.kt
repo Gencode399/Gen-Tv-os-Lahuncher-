@@ -16,6 +16,7 @@ object Prefs {
     val refraction = Pref("glass.refraction", 100, false)
     val askProfile = Pref("profiles.ask", true, false)
     val globalControl = Pref("control.global", true, false)
+    val homeButton = Pref("home.button", true, false)
     val controlKey = Pref("control.key", "home", false)
     val sleepAfter = Pref("sleep.after", 0, false)
     val updateCheck = Pref("update.auto", true, false)

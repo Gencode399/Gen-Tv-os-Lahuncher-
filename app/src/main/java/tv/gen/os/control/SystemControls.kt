@@ -5,6 +5,7 @@ import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -42,8 +43,12 @@ object SystemControls {
     private fun open(ctx: Context, action: String) = Os.apps.start(ctx, Intent(action))
 
     fun isDefaultHome(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val rm = ctx.getSystemService(RoleManager::class.java)
+            if (rm.isRoleAvailable(RoleManager.ROLE_HOME)) return rm.isRoleHeld(RoleManager.ROLE_HOME)
+        }
         val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        return ctx.packageManager.resolveActivity(i, 0)?.activityInfo?.packageName == ctx.packageName
+        return ctx.packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == ctx.packageName
     }
 
     /** Returns false when the TV offers no way to change the home app. */

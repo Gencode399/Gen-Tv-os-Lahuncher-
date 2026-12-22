@@ -61,11 +61,13 @@
     <string name="glass_note">Glass bends and lights whatever is behind it.</string>
     <string name="glass_tinted">Tinted</string>
     <string name="global_access">Open over other apps</string>
-    <string name="global_note">Hold the Home button to open Control Center in any app. This needs Gen TV OS to be turned on in the accessibility settings. It reads only the remote\'s Home and Back buttons, never what is on screen.</string>
+    <string name="global_note">Hold the Home button to open Control Center in any app. On TVs that keep their own Home app, a short press opens Gen TV OS. This needs Gen TV OS to be turned on in the accessibility settings. It reads only the remote\'s Home and Back buttons, never what is on screen.</string>
     <string name="hidden_apps">Hidden apps</string>
     <string name="hide">Hide</string>
     <string name="hide_home">Hide from Home Screen</string>
     <string name="hold_button">Hold to open</string>
+    <string name="home_key">Home button opens Gen TV OS</string>
+    <string name="home_key_note">For TVs that always return to their own Home app. Needs Gen TV OS to be turned on in the accessibility settings.</string>
     <string name="home_screen">Home Screen</string>
     <string name="icons_per_row">Icons per row</string>
     <string name="language">Language</string>
@@ -200,5 +202,5 @@
     <string name="wallpaper">Wallpaper</string>
     <string name="who">Who\'s watching?</string>
     <string name="service_label">Gen TV OS Control Center</string>
-    <string name="service_note">Lets you open Control Center in any app by holding the Home or Back button, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.</string>
+    <string name="service_note">Lets you open Control Center in any app by holding the Home or Back button, makes the Home button open Gen TV OS, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.</string>
 </resources>

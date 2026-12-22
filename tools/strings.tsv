@@ -57,11 +57,13 @@ glass_engine	Glass engine	Cam motoru
 glass_note	Glass bends and lights whatever is behind it.	Cam, arkasındaki görüntüyü büker ve aydınlatır.
 glass_tinted	Tinted	Renkli
 global_access	Open over other apps	Diğer uygulamaların üzerinde aç
-global_note	Hold the Home button to open Control Center in any app. This needs Gen TV OS to be turned on in the accessibility settings. It reads only the remote's Home and Back buttons, never what is on screen.	Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi'ni aç. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler, ekrandaki içeriği okumaz.
+global_note	Hold the Home button to open Control Center in any app. On TVs that keep their own Home app, a short press opens Gen TV OS. This needs Gen TV OS to be turned on in the accessibility settings. It reads only the remote's Home and Back buttons, never what is on screen.	Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi'ni aç. Kendi ana ekranını bırakmayan televizyonlarda kısa basış da Gen TV OS'i açar. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler, ekrandaki içeriği okumaz.
 hidden_apps	Hidden apps	Gizli uygulamalar
 hide	Hide	Gizle
 hide_home	Hide from Home Screen	Ana ekranda gizle
 hold_button	Hold to open	Basılı tutunca aç
+home_key	Home button opens Gen TV OS	Ana Ekran tuşu Gen TV OS'i açsın
+home_key_note	For TVs that always return to their own Home app. Needs Gen TV OS to be turned on in the accessibility settings.	Hep kendi ana ekranına dönen televizyonlar için. Erişilebilirlik ayarlarında Gen TV OS açık olmalıdır.
 home_screen	Home Screen	Ana Ekran
 icons_per_row	Icons per row	Satırdaki simge sayısı
 language	Language	Dil
@@ -196,4 +198,4 @@ wall_reef	Reef	Mercan resifi
 wallpaper	Wallpaper	Duvar kâğıdı
 who	Who's watching?	Kim izliyor?
 service_label	Gen TV OS Control Center	Gen TV OS Denetim Merkezi
-service_note	Lets you open Control Center in any app by holding the Home or Back button, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.	Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi'ni açmanı ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.
+service_note	Lets you open Control Center in any app by holding the Home or Back button, makes the Home button open Gen TV OS, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.	Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi'ni açmanı, Ana Ekran tuşunun Gen TV OS'i açmasını ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.

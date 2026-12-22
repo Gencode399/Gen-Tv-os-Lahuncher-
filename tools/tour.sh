@@ -70,13 +70,19 @@ adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAcc
 adb shell settings put secure accessibility_enabled 1
 adb shell am start -a android.settings.SETTINGS >/dev/null
 sleep 5
-adb emu event send EV_KEY:KEY_HOME:1; sleep 2; adb emu event send EV_KEY:KEY_HOME:0; shot 36-global 3
+# Injected keys skip accessibility services, so press the emulator's own keyboard through the kernel.
+adb root; sleep 4; T=60 adb wait-for-device
+adb shell getevent -lp > "$OUT/input.txt"
+DEV=$(awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' "$OUT/input.txt" | tr -d '\r')
+press() { adb shell "for c in 102 172; do sendevent $DEV 1 \$c 1; done; sendevent $DEV 0 0 0; sleep $1; for c in 102 172; do sendevent $DEV 1 \$c 0; done; sendevent $DEV 0 0 0"; }
+press 2; shot 36-global 4
 key $BACK; shot 37-global-closed 2
-adb emu event send EV_KEY:KEY_HOME:1; adb emu event send EV_KEY:KEY_HOME:0; shot 38-home-key 4
+press 0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
 rm "$OUT/logcat-full.txt"
-! grep -q "FATAL EXCEPTION\|Fatal signal" "$OUT/logcat.txt"
+# Only our own crashes count; emulator images ship apps that crash by themselves.
+! grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt"

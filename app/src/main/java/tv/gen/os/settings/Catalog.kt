@@ -87,6 +87,7 @@ class Catalog(private val stage: Stage) {
             Row.Act(s(R.string.default_home), if (SystemControls.isDefaultHome(ctx)) s(R.string.on) else s(R.string.off), s(R.string.default_home_note), chevron = true) {
                 (ctx.activity() as? HomeActivity)?.let { system(SystemControls.requestDefaultHome(it)) }
             },
+            Row.Toggle(s(R.string.home_key), Prefs.homeButton, s(R.string.home_key_note)),
             Row.Header(s(R.string.reset)),
             Row.Act(s(R.string.restart_ui)) { stage.recreate() },
             Row.Act(s(R.string.reset_all), note = s(R.string.reset_note), destructive = true) {

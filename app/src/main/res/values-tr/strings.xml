@@ -60,11 +60,13 @@
     <string name="glass_note">Cam, arkasındaki görüntüyü büker ve aydınlatır.</string>
     <string name="glass_tinted">Renkli</string>
     <string name="global_access">Diğer uygulamaların üzerinde aç</string>
-    <string name="global_note">Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi\'ni aç. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler, ekrandaki içeriği okumaz.</string>
+    <string name="global_note">Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi\'ni aç. Kendi ana ekranını bırakmayan televizyonlarda kısa basış da Gen TV OS\'i açar. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler, ekrandaki içeriği okumaz.</string>
     <string name="hidden_apps">Gizli uygulamalar</string>
     <string name="hide">Gizle</string>
     <string name="hide_home">Ana ekranda gizle</string>
     <string name="hold_button">Basılı tutunca aç</string>
+    <string name="home_key">Ana Ekran tuşu Gen TV OS\'i açsın</string>
+    <string name="home_key_note">Hep kendi ana ekranına dönen televizyonlar için. Erişilebilirlik ayarlarında Gen TV OS açık olmalıdır.</string>
     <string name="home_screen">Ana Ekran</string>
     <string name="icons_per_row">Satırdaki simge sayısı</string>
     <string name="language">Dil</string>
@@ -199,5 +201,5 @@
     <string name="wallpaper">Duvar kâğıdı</string>
     <string name="who">Kim izliyor?</string>
     <string name="service_label">Gen TV OS Denetim Merkezi</string>
-    <string name="service_note">Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi\'ni açmanı ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.</string>
+    <string name="service_note">Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi\'ni açmanı, Ana Ekran tuşunun Gen TV OS\'i açmasını ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.</string>
 </resources>

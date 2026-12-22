@@ -8,6 +8,7 @@ import android.hardware.HardwareBuffer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.KeyEvent;
 import android.view.WindowManager;
@@ -15,7 +16,9 @@ import android.view.accessibility.AccessibilityEvent;
 
 import tv.gen.os.HomeActivity;
 import tv.gen.os.control.GlobalPanel;
+import tv.gen.os.control.SystemControls;
 import tv.gen.os.core.Os;
+import tv.gen.os.core.Pref;
 import tv.gen.os.core.Prefs;
 
 /**
@@ -46,6 +49,8 @@ public final class GenAccessibilityService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         instance = this;
+        // Right after the TV starts, take over from a Home app that cannot be replaced.
+        if (SystemClock.elapsedRealtime() < 180_000 && on(Prefs.INSTANCE.getSetupDone()) && redirectsHome()) HomeActivity.Companion.open(this, "");
     }
 
     @Override
@@ -66,16 +71,28 @@ public final class GenAccessibilityService extends AccessibilityService {
         openPanel();
     };
 
+    /** Many TVs keep their own Home app no matter what the user chooses, so the key is redirected here. */
+    private boolean redirectsHome() {
+        return on(Prefs.INSTANCE.getHomeButton()) && !SystemControls.INSTANCE.isDefaultHome(this);
+    }
+
+    private static boolean on(Pref<Boolean> pref) {
+        return Os.INSTANCE.getStore().get(pref);
+    }
+
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
-        if (!Os.INSTANCE.getStore().get(Prefs.INSTANCE.getGlobalControl()) || !Os.INSTANCE.getStore().get(Prefs.INSTANCE.getSetupDone())) return false;
+        int key = event.getKeyCode();
+        if ((key != KeyEvent.KEYCODE_HOME && key != KeyEvent.KEYCODE_BACK) || !on(Prefs.INSTANCE.getSetupDone())) return false;
         boolean back = "back".equals(Os.INSTANCE.getStore().get(Prefs.INSTANCE.getControlKey()));
-        if (event.getKeyCode() != (back ? KeyEvent.KEYCODE_BACK : KeyEvent.KEYCODE_HOME)) return false;
+        boolean control = on(Prefs.INSTANCE.getGlobalControl()) && key == (back ? KeyEvent.KEYCODE_BACK : KeyEvent.KEYCODE_HOME);
+        boolean redirect = key == KeyEvent.KEYCODE_HOME && redirectsHome();
+        if (!control && !redirect) return false;
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             if (event.getRepeatCount() == 0) {
                 holding = true;
                 fired = false;
-                handler.postDelayed(held, 450);
+                if (control) handler.postDelayed(held, 450);
             }
             return true;
         }
@@ -83,7 +100,8 @@ public final class GenAccessibilityService extends AccessibilityService {
         if (holding && !fired) {
             // A short press keeps its normal meaning.
             if (panel != null) closePanel();
-            else performGlobalAction(back ? GLOBAL_ACTION_BACK : GLOBAL_ACTION_HOME);
+            else if (redirect) HomeActivity.Companion.open(this, "");
+            else performGlobalAction(key == KeyEvent.KEYCODE_BACK ? GLOBAL_ACTION_BACK : GLOBAL_ACTION_HOME);
         }
         holding = false;
         return true;
