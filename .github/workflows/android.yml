@@ -29,6 +29,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
+        with: { cache-read-only: false }
       - name: Build
         run: |
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
@@ -60,11 +61,13 @@ jobs:
           yes | $B/sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_1080p
           echo "hw.keyboard=yes" >> $ANDROID_AVD_HOME/tv.avd/config.ini
+          mkdir -p ~/.android; $ANDROID_HOME/platform-tools/adb keygen ~/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
           nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
       - name: Tour
-        run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots
+        timeout-minutes: 12
+        run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "screens-${{ matrix.api }}", path: shots }
@@ -73,7 +76,7 @@ jobs:
         run: |
           pip install -q pillow
           python3 -c "import glob;from PIL import Image;[Image.open(f).convert('RGB').resize((1280,720)).save(f[:-3]+'jpg',quality=85) for f in glob.glob('shots/*.png')]" || true
-          rm -f shots/*.png; tools/return.sh tour${{ matrix.api }} shots emulator.log setup.log
+          rm -f shots/*.png; tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -86,6 +89,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
+        with: { cache-read-only: false }
       - name: Signed build
         env:
           KEYSTORE: ${{ secrets.GEN_KEYSTORE_BASE64 }}

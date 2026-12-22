@@ -2,15 +2,18 @@
 # Walks through the launcher on a running emulator and saves screenshots: tools/tour.sh <apk> <folder>
 APK=$1 OUT=$2 P=tv.gen.os
 mkdir -p "$OUT"
+set -x
+# A stuck device command must not stop the whole tour.
+adb() { timeout "${T:-15}" "$(type -P adb)" "$@" < /dev/null; }
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
 U=19 D=20 L=21 R=22 OK=23 BACK=4
 
-adb install -r -g "$APK" || exit 1
+T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
 adb shell cmd package set-home-activity $P/.HomeActivity
-adb shell am start -W -n $P/.HomeActivity
+adb shell am start -n $P/.HomeActivity
 shot 01-hello 2
 shot 02-hello-done 5
 key $OK; shot 03-language
@@ -23,7 +26,7 @@ key $OK; shot 09-control
 # The first run is covered; continue from a finished setup whatever happened above.
 adb shell am force-stop $P
 adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo \"<?xml version=\\\"1.0\\\" encoding=\\\"utf-8\\\" standalone=\\\"yes\\\"?><map><boolean name=\\\"setup.done\\\" value=\\\"true\\\" /></map>\" > shared_prefs/gen.xml'"
-adb shell am start -W -n $P/.HomeActivity
+adb shell am start -n $P/.HomeActivity
 shot 10-home 5
 key $R $R; shot 11-home-focus
 key $D; shot 12-home-row2
