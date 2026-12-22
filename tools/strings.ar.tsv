@@ -1,0 +1,58 @@
+profiles	الملفات الشخصية
+profile_name	اسم الملف الشخصي
+add_profile	إضافة ملف شخصي
+who	من يشاهد؟
+current_profile	الملف الشخصي الحالي
+other_profiles	ملفات شخصية أخرى
+allowed	مسموح
+not_allowed	غير مسموح
+delete_profile	حذف الملف الشخصي
+control_center	مركز التحكم
+video_audio	الفيديو والصوت
+quality	الجودة
+appearance	المظهر
+glass_clear	شفاف
+glass_tinted	ملوّن
+refraction	الانكسار
+q_low	منخفضة
+q_high	عالية
+reduce_motion	تقليل الحركة
+reduce_transparency	تقليل الشفافية
+icons_per_row	عدد الرموز في الصف
+hidden_apps	التطبيقات المخفية
+hide_home	إخفاء من الشاشة الرئيسية
+show	إظهار
+show_clock	إظهار الساعة
+start	ابدأ
+start_after	البدء بعد
+minutes	%1$d دقيقة
+scenes	المشاهد
+all	الكل
+sleep_timer	مؤقت النوم
+software	البرنامج
+restart_ui	إعادة تشغيل الواجهة
+default_home	الشاشة الرئيسية التلقائية
+movies	الأفلام
+series	المسلسلات
+season	الموسم %1$d
+specials	حلقات خاصة
+addons	الإضافات
+add_addon	إضافة ملحق
+resume	المتابعة من حيث توقفت
+audio_subtitles	الصوت والترجمة
+no_results	لا توجد نتائج
+search_hint	البحث عن التطبيقات
+setup_phone	الإعداد بواسطة هاتفك
+setup_phone_note	وجّه كاميرا هاتفك نحو الرمز. يجب أن يكون الهاتف على شبكة Wi-Fi نفسها.
+setup_manual	استخدام جهاز التحكم
+press_ok	اضغط على OK للبدء
+waiting_phone	في انتظار هاتفك…
+setup_done	مرحبًا بك في Gen TV OS
+setup_done_note	يمكن تغيير كل شيء لاحقًا في الإعدادات.
+shelf_open	اضغط على OK للفتح
+color	اللون
+licenses	التراخيص
+open_now	فتح الآن
+hold_button	الضغط المطوّل للفتح
+version	الإصدار
+network_settings	إعدادات الشبكة

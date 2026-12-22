@@ -33,6 +33,7 @@ import tv.gen.os.ui.Page
 import tv.gen.os.ui.PillList
 import tv.gen.os.ui.PillRow
 import tv.gen.os.ui.QrView
+import tv.gen.os.ui.Shade
 import tv.gen.os.ui.Stage
 import tv.gen.os.ui.StatusPill
 import tv.gen.os.ui.focusable
@@ -141,20 +142,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         clipChildren = false
         ground.fill(backdrop)
         fill(ground)
-        // Darken towards the text and the shelves.
-        fill(object : View(context) {
-            val p = Paint()
-            val q = Paint()
-            override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-                p.shader = LinearGradient(0f, 0f, w * 0.62f, 0f, 0xcc000000.toInt(), Color.TRANSPARENT, Shader.TileMode.CLAMP)
-                q.shader = LinearGradient(0f, h * 0.32f, 0f, h * 0.75f, Color.TRANSPARENT, 0xe6000000.toInt(), Shader.TileMode.CLAMP)
-            }
-
-            override fun onDraw(c: Canvas) {
-                c.drawPaint(p)
-                c.drawPaint(q)
-            }
-        })
+        fill(Shade(context, 0.8f, 0f, 0.9f))
         place(name, 96, 110, 1200, 90)
         place(facts, 98, 214, 1200, 40)
         place(story, 98, 264, 900, 140)
@@ -309,12 +297,11 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         if (title.background.isNotEmpty()) back.show(title.id) { Art.of(title.id, Images.load(title.background, 1280)) }
         ground.fill(back)
         fill(ground)
-        val art = View(context)
+        fill(Shade(context, 0.75f, 0.8f, 0.5f))
         place(name, 110, 190, 800, 160)
         place(facts, 112, 360, 800, 80)
         place(story, 112, 440, 800, 420)
         place(list, 1010, 120, 850, 960)
-        place(art, 0, 0, 1, 1)
         if (episode != null) facts.text = "${label(episode)}  ${episode.name}"
         loading()
         if (episode != null) loadSources(title.type, episode.id, title.name + "  " + label(episode))

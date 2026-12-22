@@ -19,15 +19,16 @@ shot 02-hello-done 5
 key $OK; shot 03-language
 key $OK; shot 04-phone
 key $OK; shot 05-keyboard
-key $OK $OK; adb shell input text Gen; shot 06-typed 1
-key 66; shot 07-network
+adb shell input text Gen; shot 06-typed 1
+key $D $D $D $D $OK; shot 07-network
 key $OK; shot 08-homeapp
 key $OK; shot 09-control
 # The first run is covered; continue from a finished setup whatever happened above.
 prefs() {
-  adb shell am force-stop $P
   local X=$(echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map>$1</map>" | base64 -w0)
   adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo $X | base64 -d > shared_prefs/gen.xml'"
+  adb shell am force-stop $P # After writing: Android restarts the home app at once.
+  sleep 1
   adb shell am start -n $P/.HomeActivity
 }
 prefs '<boolean name="setup.done" value="true" />'
@@ -53,7 +54,7 @@ key $R $R; shot 26-cinema-focus 4
 key $D; shot 27-cinema-row2 4
 key $OK; shot 28-detail 7
 key $BACK $BACK $BACK $BACK
-adb emu event send EV_KEY:KEY_ENTER:1; sleep 1; adb emu event send EV_KEY:KEY_ENTER:0; shot 29-menu 2
+adb emu event send EV_KEY:KEY_ENTER:1; sleep 2; adb emu event send EV_KEY:KEY_ENTER:0; shot 29-menu 2
 key $BACK
 go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"; shot 30-player 8
 key $D; shot 31-tracks 2
@@ -69,9 +70,9 @@ adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAcc
 adb shell settings put secure accessibility_enabled 1
 adb shell am start -a android.settings.SETTINGS >/dev/null
 sleep 5
-adb emu event send EV_KEY:KEY_HOMEPAGE:1; sleep 1.2; adb emu event send EV_KEY:KEY_HOMEPAGE:0; shot 36-global 3
+adb emu event send EV_KEY:KEY_HOME:1; sleep 2; adb emu event send EV_KEY:KEY_HOME:0; shot 36-global 3
 key $BACK; shot 37-global-closed 2
-adb emu event send EV_KEY:KEY_HOMEPAGE:1; adb emu event send EV_KEY:KEY_HOMEPAGE:0; shot 38-home-key 4
+adb emu event send EV_KEY:KEY_HOME:1; adb emu event send EV_KEY:KEY_HOME:0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"

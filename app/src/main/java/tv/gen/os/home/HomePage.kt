@@ -20,6 +20,7 @@ import tv.gen.os.glass.GlassPanel
 import tv.gen.os.glass.GlassScene
 import tv.gen.os.ui.ContextMenu
 import tv.gen.os.ui.Page
+import tv.gen.os.ui.Shade
 import tv.gen.os.ui.Stage
 import tv.gen.os.ui.StatusPill
 import tv.gen.os.ui.lines
@@ -71,6 +72,7 @@ class HomePage(stage: Stage) : Page(stage) {
         clipChildren = false
         ground.fill(backdrop)
         fill(ground)
+        shelf.fill(Shade(context, 0.45f, 0f, 0.45f))
         shelf.place(shelfTitle, 96, 560, 1300, 100)
         shelf.place(shelfNote, 98, 668, 1000, 84)
         fill(shelf)

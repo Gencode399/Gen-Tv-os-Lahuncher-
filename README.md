@@ -1,1 +1,61 @@
-# Gen-Tv-os-Lahuncher-
+# Gen TV OS
+
+Android TV (Android 9 ve üstü) için tvOS 26 tarzında bir ana ekran: Sıvı Cam arayüz, Denetim Merkezi, ayarlar, profiller, telefonla kurulum ve **Gen Sinema**.
+
+## Yapı
+
+| Bölüm | Dil | Yer |
+| --- | --- | --- |
+| Arayüz, ayarlar, kurulum, sinema | Kotlin | `app/src/main/java/tv/gen/os` |
+| Erişilebilirlik hizmeti, eşleştirme sunucusu, PIN ve hesap şifreleme | Java | `.../os/system` |
+| QR kodu, renk çıkarma, yazım hatalarını hoş gören arama | Rust | `native/rust` |
+| Android 9-12 için cam çizimi | C++ | `native/cpp` |
+| Android 13 ve üstü için cam çizimi | AGSL | `.../os/glass/ShaderLens.kt` |
+| Simge, ses ve dil üretimi | Python | `tools` |
+
+Arayüz Compose veya hazır bir cam kütüphanesi kullanmaz. Tek dış bağımlılık, video için AndroidX Media3'tür.
+
+## Derleme
+
+Gerekenler: JDK 21, Android SDK 36, NDK 29.0.14206865, CMake ve Rust.
+
+```sh
+rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+./gradlew :app:assembleDebug
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).
+
+## Sürüm yayınlama
+
+Uygulama içi güncelleme, her sürümün aynı anahtarla imzalanmasını ister. Anahtar bir kez oluşturulur ve depoya **konmaz**:
+
+```sh
+keytool -genkeypair -keystore gen.jks -alias gentv -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 gen.jks
+```
+
+1. GitHub'da **Settings > Secrets and variables > Actions** altında `GEN_KEYSTORE_BASE64` (yukarıdaki çıktı) ve `GEN_KEYSTORE_PASSWORD` ekle.
+2. `gen.jks` dosyasını yedekle. Kaybolursa kurulu uygulamalar bir daha güncellenemez.
+3. `git tag v0.1.0 && git push origin v0.1.0` imzalı APK'yi yayınlar.
+
+## Diller
+
+81 dil seçilebilir. İngilizce ve Türkçe tamdır. Almanca, Arapça, Çince, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce ve Rusçada menüler çevrilidir, bazı uzun açıklamalar İngilizcedir. Öbür dillerde yalnızca Android'in kendi çevirilerinden alınan terimler vardır, kalanı İngilizce görünür. Eklemek için `tools/strings.<dil>.tsv` dosyasını düzenleyip `tools/i18n.py` çalıştır.
+
+## Android'in sınırları
+
+- Denetim Merkezi'nin başka uygulamaların üzerinde açılması için erişilebilirlik izni gerekir. Bazı televizyonlar Ana Ekran tuşunu uygulamalara iletmez; bu durumda ayarlardan Geri tuşu seçilebilir.
+- Wi-Fi, ekran ve Bluetooth ayarları televizyonun kendi ekranını açar. Android bunları normal uygulamalara kapatır.
+- Bazı üreticiler varsayılan ana ekranın değiştirilmesine izin vermez.
+
+## Gen Sinema
+
+Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içermez. Stremio hesabı QR ile Stremio'nun kendi sayfasından bağlanır. Stremio protokolünü konuşan eklentiler adresle eklenir. Yalnızca doğrudan bağlantılar oynatılır, torrent desteklenmez. Plex, Emby ve Jellyfin henüz yoktur.
+
+## Teşekkür
+
+Inter (SIL OFL 1.1), Phosphor Icons (MIT), Android Open Source Project çevirileri, LineageOS üzerinden (Apache 2.0), AndroidX Media3 (Apache 2.0). Lisans metinleri: `third_party`.
+
+Apple ile bağlantılı değildir. tvOS, Apple Inc. şirketinin ticari markasıdır.

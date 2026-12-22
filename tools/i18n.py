@@ -154,6 +154,8 @@ def main(tvs, fb):
             if hit:
                 out[k] = hit
         extra = ROOT / f"tools/strings.{tag(q)}.tsv"
+        if not extra.exists() and "-r" in q:
+            extra = ROOT / f"tools/strings.{q.partition('-')[0]}.tsv"  # es-US reads the es file
         if extra.exists():
             own = dict(l.split("\t") for l in extra.read_text().splitlines())
             if own.keys() - en.keys():

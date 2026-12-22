@@ -2,6 +2,8 @@ package tv.gen.os.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Shader
+import android.graphics.LinearGradient
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -359,4 +361,21 @@ class QrView(ctx: Context) : View(ctx) {
 fun TextView.lines(max: Int) = apply {
     maxLines = max
     ellipsize = TextUtils.TruncateAt.END
+}
+
+/** Darkens artwork towards the left, right and bottom so text on it stays readable. */
+class Shade(ctx: Context, private val left: Float, private val right: Float, private val bottom: Float) : View(ctx) {
+    private val paints = ArrayList<Paint>()
+
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        paints.clear()
+        fun add(a: Float, x0: Float, y0: Float, x1: Float, y1: Float) {
+            if (a > 0f) paints += Paint().apply { shader = LinearGradient(x0, y0, x1, y1, (a * 255).toInt() shl 24, 0, Shader.TileMode.CLAMP) }
+        }
+        add(left, 0f, 0f, w * 0.62f, 0f)
+        add(right, w * 0.85f, 0f, w * 0.4f, 0f)
+        add(bottom, 0f, h * 0.78f, 0f, h * 0.32f)
+    }
+
+    override fun onDraw(c: Canvas) = paints.forEach { c.drawPaint(it) }
 }
