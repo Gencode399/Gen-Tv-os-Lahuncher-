@@ -90,6 +90,15 @@ object Access {
         }
     }
 
+    @Volatile private var line: java.io.Closeable? = null
+
+    /** Android does not tell when the user says no. If its question is gone and nothing came, that was the answer. */
+    fun giveUp() {
+        val l = line ?: return
+        line = null
+        if (phase == Phase.ASKING) Os.async({ l.close() }) {}
+    }
+
     fun reset() {
         if (phase !in listOf(Phase.CONNECTING, Phase.ASKING, Phase.WORKING)) phase = Phase.IDLE
     }
@@ -100,7 +109,11 @@ object Access {
         watch?.invoke()
         val c = Os.app
         Os.async({
-            Adb.connect(key(), "Gen TV OS") { turn(Phase.ASKING) }.use { adb ->
+            Adb.connect(key(), "Gen TV OS") {
+                line = it
+                turn(Phase.ASKING)
+            }.use { adb ->
+                line = null
                 turn(Phase.WORKING)
                 for (i in items) {
                     if (!i.held(c)) for (command in i.commands(c)) {

@@ -45,9 +45,6 @@ T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
 if adb root | grep -qv "cannot run as root"; then
   sleep 4; T=60 adb wait-for-device
-  # Many TVs open this port with debugging; the emulator only when told to.
-  adb shell setprop service.adb.tcp.port 5555; adb shell "setsid sh -c 'stop adbd; start adbd' > /dev/null 2>&1 &"
-  sleep 5; T=60 adb wait-for-device
   for i in 1 2 3; do
     DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
     [ -n "$DEV" ] && break; sleep 3
@@ -64,8 +61,9 @@ key $D $D $D $D $OK; shot 07-network
 # Everything at once through the TV's own debugging, starting from nothing.
 adb shell pm revoke $P android.permission.WRITE_SECURE_SETTINGS
 key $OK; shot 08-access
-# Android asks once whether this key may debug: "always", then "allow".
-allow() { sleep 3; adb shell dumpsys window | grep mCurrentFocus | grep -qi usb && { shot 08b-access-asks 1; key $OK $D $OK; }; sleep ${1:-8}; }
+# Android asks once whether this key may debug: "always", then "allow". The Android 9 emulator has no
+# port for it, so there the walk shows what a TV without one says.
+allow() { sleep 3; adb shell dumpsys window | grep mCurrentFocus | grep -qi usb && { shot 08b-access-asks 1; key $OK $D $L; shot 08b-access-allows 1; key $OK; }; sleep ${1:-8}; }
 key $OK; shot 08b-access-working 1; allow; shot 08c-access-done
 rights() {
   echo "ACCESS $1"

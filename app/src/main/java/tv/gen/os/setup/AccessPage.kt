@@ -38,7 +38,11 @@ class AccessPanel(private val stage: Stage, private val ground: GlassScene, priv
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        Access.watch = { build(); take() }
+        Access.watch = {
+            build()
+            take()
+            await(20_000)
+        }
     }
 
     override fun onDetachedFromWindow() {
@@ -141,10 +145,19 @@ class AccessPanel(private val stage: Stage, private val ground: GlassScene, priv
         if (!ok) stage.toast(context.getString(R.string.not_supported))
     }
 
+    private val unanswered = Runnable { if (hasWindowFocus()) Access.giveUp() }
+
+    /** While the TV's question is on screen, this window has no focus. */
+    private fun await(ms: Long) {
+        removeCallbacks(unanswered)
+        if (Access.phase == Access.Phase.ASKING) postDelayed(unanswered, ms)
+    }
+
     /** Back from a system screen: the next step may be open now. */
     fun refresh() {
         build()
         take()
+        await(5000)
     }
 }
 

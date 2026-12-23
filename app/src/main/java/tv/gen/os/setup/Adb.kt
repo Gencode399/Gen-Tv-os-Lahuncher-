@@ -57,7 +57,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         return Packet(command, a, b, ByteArray(size).also { input.readFully(it) })
     }
 
-    private fun enter(key: RSAPrivateCrtKey, name: String, asking: () -> Unit) {
+    private fun enter(key: RSAPrivateCrtKey, name: String, asking: (Closeable) -> Unit) {
         send(CNXN, 0x01000000, MOST, "host::\u0000".toByteArray())
         var tries = 0
         while (true) {
@@ -73,7 +73,7 @@ class Adb private constructor(private val socket: Socket) : Closeable {
                 AUTH -> when (tries++) {
                     0 -> send(AUTH, 2, 0, sign(key, p.data))
                     1 -> {
-                        asking()
+                        asking(this)
                         socket.soTimeout = 120_000
                         send(AUTH, 3, 0, (Base64.getEncoder().encodeToString(public(key)) + " $name\u0000").toByteArray())
                     }
@@ -115,8 +115,8 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         private const val WRTE = 0x45545257
         private const val STLS = 0x534c5453
 
-        /** Blocking. [asking] is called when the TV shows its question. */
-        fun connect(key: ByteArray, name: String, port: Int = 5555, asking: () -> Unit = {}): Adb {
+        /** Blocking. [asking] is called when the TV shows its question; closing what it gets ends the wait. */
+        fun connect(key: ByteArray, name: String, port: Int = 5555, asking: (Closeable) -> Unit = {}): Adb {
             val s = Socket()
             try {
                 s.connect(InetSocketAddress("127.0.0.1", port), 3000)
