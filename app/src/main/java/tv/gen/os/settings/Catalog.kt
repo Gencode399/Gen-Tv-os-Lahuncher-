@@ -4,14 +4,18 @@ import android.content.Context
 import android.os.Build
 import tv.gen.os.HomeActivity
 import tv.gen.os.R
+import tv.gen.os.cinema.Accounts
 import tv.gen.os.cinema.Addon
+import tv.gen.os.cinema.Captions
 import tv.gen.os.cinema.Cinema
 import tv.gen.os.cinema.LinkPage
+import tv.gen.os.cinema.MediaServer
 import tv.gen.os.cinema.Nuvio
 import tv.gen.os.cinema.PeoplePage
 import tv.gen.os.cinema.Plugins
 import tv.gen.os.cinema.Repo
 import tv.gen.os.control.SystemControls
+import tv.gen.os.core.Core
 import tv.gen.os.core.Os
 import tv.gen.os.core.Pref
 import tv.gen.os.core.Prefs
@@ -49,6 +53,9 @@ class Catalog(private val stage: Stage) {
         "general" -> general()
         "cinema" -> cinema()
         "keyboard" -> keyboard()
+        "core" -> core()
+        "captions" -> captions()
+        "restrictions" -> profile(Os.profiles.current.id)
         else -> null
     }
 
@@ -92,6 +99,7 @@ class Catalog(private val stage: Stage) {
     private fun general() = Screen(s(R.string.general), R.drawable.ic_gear_six_fill) {
         listOf(
             Row.Link(s(R.string.about)) { about() },
+            Row.Link(s(R.string.core), "${Core.services.count { it.phase == Core.Phase.RUNNING }}/${Core.services.size}", s(R.string.core_note)) { core() },
             Row.Act(s(R.string.device_name), store[Prefs.deviceName], chevron = true) {
                 stage.push(TextPage(stage, s(R.string.device_name), store[Prefs.deviceName]) { store[Prefs.deviceName] = it })
             },
@@ -144,6 +152,31 @@ class Catalog(private val stage: Stage) {
         )
     }
 
+    /** What runs under the surface, part by part, with the diary of the core. */
+    private fun core() = Screen(s(R.string.core), R.drawable.ic_cpu_fill, s(R.string.core_note)) {
+        fun phase(p: Core.Phase) = s(when (p) {
+            Core.Phase.WAITING -> R.string.core_waiting
+            Core.Phase.STARTING -> R.string.core_starting
+            Core.Phase.RUNNING -> R.string.core_running
+            Core.Phase.FAILED -> R.string.core_failed
+        })
+        buildList {
+            Core.services.forEach { p ->
+                val state = if (p.phase == Core.Phase.RUNNING) runCatching { p.state() }.getOrDefault("") else ""
+                add(Row.Act(s(p.title), state.ifEmpty { phase(p.phase) }, "${phase(p.phase)}  ·  ${p.took} ms") { if (p.phase == Core.Phase.FAILED) Core.heal() })
+            }
+            val rt = Runtime.getRuntime()
+            val used = (rt.totalMemory() - rt.freeMemory() + android.os.Debug.getNativeHeapAllocatedSize()) shr 20
+            add(Row.Act(s(R.string.core_memory), "$used MB", s(R.string.core_memory_note)) {
+                Core.trim(true)
+                stage.renew(true)
+            })
+            add(Row.Act(s(R.string.core_frames), if (Glass.smooth.median > 0f) "%.0f / %.0f ms".format(Glass.smooth.median * 1000, Glass.smooth.slow * 1000) else "", s(R.string.core_frames_note)) { stage.renew(true) })
+            add(Row.Header(s(R.string.core_diary)))
+            Core.notes().take(20).forEach { n -> add(Row.Act(n.text, "%d:%02d".format(n.at / 60_000, n.at / 1000 % 60)) {}) }
+        }
+    }
+
     private fun language() = Screen(s(R.string.language), R.drawable.ic_globe_simple) {
         languages(ctx).map { tag ->
             Row.Pick(languageName(tag), store[Prefs.language] == tag) {
@@ -173,18 +206,7 @@ class Catalog(private val stage: Stage) {
     // Profiles -----------------------------------------------------------------------------------
 
     /** The first profile owns the device: when it has a PIN, others need it to change permissions. */
-    private fun asOwner(act: () -> Unit) {
-        val owner = Os.profiles.all.first()
-        if (!owner.locked || owner.id == Os.profiles.current.id) return act()
-        stage.push(PinPage(stage, s(R.string.owner_pin, owner.name)) { pin ->
-            owner.unlocks(pin).also { ok ->
-                if (ok) {
-                    stage.pop()
-                    act()
-                }
-            }
-        })
-    }
+    private fun asOwner(act: () -> Unit) = stage.asOwner(act)
 
     private fun profiles() = Screen(s(R.string.profiles), R.drawable.ic_users_three_fill, s(R.string.profiles_note)) {
         buildList {
@@ -219,13 +241,24 @@ class Catalog(private val stage: Stage) {
                 add(Row.Act(s(R.string.pin), if (p().locked) s(R.string.on) else s(R.string.off), s(R.string.pin_note), chevron = !p().locked) {
                     guarded { if (p().locked) removePin(p()) else newPin(p()) }
                 })
-                add(Row.Act(s(R.string.cinema), if (p().cinema) s(R.string.allowed) else s(R.string.not_allowed), s(R.string.cinema_permission_note)) {
+                if (!p().child) add(Row.Act(s(R.string.cinema), if (p().cinema) s(R.string.allowed) else s(R.string.not_allowed), s(R.string.cinema_permission_note)) {
                     asOwner {
                         Os.profiles.put(p().copy(cinema = !p().cinema))
                         Os.apps.changed()
                         stage.toast(p().name + ": " + s(if (p().cinema) R.string.allowed else R.string.not_allowed))
                         stage.pop()
                     }
+                })
+                add(Row.Header(s(R.string.restrictions)))
+                if (id != Os.profiles.owner.id) add(Row.Act(s(R.string.child), s(if (p().child) R.string.on else R.string.off), s(R.string.child_note)) {
+                    withOwnerPin {
+                        Os.profiles.put(p().copy(child = !p().child, cinema = false))
+                        Os.apps.changed()
+                        stage.renew(true)
+                    }
+                })
+                add(Row.Act(s(R.string.blocked_apps), p().blocked.size.toString(), s(R.string.blocked_note), chevron = true) {
+                    withOwnerPin { stage.push(SettingsPage(stage, blocked(id))) }
                 })
                 if (id != Os.profiles.all.first().id) add(Row.Act(s(R.string.delete_profile), destructive = true) {
                     asOwner {
@@ -236,6 +269,23 @@ class Catalog(private val stage: Stage) {
                         }, s(R.string.cancel) to {})
                     }
                 })
+            }
+        }
+    }
+
+    /** Restrictions mean nothing while anybody can lift them, so the first profile needs a PIN. */
+    private fun withOwnerPin(act: () -> Unit) {
+        val owner = Os.profiles.owner
+        if (owner.locked) return asOwner(act)
+        stage.dialog(s(R.string.restrictions), s(R.string.owner_needs_pin, owner.name), s(R.string.new_pin) to { newPin(owner) }, s(R.string.cancel) to {})
+    }
+
+    private fun blocked(id: String): Screen {
+        fun p(): Profile = Os.profiles.all.firstOrNull { it.id == id } ?: Os.profiles.current
+        return Screen(s(R.string.blocked_apps), R.drawable.ic_lock_simple_fill, s(R.string.blocked_note)) {
+            Os.apps.all().filter { it.id != tv.gen.os.home.Apps.SETTINGS }.map { a ->
+                val on = a.id in p().blocked
+                Row.Pick(a.label, on) { Os.profiles.put(p().copy(blocked = if (on) p().blocked - a.id else p().blocked + a.id)) }
             }
         }
     }
@@ -352,11 +402,10 @@ class Catalog(private val stage: Stage) {
             },
             Row.Slide(s(R.string.glass_opacity), Prefs.glassOpacity, 0..100, 5, s(R.string.glass_opacity_note)) { Glass.configure() },
             Row.Slide(s(R.string.glass_frost), Prefs.glassFrost, 0..300, 25) { Glass.configure() },
-            Row.Slide(s(R.string.glass_ice), Prefs.glassIce, 0..100, 5, s(R.string.glass_ice_note)) { Glass.configure() },
             Row.Slide(s(R.string.refraction), Prefs.refraction, 0..200, 20) { Glass.configure() },
             Row.Slide(s(R.string.glass_edge), Prefs.glassEdge, 0..200, 20) { Glass.configure() },
             Row.Act(s(R.string.glass_default)) {
-                listOf(Prefs.glassOpacity, Prefs.glassFrost, Prefs.glassIce, Prefs.refraction, Prefs.glassEdge).forEach { store[it] = it.def }
+                listOf(Prefs.glassOpacity, Prefs.glassFrost, Prefs.refraction, Prefs.glassEdge).forEach { store[it] = it.def }
                 Glass.configure()
                 stage.renew(true)
             },
@@ -380,6 +429,7 @@ class Catalog(private val stage: Stage) {
             Row.Toggle(s(R.string.contrast), Prefs.contrast) { Os.applyProfile() },
             Row.Act(s(R.string.text_size), "${store[Prefs.textSize] + 1}", s(R.string.text_size_note), chevron = true) { stage.push(TextSizePage(stage)) },
             Row.Toggle(s(R.string.bold_text), Prefs.boldText) { Os.applyProfile() },
+            Row.Link(s(R.string.captions)) { captions() },
             Row.Act(s(R.string.system_accessibility), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openAccessibility(ctx)) },
         )
     }
@@ -438,10 +488,12 @@ class Catalog(private val stage: Stage) {
                 }, s(R.string.cancel) to {})
                 else stage.push(LinkPage(stage, LinkPage.Mode.STREMIO))
             })
+            add(server(Accounts.plex, LinkPage.Mode.PLEX, R.string.plex_note))
+            add(server(Accounts.jellyfin, LinkPage.Mode.JELLYFIN, R.string.server_note))
+            add(server(Accounts.emby, LinkPage.Mode.EMBY, R.string.server_note))
+            add(Row.Header(s(R.string.playback)))
             add(Row.Toggle(s(R.string.resume), Prefs.resume, s(R.string.resume_note)))
-            add(choice(R.string.caption_style, Prefs.captions, options = listOf(
-                "outline" to s(R.string.caption_outline), "classic" to s(R.string.caption_classic), "large" to s(R.string.caption_large), "clear" to s(R.string.caption_clear),
-            )))
+            add(Row.Link(s(R.string.captions), s(CAPTIONS.first { it.first == store[Prefs.captions] || it.first == "own" }.second)) { captions() })
             add(Row.Header(s(R.string.addons)))
             Cinema.addons().forEach { a -> add(Row.Link(a.name, s(if (a.on) R.string.on else R.string.off), a.description) { addon(a) }) }
             add(Row.Act(s(R.string.add_addon), chevron = true, note = s(R.string.add_addon_note)) { stage.push(LinkPage(stage, LinkPage.Mode.ADDON)) })
@@ -449,6 +501,27 @@ class Catalog(private val stage: Stage) {
             Plugins.all().forEach { r -> add(Row.Link(r.name, "${r.scripts.count { it.on }}/${r.scripts.size}", s(R.string.plugins_note)) { repo(r) }) }
             add(Row.Act(s(R.string.add_plugins), chevron = true, note = s(R.string.plugins_note)) { stage.push(LinkPage(stage, LinkPage.Mode.PLUGIN)) })
         }
+    }
+
+    private fun server(a: MediaServer, mode: LinkPage.Mode, note: Int) = if (!a.linked) Row.Act(a.name, s(R.string.not_connected), s(note), chevron = true) { stage.push(LinkPage(stage, mode)) }
+    else Row.Act(a.name, a.who.ifEmpty { s(R.string.connected) }, s(note)) {
+        stage.dialog(a.name, s(R.string.server_unlink, a.name), s(R.string.disconnect) to {
+            a.unlink()
+            stage.renew(true)
+        }, s(R.string.cancel) to {})
+    }
+
+    /** Subtitles as on Apple TV: a ready style, or every part of it chosen by hand. */
+    private fun captions(): Screen = Screen(s(R.string.captions), note = s(R.string.captions_note), show = Show.CAPTIONS) {
+        val own = { store[Prefs.captions] = "own" }
+        CAPTIONS.map { (id, name) -> Row.Pick(s(name), store[Prefs.captions] == id) { store[Prefs.captions] = id } } + if (store[Prefs.captions] != "own") emptyList() else listOf(
+            Row.Header(s(R.string.caption_own)),
+            choice(R.string.caption_font, Prefs.captionFont, options = Captions.FONTS.map { (id, n) -> id to s(n) }, show = Show.CAPTIONS, then = own),
+            Row.Slide(s(R.string.caption_size), Prefs.captionSize, 50..200, 10, then = own),
+            choice(R.string.color, Prefs.captionColor, options = Captions.COLORS.map { (id, _) -> id to s(Captions.NAMES.getValue(id)) }, show = Show.CAPTIONS, then = own),
+            choice(R.string.caption_back, Prefs.captionBack, options = Captions.BACKS.map { (id, _) -> id to s(Captions.NAMES.getValue(id)) }, show = Show.CAPTIONS, then = own),
+            Row.Slide(s(R.string.caption_opacity), Prefs.captionOpacity, 0..100, 10, then = own),
+        )
     }
 
     private fun nuvio(): Screen = Screen(s(R.string.nuvio_account), R.drawable.ic_film_slate_fill, s(R.string.nuvio_sync_note)) {
@@ -492,6 +565,10 @@ class Catalog(private val stage: Stage) {
     }
 
     companion object {
+        private val CAPTIONS = listOf(
+            "outline" to R.string.caption_outline, "classic" to R.string.caption_classic, "large" to R.string.caption_large, "clear" to R.string.caption_clear, "own" to R.string.caption_own,
+        )
+
         /** Tags written by tools/i18n.py, one per translated language. The empty tag follows the TV. */
         fun languages(ctx: Context): List<String> =
             listOf("") + ctx.assets.open("languages.txt").bufferedReader().readLines().filter { it.isNotBlank() }.sortedBy { nativeName(it).lowercase() }

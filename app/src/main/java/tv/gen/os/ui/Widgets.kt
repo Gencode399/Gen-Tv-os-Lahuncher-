@@ -501,7 +501,6 @@ class Dialog(
     override fun enter() {
         across.to(1f)
         show.to(1f)
-        card.freeze()
         Motion.towards(0, 0)
         rows.firstOrNull()?.requestFocus()
     }
@@ -565,7 +564,6 @@ class ContextMenu(
         liquid.add(bud)
         // In one pass with the bud the glass has no shadow of its own.
         card.floats = !liquid.works
-        card.chill = 0.8f
         card.fill(body)
         items.forEachIndexed { i, (icon, name, act) ->
             val r = PillRow(ctx, name, icon = ctx.glyph(icon)) {

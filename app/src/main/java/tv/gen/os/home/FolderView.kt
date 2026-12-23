@@ -102,7 +102,6 @@ class FolderView(ctx: Context, private val stage: Stage, private val folder: App
     override fun enter() {
         across.to(1f)
         show.to(1f)
-        card.freeze()
         if (findFocus() == null) tiles.firstOrNull()?.requestFocus()
     }
 

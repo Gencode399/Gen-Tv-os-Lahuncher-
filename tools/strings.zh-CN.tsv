@@ -64,7 +64,6 @@ caption_classic	经典
 caption_clear	透明背景
 caption_large	大字体
 caption_outline	描边
-caption_style	字幕样式
 change_wallpaper	自动更换
 channels	频道与 App
 corners	圆角
@@ -121,7 +120,6 @@ wall_jelly	水母
 wall_liquid	液体
 wall_silk	丝绸
 when_focused	获得焦点时
-glass_ice	冰晶
 keyboard	键盘
 keyboard_on	开启 Gen 键盘
 keyboard_pick	当前键盘
@@ -139,3 +137,36 @@ try_text	文本
 keyboard_name	Gen 键盘
 caret_left	左移
 caret_right	右移
+core_waiting	等待中
+core_starting	正在启动
+core_running	运行中
+core_failed	已停止
+core_screen	屏幕
+core_pictures	图片
+core_accounts	账户
+core_memory	已用内存
+core_diary	日志
+link_server	连接 %1$s
+with_password	使用用户名和密码
+server_looking	正在查找你的服务器…
+server_address	服务器地址
+user_name	用户名
+playback	播放
+captions	字幕
+caption_own	自定义样式
+caption_font	字体
+caption_size	大小
+caption_back	背景
+font_sans	标准
+font_light	细体
+color_white	白色
+color_yellow	黄色
+color_green	绿色
+color_pink	粉色
+color_black	黑色
+color_gray	灰色
+color_blue	蓝色
+restrictions	访问限制
+child	儿童个人资料
+blocked_apps	已屏蔽的应用
+app_blocked	此应用在你的个人资料中已被屏蔽。

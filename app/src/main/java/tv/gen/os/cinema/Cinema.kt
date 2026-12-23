@@ -85,6 +85,9 @@ class Source(o: JSONObject, val addon: String) {
         h.keys().asSequence().associateWith { h.optString(it) }
     }.orEmpty()
 
+    /** Comes from the user's own server: the headers hold its key and must not reach anyone else. */
+    val own = o.optBoolean("own")
+
     /** Gen plays direct links. Torrent-only and website-only entries are listed but cannot be opened. */
     val playable get() = url.startsWith("https://") || url.startsWith("http://")
 
@@ -138,7 +141,7 @@ object Cinema {
     private fun active() = addons().filter { it.on }
 
     /** Changes whenever the shelves have to be loaded again. */
-    fun signature() = active().joinToString { it.url } + Os.store[Prefs.nuvioLibrary].hashCode() + History.open().take(14).joinToString { it.content }
+    fun signature() = active().joinToString { it.url } + Accounts.servers().joinToString { it.id } + Os.store[Prefs.nuvioLibrary].hashCode() + History.open().take(14).joinToString { it.content }
 
     fun turn(a: Addon, on: Boolean) {
         val off = Os.store[Prefs.addonsOff].split('\n').filter { it.isNotEmpty() && it != a.url }
@@ -235,6 +238,7 @@ object Cinema {
     fun shelves(addons: List<Addon>, going: String, library: String): List<CatalogRef> = buildList {
         if (Os.store[Prefs.resume] && History.open().any { it.named }) add(CatalogRef(own, "", "going", going, searchable = false, browsable = true))
         if (Nuvio.library().isNotEmpty()) add(CatalogRef(own, "", "library", library, searchable = false, browsable = true))
+        Accounts.servers().forEach { addAll(it.shelves()) }
         addAll(addons.filter { it.on }.flatMap { it.catalogs }.filter { it.browsable }.take(16))
     }
 
@@ -249,7 +253,8 @@ object Cinema {
 
     fun catalog(c: CatalogRef, search: String = ""): List<Title> = if (c.addon === own) {
         if (c.id == "going") History.open().filter { it.named }.take(20).map { it.title } else Nuvio.library()
-    } else c.addon.request("catalog", c.type, c.id, if (search.isEmpty()) "" else "search=" + Uri.encode(search))
+    } else if (c.addon.url.startsWith(MediaServer.SHELF)) Accounts.server(c.addon.url.removePrefix(MediaServer.SHELF))?.catalog(c.type == "series").orEmpty()
+    else c.addon.request("catalog", c.type, c.id, if (search.isEmpty()) "" else "search=" + Uri.encode(search))
             .optJSONArray("metas").objects().map { Title(it) }.filter { it.id.isNotEmpty() }
 
     fun offerHero(list: List<Title>) {
@@ -259,6 +264,7 @@ object Cinema {
     }
 
     fun details(t: Title): Title {
+        if (Accounts.homemade(t.id)) return Accounts.server(t.id.substringBefore(':'))?.details(t) ?: t
         val a = active().firstOrNull { it.supports("meta", t.type, t.id) } ?: return t
         return Title(a.request("meta", t.type, t.id).getJSONObject("meta"))
     }
@@ -273,6 +279,15 @@ object Cinema {
         runCatching { a.request("subtitles", type, id).optJSONArray("subtitles").objects().map { Subtitle(it.text("url"), it.text("lang")) } }.getOrDefault(emptyList())
     }.filter { it.url.startsWith("http") }
 
+    /** Blocking. Films and series by name, from the user's own servers and everything that can be searched. */
+    fun search(q: String): List<Title> {
+        val own = Accounts.servers().flatMap { runCatching { it.search(q) }.getOrDefault(emptyList()) }
+        val lists = active().flatMap { it.catalogs }.filter { it.searchable }.distinctBy { it.type }.take(2).map { c -> runCatching { catalog(c, q) }.getOrDefault(emptyList()) }
+        // Films and series take turns, the best of each first.
+        val mixed = (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
+        return (own + mixed).distinctBy { it.id }
+    }
+
     // Progress -------------------------------------------------------------------------------------
 
     fun position(id: String): Long = if (!Os.store[Prefs.resume]) 0 else
@@ -281,7 +296,10 @@ object Cinema {
     fun remember(id: String, ms: Long, duration: Long, what: Watch? = null) {
         if (what != null) {
             History.note(what, ms, duration)
-            History.all().firstOrNull { it.video == id }?.let { Nuvio.report(it) }
+            History.all().firstOrNull { it.video == id }?.let {
+                Nuvio.report(it)
+                Accounts.report(it)
+            }
         }
         val o = Os.store[Prefs.progress].let { if (it.isEmpty()) JSONObject() else JSONObject(it) }
         // Finished or barely started titles begin again from zero.

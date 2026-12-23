@@ -2,11 +2,13 @@ package tv.gen.os.core
 
 import android.view.View
 import tv.gen.os.R
+import java.nio.FloatBuffer
 import kotlin.math.abs
 
 /**
  * Makes a view behave like a drop of liquid: it stretches along its motion and gets thinner across
- * it, gives way under a press, and pulls towards an edge it cannot cross. Owns the view's scale;
+ * it, gives way under a press, and pulls towards an edge it cannot cross. Rust works out the pose
+ * of all bodies together with the springs (native/rust/src/motion.rs). Owns the view's scale;
  * views that also move by translation read [dx] and [dy] in [moved].
  */
 class Jelly(private val v: View, private val amount: Float = 1f, private val moved: ((Float, Float) -> Unit)? = null) {
@@ -26,11 +28,38 @@ class Jelly(private val v: View, private val amount: Float = 1f, private val mov
     var dy = 0f
         private set
 
-    private val alongX = Spring(0f, 0.46f, 0.36f) { apply() }
-    private val alongY = Spring(0f, 0.46f, 0.36f) { apply() }
-    private val press = Spring(0f, 0.3f, 0.5f) { apply() }
-    private val shoveX = Spring(0f, 0.42f, 0.42f) { shove() }
-    private val shoveY = Spring(0f, 0.42f, 0.42f) { shove() }
+    /** Stretch x, stretch y, press, shove x, shove y: value, velocity and target of each. */
+    private val state = FloatArray(15)
+    private var stretchX = 1f
+    private var stretchY = 1f
+
+    /** Place in the shared memory while it moves, otherwise -1. */
+    internal var slot = -1
+
+    internal fun write(b: FloatBuffer) {
+        for (i in state.indices) b.put(slot * SIZE + i, state[i])
+    }
+
+    /** One pose per frame, however many of its five springs swing. */
+    internal fun read(b: FloatBuffer) {
+        val at = slot * SIZE
+        for (i in state.indices) state[i] = b.get(at + i)
+        stretchX = b.get(at + 15)
+        stretchY = b.get(at + 16)
+        apply()
+        val x = b.get(at + 17).u
+        val y = b.get(at + 18).u
+        if (x != dx || y != dy) {
+            dx = x
+            dy = y
+            shove()
+        }
+    }
+
+    private fun push(channel: Int, speed: Float) {
+        state[3 * channel + 1] += speed
+        Motion.start(this)
+    }
 
     init {
         v.setTag(R.id.jelly, this)
@@ -47,44 +76,43 @@ class Jelly(private val v: View, private val amount: Float = 1f, private val mov
     /** Focus arrived or the view started to move in this direction. */
     fun kick(x: Int, y: Int) {
         if (!on) return
-        if (x != 0) alongX.push(2.2f * Motion.stretch * amount)
-        if (y != 0) alongY.push(2.2f * Motion.stretch * amount)
+        if (x != 0) push(0, 2.2f * Motion.stretch * amount)
+        if (y != 0) push(1, 2.2f * Motion.stretch * amount)
     }
 
     /** Sinks in and springs back, for the OK button. */
     fun poke() {
-        if (on) press.push(24f * Motion.stretch.coerceAtMost(1.3f))
+        if (on) push(2, 24f * Motion.stretch.coerceAtMost(1.3f))
     }
 
     /** Stays pressed while a finger rests on the view. */
-    fun hold(down: Boolean) = press.to(if (down && on) 0.5f else 0f)
+    fun hold(down: Boolean) {
+        val t = if (down && on) 0.5f else 0f
+        if (state[8] == t && slot < 0) return
+        state[8] = t
+        Motion.start(this)
+    }
 
     /** The remote asked for a direction in which there is nothing more. */
     fun bump(x: Int, y: Int) {
         // Holding the key down must not pile up.
-        if (!on || abs(shoveX.value) + abs(shoveY.value) > 2f) return
+        if (!on || abs(state[9]) + abs(state[12]) > 2f) return
         if (x != 0) {
-            shoveX.push(x * 330f * Motion.stretch)
-            alongX.push(0.9f * Motion.stretch * amount)
+            push(3, x * 330f * Motion.stretch)
+            push(0, 0.9f * Motion.stretch * amount)
         }
         if (y != 0) {
-            shoveY.push(y * 330f * Motion.stretch)
-            alongY.push(0.9f * Motion.stretch * amount)
+            push(4, y * 330f * Motion.stretch)
+            push(1, 0.9f * Motion.stretch * amount)
         }
     }
 
     private fun apply() {
-        val x = (alongX.value * 0.55f).coerceIn(-0.14f, 0.14f)
-        val y = (alongY.value * 0.55f).coerceIn(-0.14f, 0.14f)
-        // Volume is kept: longer one way means thinner the other way.
-        val sink = 1f - press.value * 0.09f
-        v.scaleX = grow * liftX * sink * (1f + x) / (1f + y * 0.7f).coerceAtLeast(0.6f)
-        v.scaleY = grow * liftY * sink * (1f + y) / (1f + x * 0.7f).coerceAtLeast(0.6f)
+        v.scaleX = grow * liftX * stretchX
+        v.scaleY = grow * liftY * stretchY
     }
 
     private fun shove() {
-        dx = shoveX.value.u
-        dy = shoveY.value.u
         val m = moved
         if (m != null) m(dx, dy) else {
             v.translationX = dx
@@ -92,7 +120,17 @@ class Jelly(private val v: View, private val amount: Float = 1f, private val mov
         }
     }
 
-    val still get() = abs(alongX.value) < 0.001f && abs(alongY.value) < 0.001f
+    /** Nothing swings any more. A finger may still hold it down. */
+    internal val still: Boolean
+        get() {
+            for (i in 0 until 5) if (state[3 * i] != state[3 * i + 2] || state[3 * i + 1] != 0f) return false
+            return true
+        }
+
+    internal companion object {
+        /** Floats per body, as in native/rust/src/motion.rs. */
+        const val SIZE = 20
+    }
 }
 
 val View.jelly: Jelly? get() = getTag(R.id.jelly) as? Jelly

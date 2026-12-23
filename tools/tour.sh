@@ -164,19 +164,45 @@ prefs "${DONE/high/ultra}<string name=\"glass.engine\">mesh</string>"
 shot 67-mesh-home 7; bench home-mesh "" $R $R $L $D $U
 go control; shot 68-mesh-control 5; bench control-mesh "" $D $D $U $R
 go settings/glass; shot 69-mesh-glass 4
-# Ice: none, and a window in deep winter.
-prefs "$DONE<int name=\"main/glass.ice\" value=\"100\" />${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
-shot 70-ice-home 6
-go control; shot 72-ice-control 3; key $BACK
-go settings/glass; shot 73-ice-settings 3
+# Folders and Control Center in motion, and what a frame costs.
+prefs "$DONE${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
+shot 70-folder-home 6
 adb shell am start -n $P/.HomeActivity; sleep 2; key $U $U $U
 film 74-film-control $OK $BACK
-prefs "$DONE<int name=\"main/glass.ice\" value=\"0\" />"
-sleep 6; bench home-no-ice - $R $R $R $D $U $L; bench control-no-ice - $U $OK $D $R $D $BACK
-go control; shot 75-no-ice 6
 prefs "$DONE"
-sleep 6; bench home-ice - $R $R $R $D $U $L; bench control-ice - $U $OK $D $R $D $BACK
+sleep 6; bench home - $R $R $R $D $U $L; bench control - $U $OK $D $R $D $BACK
 bench home-trace trace $D $R $R $D $U $L; bench control-trace trace $U $OK $D $R $D $BACK
+# The core, subtitles, and a profile with restrictions.
+go settings/core; shot 71-core 3
+key $D $D $D $D $D $D $D $D $D $D $D $D $D $D; shot 71b-core-diary 1
+go settings/captions; shot 72-captions 3
+prefs "$DONE${M}cinema.captions\">own</string>${M}captions.color\">yellow</string>${M}captions.back\">blue</string>"
+sleep 4; go settings/captions; key $D $D $D $D $D; shot 72b-captions-own 2
+prefs "$DONE<string name=\"profiles\">[{&quot;id&quot;:&quot;main&quot;,&quot;name&quot;:&quot;Gen&quot;,&quot;color&quot;:-14698807,&quot;cinema&quot;:true,&quot;blocked&quot;:[&quot;gen:search&quot;]}]</string>${M}home.order\">gen:search&#10;gen:cinema</string>"
+sleep 5; key $OK; shot 73-blocked 2
+key $OK; go control; shot 73b-restrictions-tile 3
+key $BACK; go settings/restrictions; shot 73c-restrictions 3
+# Accounts at home: a real Jellyfin by code, a real Emby by password, both through the phone's form.
+said() { adb logcat -d -s GenPair:I | grep -o "$1 .*" | tail -1 | cut -d' ' -f2 | tr -d '\r'; }
+form() { # <query>: what the phone sends
+  local A=$(said form); A=${A#http://}
+  adb shell "printf 'POST /${A#*/} HTTP/1.1\r\nHost: tv\r\nContent-Length: ${#1}\r\n\r\n%s' '$1' | nc -w 5 $(echo ${A%%/*} | tr ':' ' ')" | head -1
+}
+HERE=$(dirname "$0")
+prefs "$DONE"
+sleep 4; adb logcat -c; go link:JELLYFIN; shot 90-jellyfin-form 7
+form "url=10.0.2.2&user=&word="; shot 91-jellyfin-code 4
+T=30 python3 "$HERE/home_server.py" approve "$(said code)"; shot 92-jellyfin-in 7
+adb logcat -c; go link:EMBY; sleep 7
+form "url=http%3A%2F%2F10.0.2.2%3A8097&user=gen&word=gen"; shot 93-emby-in 5
+go settings/cinema; shot 94-accounts 3
+go cinema; shot 95-server-shelves 14
+key $OK; shot 96-server-sources 14
+key $OK; sleep 45; shot 97-server-plays 2
+key $BACK; sleep 1; key $BACK; shot 98-server-continue 8
+python3 "$HERE/home_server.py" resume jellyfin; python3 "$HERE/home_server.py" resume emby
+go settings/core; shot 99-core-accounts 4
+go search; sleep 3; adb shell input text bunny; shot 99b-search-titles 8
 # Gen Keyboard: in our own page, then in another app, typing with the remote only.
 adb shell ime enable $P/.keyboard.GenKeyboard
 adb shell ime set $P/.keyboard.GenKeyboard

@@ -64,7 +64,6 @@ caption_classic	Classico
 caption_clear	Sfondo trasparente
 caption_large	Testo grande
 caption_outline	Contorno
-caption_style	Stile sottotitoli
 change_wallpaper	Cambia automaticamente
 channels	Canali e app
 corners	Angoli
@@ -121,7 +120,6 @@ wall_jelly	Meduse
 wall_liquid	Liquido
 wall_silk	Seta
 when_focused	Se selezionata
-glass_ice	Cristalli di ghiaccio
 keyboard	Tastiera
 keyboard_on	Attiva Tastiera Gen
 keyboard_pick	Tastiera in uso
@@ -139,3 +137,36 @@ try_text	Testo
 keyboard_name	Tastiera Gen
 caret_left	Sposta a sinistra
 caret_right	Sposta a destra
+core_waiting	In attesa
+core_starting	Avvio
+core_running	In funzione
+core_failed	Fermo
+core_screen	Schermo
+core_pictures	Immagini
+core_accounts	Account
+core_memory	Memoria in uso
+core_diary	Diario
+link_server	Collega %1$s
+with_password	Usa nome e password
+server_looking	Ricerca del server…
+server_address	Indirizzo del server
+user_name	Nome utente
+playback	Riproduzione
+captions	Sottotitoli
+caption_own	Stile personale
+caption_font	Carattere
+caption_size	Dimensione
+caption_back	Sfondo
+font_sans	Standard
+font_light	Sottile
+color_white	Bianco
+color_yellow	Giallo
+color_green	Verde
+color_pink	Rosa
+color_black	Nero
+color_gray	Grigio
+color_blue	Blu
+restrictions	Restrizioni
+child	Profilo bambino
+blocked_apps	App bloccate
+app_blocked	Questa app è bloccata nel tuo profilo.

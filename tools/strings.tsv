@@ -212,7 +212,6 @@ caption_classic	Classic	Klasik
 caption_clear	Transparent background	Saydam arka plan
 caption_large	Large text	Büyük yazı
 caption_outline	Outline	Kenarlıklı
-caption_style	Subtitle style	Altyazı stili
 change_wallpaper	Change automatically	Otomatik değiştir
 change_wallpaper_note	Time of day picks bright pictures by day and dark ones by night.	Günün saatine göre, gündüz aydınlık gece karanlık görüntüleri seçer.
 channels	Channels & Apps	Kanallar ve Uygulamalar
@@ -278,8 +277,6 @@ when_focused	When focused	Odaklanınca
 caret_left	Move left	Sola git
 caret_right	Move right	Sağa git
 center	Center	Orta
-glass_ice	Ice crystals	Buz kristalleri
-glass_ice_note	Frost grows in from the edges and melts around whatever is in focus. 0% is clear glass, 100% a window in deep winter.	Buz kenarlardan içeri doğru büyür ve odaktaki öğenin çevresinde erir. %0 temiz cam, %100 dondurucu bir kış penceresi gibidir.
 key_enter	Enter	Enter
 key_go	Go	Git
 key_next	Next	İleri
@@ -355,3 +352,65 @@ access_title	Everything in one go	Hepsi tek seferde
 access_updates	Installing updates	Güncelleme kurma
 access_working	Setting up…	Ayarlanıyor…
 try_again	Try again	Tekrar dene
+core	Gen OS Core	Gen OS Çekirdeği
+core_note	Everything Gen TV OS consists of. The core starts the parts in order, watches over them and starts again what failed. Nothing here leaves the TV.	Gen TV OS'i oluşturan her şey. Çekirdek parçaları sırayla başlatır, gözetir ve takılanı yeniden başlatır. Buradaki hiçbir bilgi televizyondan çıkmaz.
+core_engine	Glass and motion	Cam ve hareket
+core_store	Settings storage	Ayar deposu
+core_screen	Screen	Ekran
+core_access	Permissions	İzinler
+core_pictures	Pictures	Görseller
+core_accounts	Accounts	Hesaplar
+core_waiting	Waiting	Bekliyor
+core_starting	Starting	Başlıyor
+core_running	Running	Çalışıyor
+core_failed	Stopped	Durdu
+core_memory	Memory in use	Kullanılan bellek
+core_memory_note	Press OK to give back everything that is not needed right now.	Şu anda gerekmeyen her şeyi geri vermek için OK'e bas.
+core_frames	Frame time	Kare süresi
+core_frames_note	How long one picture takes: usually, and for the slowest tenth. At 60 pictures per second it is 17 ms.	Bir karenin süresi: çoğunlukla ve en yavaş onda birinde. Saniyede 60 karede bu 17 ms'dir.
+core_diary	Diary	Günlük
+link_server	Connect %1$s	%1$s bağla
+link_plex_steps	Scan the code with your phone and approve this TV on Plex's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve bu televizyonu Plex'in kendi sayfasında onayla.\nParolan bu televizyona hiç gelmez.
+link_server_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nEnter your server and your account. The TV keeps only the key it receives, not your password.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nSunucunu ve hesabını yaz. Televizyon parolanı değil, yalnızca aldığı anahtarı saklar.
+link_code_steps	Found: %1$s\nScan the code, or open Quick Connect in Jellyfin on your phone, and enter the number below.	Bulundu: %1$s\nKodu okut veya telefonundaki Jellyfin'de Hızlı Bağlan'ı aç ve aşağıdaki numarayı gir.
+with_password	Use name and password	Ad ve parola kullan
+server_linked	%1$s is connected: %2$s	%1$s bağlandı: %2$s
+server_looking	Looking for your server…	Sunucun aranıyor…
+server_none	The account is connected, but none of its servers can be reached from here.	Hesap tamam, ancak sunucularından hiçbirine buradan ulaşılamıyor.
+server_wrong	The name or the password is not right. Scan the new code and try again.	Ad veya parola doğru değil. Yeni kodu okutup tekrar dene.
+server_unreachable	The server did not answer. Check the address, scan the new code and try again.	Sunucu yanıt vermedi. Adresi kontrol et, yeni kodu okutup tekrar dene.
+server_signed_out	%1$s signed this TV out. Connect it again in the settings.	%1$s bu televizyonun oturumunu kapattı. Ayarlardan yeniden bağla.
+server_address	Server address	Sunucu adresi
+user_name	User name	Kullanıcı adı
+plex_note	Your own Plex server: its films and series, and where you left off.	Kendi Plex sunucun: filmlerin, dizilerin ve kaldığın yer.
+server_note	Your own server: its films and series, and where you left off. Found by itself in your home network.	Kendi sunucun: filmlerin, dizilerin ve kaldığın yer. Ev ağında kendiliğinden bulunur.
+server_unlink	Signs this TV out of %1$s. Nothing changes on the server.	Bu televizyonun %1$s oturumunu kapatır. Sunucuda hiçbir şey değişmez.
+converted	Converted by the server	Sunucu dönüştürür
+playback	Playback	Oynatma
+captions	Subtitles and captions	Altyazılar
+captions_note	How subtitles look in Gen Cinema.	Gen Sinema'da altyazıların görünümü.
+caption_own	My own style	Kendi stilim
+caption_font	Font	Yazı tipi
+caption_size	Size	Boyut
+caption_back	Background	Arka plan
+caption_opacity	Background strength	Arka plan yoğunluğu
+caption_sample	This is how subtitles look.	Altyazılar böyle görünür.
+font_sans	Standard	Standart
+font_light	Light	İnce
+font_serif	With serifs	Tırnaklı
+font_mono	Typewriter	Daktilo
+color_white	White	Beyaz
+color_yellow	Yellow	Sarı
+color_cyan	Light blue	Açık mavi
+color_green	Green	Yeşil
+color_pink	Pink	Pembe
+color_black	Black	Siyah
+color_gray	Gray	Gri
+color_blue	Blue	Mavi
+restrictions	Restrictions	Kısıtlamalar
+child	Child profile	Çocuk profili
+child_note	No Gen Cinema, and Settings only open with the PIN of the first profile. Give the other profiles a PIN too, or a child can switch to them.	Gen Sinema yoktur ve Ayarlar yalnızca ilk profilin PIN'iyle açılır. Diğer profillere de PIN ver, yoksa çocuk onlara geçebilir.
+blocked_apps	Blocked apps	Engellenen uygulamalar
+blocked_note	These only open from Gen TV OS with the PIN of the first profile. Another app can still open them.	Bunlar Gen TV OS'ten yalnızca ilk profilin PIN'iyle açılır. Başka bir uygulama yine de açabilir.
+app_blocked	This app is blocked in your profile.	Bu uygulama senin profilinde engelli.
+owner_needs_pin	First give %1$s a PIN. Without one, anybody could lift the restrictions.	Önce %1$s için bir PIN belirle. PIN olmadan herkes kısıtlamaları kaldırabilir.

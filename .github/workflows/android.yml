@@ -25,7 +25,7 @@ jobs:
           cargo test --release dump_for_external_decoder -- --nocapture --include-ignored 2>/dev/null | python3 ../../tools/check_qr.py
       - name: C++ glass test
         working-directory: native/cpp
-        run: c++ -std=c++17 -O2 -Wall -Wextra -Werror test_glass.cpp glass.cpp frost.cpp -o /tmp/glass && /tmp/glass
+        run: c++ -std=c++17 -O2 -Wall -Wextra -Werror test_glass.cpp glass.cpp net.cpp -o /tmp/glass && /tmp/glass
       - name: Plugin engine test
         working-directory: native/cpp
         run: |
@@ -87,8 +87,12 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
+      - name: Media servers
+        timeout-minutes: 8
+        continue-on-error: true
+        run: python3 -u tools/home_server.py start > servers.log 2>&1
       - name: Tour
-        timeout-minutes: 25
+        timeout-minutes: 32
         run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()
@@ -106,7 +110,7 @@ jobs:
               except OSError as e: print(f, e)" || true
           rm -f shots/*.png shots/*.mp4
           { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
-          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log
+          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log servers.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:

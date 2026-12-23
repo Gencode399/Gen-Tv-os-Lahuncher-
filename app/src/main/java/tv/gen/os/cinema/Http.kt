@@ -55,8 +55,12 @@ object Http {
 
     fun post(url: String, json: String) = send("POST", url, emptyMap(), json)
 
-    fun send(method: String, url: String, headers: Map<String, String>, json: String?): String {
+    fun send(method: String, url: String, headers: Map<String, String>, json: String?, patience: Int = 0): String {
         val c = open(url)
+        if (patience > 0) {
+            c.connectTimeout = patience
+            c.readTimeout = patience
+        }
         c.requestMethod = method
         headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
         if (json != null) {
@@ -67,7 +71,7 @@ object Http {
         return String(read(c))
     }
 
-    internal fun bytes(url: String) = read(open(url))
+    internal fun bytes(url: String, headers: Map<String, String> = emptyMap()) = read(open(url).also { c -> headers.forEach { (k, v) -> c.setRequestProperty(k, v) } })
 }
 
 /** Posters and backgrounds: memory cache, then disk, then network. */
@@ -80,6 +84,9 @@ object Images {
     /** Gives pictures back: all of them, or what is over half. Whatever is on screen keeps its own. */
     fun trim(all: Boolean) = if (all) memory.evictAll() else memory.trimToSize(memory.maxSize() / 2)
 
+    /** Bytes of pictures in memory. */
+    fun held() = memory.size()
+
     fun cached(url: String, width: Int): Bitmap? = memory["$width|$url"]
 
     fun load(url: String, width: Int): Bitmap {
@@ -87,7 +94,7 @@ object Images {
         val name = MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
         val file = File(dir, name)
         val data = if (file.exists()) file.readBytes().also { file.setLastModified(System.currentTimeMillis()) }
-        else Http.bytes(url).also {
+        else (Accounts.picture(url) ?: Http.bytes(url)).also {
             // Write to a temporary name so a cut connection never leaves half a picture behind.
             val tmp = File.createTempFile("img", null, dir)
             tmp.writeBytes(it)

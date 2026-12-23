@@ -1,12 +1,13 @@
 Deneme sürümü. Android 9 ve üstü Android TV cihazları ve dokunmatik tabletler için tek APK.
 
 **Yenilikler**
-- Nuvio hesabı: QR ile bağlan; eklentilerin, kaynak eklentilerin, kitaplığın ve kaldığın yerler gelir.
-- Sıvı Cam'ın yeni hafif motorları: Ultra artık her televizyonda seçilebilir.
-- İzinler tek seferde: kurulumda hata ayıklamayı aç, televizyonun sorusuna izin ver, gerisini Gen TV OS yapar.
-- Bütün uygulamalar için Gen Klavye, buz kristalleri ve birbirine akan cam yüzeyler.
-- Hafif motorda ekranın çökmesine yol açabilen bir çizim hatası giderildi.
-- İzlemeye Devam Et rafı, eklentilerden altyazı, daha az bellek kullanımı.
+- Buz kristalleri tamamen kalktı. Cam artık yalnızca kırılma, ışık ve saydamlıktan oluşuyor.
+- Gen OS Çekirdeği: bütün parçaları başlatan, gözeten ve birbirine bağlayan yeni çekirdek. Ayarlar > Genel altında görülür.
+- Animasyonlar Rust ile, hafif cam motorunun ağı C++ ile hesaplanıyor.
+- Plex, Jellyfin ve Emby hesapları.
+- Çocuk profili ve profile göre uygulama engelleme.
+- Altyazılarda yazı tipi, boyut, renk ve arka plan.
+- Arama, Gen Sinema izni olan profillerde filmleri ve dizileri de buluyor.
 
 **Kurulum**
 1. Aşağıdaki `.apk` dosyasını televizyona indir ve aç. Android sorarsa "bilinmeyen uygulamaları yükle" iznini ver.
@@ -17,5 +18,5 @@ Deneme sürümü. Android 9 ve üstü Android TV cihazları ve dokunmatik tablet
 - Bu sürüm geçici bir anahtarla imzalıdır. Sonraki sürümü kurmadan önce bunu kaldırman gerekir; ayarlar ve profiller silinir.
 - Android TV 9 ve 14 ile Android 14 telefon emülatörlerinde otomatik olarak denendi.
 - Dokunmatik ekranda: üstten aşağı kaydır Denetim Merkezi, yandan içeri kaydır geri, uygulamayı basılı tut menü.
-- Nuvio, gerçek bir hesapla henüz denenmedi. CloudStream depoları çalışmaz. Plex, Emby ve Jellyfin henüz yok.
+- Nuvio ve Plex gerçek bir hesapla henüz denenmedi. CloudStream depoları çalışmaz.
 - "Hepsi tek seferde", hata ayıklamayı yalnızca kablo veya eşleştirmeyle sunan televizyonlarda çalışmaz.

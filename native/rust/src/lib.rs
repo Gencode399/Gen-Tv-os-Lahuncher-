@@ -1,10 +1,16 @@
 //! Gen TV OS core. Pure logic lives in the modules; this file is only the C ABI
 //! that `native/cpp/bridge.cpp` calls from JNI.
+pub mod kernel;
+pub mod motion;
+pub mod pace;
 pub mod palette;
 pub mod qr;
 pub mod search;
 
 use std::slice;
+use std::sync::Mutex;
+
+static PACE: Mutex<pace::Pace> = Mutex::new(pace::Pace::new());
 
 unsafe fn text<'a>(ptr: *const u8, len: usize) -> &'a str {
     if ptr.is_null() {
@@ -56,4 +62,60 @@ pub unsafe extern "C" fn gen_palette(pixels: *const u32, len: usize, out: *mut u
 #[no_mangle]
 pub unsafe extern "C" fn gen_score(q: *const u8, qlen: usize, c: *const u8, clen: usize) -> i32 {
     search::score(text(q, qlen), text(c, clen))
+}
+
+/// Moves `n` springs and `m` bodies by `dt` seconds. See `motion` for their layout.
+///
+/// # Safety
+/// `springs` must point to `n * motion::SPRING` floats and `bodies` to `m * motion::BODY`, both
+/// writable, aligned and used by nobody else during the call.
+#[no_mangle]
+pub unsafe extern "C" fn gen_motion(springs: *mut f32, n: usize, bodies: *mut f32, m: usize, dt: f32, calm: bool) {
+    if !springs.is_null() && n > 0 {
+        motion::springs(slice::from_raw_parts_mut(springs, n * motion::SPRING), dt, calm);
+    }
+    if !bodies.is_null() && m > 0 {
+        motion::bodies(slice::from_raw_parts_mut(bodies, m * motion::BODY), dt, calm);
+    }
+}
+
+/// Notes one frame. Returns 1 and fills `out` (late share, median, nine of ten) once enough came
+/// together; a `seconds` of zero or less starts over.
+///
+/// # Safety
+/// `out` must point to three writable floats.
+#[no_mangle]
+pub unsafe extern "C" fn gen_pace(seconds: f32, period: f32, out: *mut f32) -> i32 {
+    let mut pace = PACE.lock().unwrap_or_else(|e| e.into_inner());
+    if seconds <= 0.0 {
+        pace.reset();
+        return 0;
+    }
+    match pace.push(seconds, period) {
+        Some(r) if !out.is_null() => {
+            slice::from_raw_parts_mut(out, 3).copy_from_slice(&[r.late, r.median, r.slow]);
+            1
+        }
+        _ => 0,
+    }
+}
+
+/// Writes the starting order of `n` services to `out`. Returns `n`, or -1 when there is none.
+///
+/// # Safety
+/// `needs` must point to `n` readable values and `out` to `n` writable ones.
+#[no_mangle]
+pub unsafe extern "C" fn gen_plan(needs: *const u64, n: usize, out: *mut i32) -> i32 {
+    if needs.is_null() || out.is_null() || n == 0 {
+        return if n == 0 { 0 } else { -1 };
+    }
+    match kernel::plan(slice::from_raw_parts(needs, n)) {
+        Some(order) => {
+            for (i, s) in order.iter().enumerate() {
+                *out.add(i) = *s as i32;
+            }
+            n as i32
+        }
+        None => -1,
+    }
 }

@@ -445,7 +445,25 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         }))
     }
 
-    fun openSettings(section: String = "", from: android.graphics.RectF? = null) {
+    /** Whoever sits in front of the TV has to know the PIN of the first profile, if it has one. */
+    private fun askOwner(act: () -> Unit) {
+        val owner = Os.profiles.owner
+        push(PinPage(this, context.getString(R.string.owner_pin, owner.name)) { pin ->
+            owner.unlocks(pin).also { ok ->
+                if (ok) {
+                    pop()
+                    act()
+                }
+            }
+        })
+    }
+
+    /** For what only the owner may change. Without a PIN everybody may. */
+    fun asOwner(act: () -> Unit) = if (!Os.profiles.owner.locked || Os.profiles.owner.id == Os.profiles.current.id) act() else askOwner(act)
+
+    fun openSettings(section: String = "", from: android.graphics.RectF? = null) = if (Os.profiles.current.child) asOwner { settings(section, null) } else settings(section, from)
+
+    private fun settings(section: String, from: android.graphics.RectF?) {
         Os.applyTheme()
         val c = Catalog(this)
         push(SettingsPage(this, c.root()), if (section.isEmpty()) from else null)
@@ -472,6 +490,14 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
 
     /** Opens an app or one of the built-in places. [from] is where its icon is on the screen. */
     fun open(a: tv.gen.os.home.AppEntry, from: android.graphics.RectF? = null) {
+        if (a.id in Os.profiles.current.blocked) {
+            if (Os.profiles.owner.locked) return askOwner { enter(a, null) }
+            return dialog(a.label, context.getString(R.string.app_blocked), context.getString(R.string.done) to {})
+        }
+        enter(a, from)
+    }
+
+    private fun enter(a: tv.gen.os.home.AppEntry, from: android.graphics.RectF?) {
         Os.apps.opened(a.id)
         when (a.id) {
             tv.gen.os.home.Apps.CINEMA -> openCinema(from)
@@ -487,7 +513,9 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         }) else switchProfile(p.id)
     }
 
-    fun addProfile() = push(TextPage(this, context.getString(R.string.profile_name), "") { name ->
+    fun addProfile() = if (Os.profiles.current.child) asOwner { newProfile() } else newProfile()
+
+    private fun newProfile() = push(TextPage(this, context.getString(R.string.profile_name), "") { name ->
         val p = Os.profiles.create(name)
         Os.profiles.put(p)
         switchProfile(p.id)
@@ -674,7 +702,6 @@ class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel
         tint = 0x33000000
         blur = 12.u
         depth = 16.u
-        chill = 0.4f
         focusable(focus, open)
         contentDescription = ctx.getString(R.string.control_center)
         place(clock, 28, 0, null, 60)

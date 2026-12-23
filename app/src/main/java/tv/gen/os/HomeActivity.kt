@@ -108,6 +108,8 @@ class HomeActivity : Activity() {
             // Test hook for tools/tour.sh; absent from release builds.
             BuildConfig.DEBUG && go.startsWith("play:") ->
                 tv.gen.os.cinema.play(stage, "test", "Test", go.removePrefix("play:"))
+            BuildConfig.DEBUG && go.startsWith("link:") ->
+                stage.push(tv.gen.os.cinema.LinkPage(stage, tv.gen.os.cinema.LinkPage.Mode.valueOf(go.removePrefix("link:"))))
             go.startsWith("settings") -> stage.openSettings(go.substringAfter('/', ""))
         }
     }
@@ -116,12 +118,6 @@ class HomeActivity : Activity() {
         super.onResume()
         current = this
         stage.active = true
-    }
-
-    /** The system is short of memory, or another app came to the front and needs it more. */
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        tv.gen.os.cinema.Images.trim(level >= TRIM_MEMORY_UI_HIDDEN)
     }
 
     override fun onPause() {

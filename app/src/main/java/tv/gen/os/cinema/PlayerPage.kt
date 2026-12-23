@@ -22,8 +22,10 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.VideoSize
 import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -45,22 +47,22 @@ import tv.gen.os.ui.lines
 import java.util.Locale
 
 @OptIn(UnstableApi::class)
-fun play(stage: Stage, id: String, title: String, url: String, headers: Map<String, String> = emptyMap(), what: Watch? = null, subtitles: List<Subtitle> = emptyList()) =
-    stage.push(PlayerPage(stage, id, title, url, headers, what, subtitles))
+fun play(stage: Stage, id: String, title: String, url: String, headers: Map<String, String> = emptyMap(), what: Watch? = null, subtitles: List<Subtitle> = emptyList(), own: Boolean = false) =
+    stage.push(PlayerPage(stage, id, title, url, headers, what, subtitles, own))
 
 /** Full-screen player with a tvOS-like transport bar. */
 @UnstableApi
 @SuppressLint("ViewConstructor")
 private class PlayerPage(
     stage: Stage, private val id: String, title: String, private val url: String, headers: Map<String, String>,
-    private val what: Watch?, subtitles: List<Subtitle>,
+    private val what: Watch?, subtitles: List<Subtitle>, own: Boolean,
 ) : Page(stage), Player.Listener {
     private val surface = SurfaceView(context)
     private val player: ExoPlayer
-    private val captionStyle = Os.store[Prefs.captions]
-    private val captions = context.label("", if (captionStyle == "large") 62 else 44, if (captionStyle == "large") 700 else 600).apply {
-        gravity = Gravity.CENTER
-        if (captionStyle == "outline" || captionStyle == "large") setShadowLayer(6.u, 0f, 2.u, 0xff000000.toInt())
+    private val captionLook = Captions.current()
+    private val captions = context.label("", 44, 600).apply {
+        gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
+        captionLook.dress(this)
     }
     private var released = false
     private var side: List<Subtitle> = emptyList()
@@ -111,7 +113,7 @@ private class PlayerPage(
         setBackgroundColor(0xff000000.toInt())
         isFocusableInTouchMode = true
         addView(surface, LayoutParams(-1, -1, Gravity.CENTER))
-        place(captions, 200, 820, 1520, 200)
+        place(captions, 160, 620, 1600, 400)
         place(heading, 110, 850, 1500, 60)
         place(bar, 110, 930, 1700, 90)
         fun button(icon: Int, name: Int, x: Int, y: Float, size: Int, mirror: Boolean = false, act: () -> Unit) {
@@ -133,7 +135,12 @@ private class PlayerPage(
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value ?: "GenTvOs")
             .setAllowCrossProtocolRedirects(true)
-            .setDefaultRequestProperties(headers)
+            .apply { if (!own) setDefaultRequestProperties(headers) }
+        // The key to somebody's own server goes to that server and never along with subtitles from elsewhere.
+        val home = android.net.Uri.parse(url)
+        val source: DataSource.Factory = if (!own) http else ResolvingDataSource.Factory(http) { s ->
+            if (s.uri.scheme == home.scheme && s.uri.authority == home.authority) s.withAdditionalHeaders(headers) else s
+        }
         // Media3 would buffer up to 140 MB. A share of what this TV gives an app is enough for smooth 4K.
         val room = (Runtime.getRuntime().maxMemory() / 4).coerceIn(16L shl 20, 64L shl 20).toInt()
         val load = DefaultLoadControl.Builder()
@@ -144,7 +151,7 @@ private class PlayerPage(
         Images.trim(true)
         player = ExoPlayer.Builder(context)
             .setLoadControl(load)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, source)))
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
@@ -209,15 +216,7 @@ private class PlayerPage(
 
     override fun onCues(group: CueGroup) {
         val text = group.cues.mapNotNull { it.text }.joinToString("\n")
-        val back = when (captionStyle) {
-            "classic" -> 0xd9000000.toInt()
-            "clear" -> 0x66000000
-            else -> 0
-        }
-        // The box follows the lines instead of filling the width of the picture.
-        captions.text = if (back == 0) text else android.text.SpannableString(text).apply {
-            setSpan(android.text.style.BackgroundColorSpan(back), 0, length, 0)
-        }
+        captions.text = captionLook.boxed(text)
     }
 
     override fun onPlaybackStateChanged(state: Int) {

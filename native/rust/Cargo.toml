@@ -2,7 +2,7 @@
 name = "gencore"
 version = "0.1.0"
 edition = "2021"
-description = "Gen TV OS core: QR encoder, colour extraction, fuzzy search. No dependencies."
+description = "Gen OS Core: animation engine, frame pacing, service order, QR encoder, colour extraction, fuzzy search. No dependencies."
 
 [lib]
 crate-type = ["staticlib", "rlib"]

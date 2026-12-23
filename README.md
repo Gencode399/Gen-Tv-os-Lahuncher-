@@ -52,7 +52,8 @@ Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Androi
 | Yer | Seçenekler |
 | --- | --- |
 | Görünüm | Açık, koyu veya otomatik tema; yazı boyutu; hareket tarzı (sakin, akışkan, oyuncu) |
-| Sıvı Cam | Opaklık, buzlanma, kırılma, kenar ışığı, kalite |
+| Sıvı Cam | Opaklık, buğu, kırılma, kenar ışığı, kalite |
+| Altyazılar | Dört hazır stil; yazı tipi, boyut, renk, arka plan |
 | Simgeler | Renkli, koyu, saydam, tek renk; köşe yuvarlaklığı, adlar, odak efekti ve boyutu |
 | Duvar kâğıdı | 12 manzara; saatlik, günlük veya günün ışığına göre değişim; bulanıklık, karartma |
 | Ana Ekran | Klasörler, sütun sayısı, Dock camı, saat, gizli uygulamalar |
@@ -113,7 +114,17 @@ Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içe
 
 **Nuvio** hesabı QR ile Nuvio'nun kendi sayfasından bağlanır; resmî sunucunun açık protokolü kullanılır, kod kopyalanmamıştır. Hesaptaki profil seçilince eklentiler, kaynak eklentileri, kitaplık ve kalınan yerler gelir; burada izlenenler hesaba geri yazılır. Kaynak eklentileri (JavaScript) dosya sistemi ve sistem erişimi olmayan bir odada çalışır, ev ağındaki adreslere ulaşamaz. CloudStream (`.cs3`) depoları desteklenmez.
 
-Plex, Emby ve Jellyfin henüz yoktur.
+**Plex, Jellyfin ve Emby** kendi sunucundaki filmleri, dizileri ve kaldığın yerleri getirir. Plex, Plex'in kendi sayfasında onaylanır. Jellyfin ev ağında kendiliğinden bulunur ve Hızlı Bağlan koduyla bağlanır; Emby adres, ad ve parola ister. Form televizyondan yerel ağda, şifresiz HTTP ile sunulur; televizyon parolayı saklamaz, yalnızca sunucunun verdiği anahtarı şifreli tutar. Bir filmin sayfasında sunucular, eklentiler ve kaynak eklentileri birlikte görünür.
+
+## Gen OS Çekirdeği
+
+`core/Core.kt` sistemin bütün parçalarını (cam ve hareket, ayarlar, profiller, ses, uygulamalar, izinler, ağ, görseller, hesaplar) birer hizmet olarak tanır. Sırayı Rust çıkarır (`native/rust/src/kernel.rs`); ilk görüntü için gerekenler hemen, kalanlar arka planda başlar. Duran hizmet yeniden denenir, bellek azalınca hepsinden geri istenir. Durumu **Ayarlar > Genel > Gen OS Çekirdeği** gösterir.
+
+Animasyonları Rust yürütür (`motion.rs`): Kotlin, hareket eden her şeyi her karede tek çağrıyla ortak bellekten verir. Hafif cam motorunun ağını C++ hesaplar (`native/cpp/net.cpp`).
+
+## Kısıtlamalar
+
+İlk profil cihazın sahibidir. PIN'i varsa öbür profillerde uygulama engelleyebilir ve bir profili çocuk profili yapabilir: orada Gen Sinema yoktur, Ayarlar PIN ister. Kısıtlamalar Gen TV OS içinde geçerlidir; başka bir uygulama engellenen uygulamayı yine açabilir.
 
 ## Teşekkür
 

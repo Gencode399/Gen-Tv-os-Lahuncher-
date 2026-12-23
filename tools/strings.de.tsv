@@ -64,7 +64,6 @@ caption_classic	Klassisch
 caption_clear	Transparenter Hintergrund
 caption_large	Großer Text
 caption_outline	Kontur
-caption_style	Untertitelstil
 change_wallpaper	Automatisch wechseln
 channels	Kanäle & Apps
 corners	Ecken
@@ -121,7 +120,6 @@ wall_jelly	Quallen
 wall_liquid	Flüssig
 wall_silk	Seide
 when_focused	Bei Fokus
-glass_ice	Eiskristalle
 keyboard	Tastatur
 keyboard_on	Gen Tastatur einschalten
 keyboard_pick	Verwendete Tastatur
@@ -139,3 +137,36 @@ try_text	Text
 keyboard_name	Gen Tastatur
 caret_left	Nach links
 caret_right	Nach rechts
+core_waiting	Wartet
+core_starting	Startet
+core_running	Läuft
+core_failed	Angehalten
+core_screen	Bildschirm
+core_pictures	Bilder
+core_accounts	Konten
+core_memory	Belegter Speicher
+core_diary	Tagebuch
+link_server	%1$s verbinden
+with_password	Mit Name und Passwort
+server_looking	Dein Server wird gesucht…
+server_address	Serveradresse
+user_name	Benutzername
+playback	Wiedergabe
+captions	Untertitel
+caption_own	Eigener Stil
+caption_font	Schrift
+caption_size	Größe
+caption_back	Hintergrund
+font_sans	Standard
+font_light	Leicht
+color_white	Weiß
+color_yellow	Gelb
+color_green	Grün
+color_pink	Rosa
+color_black	Schwarz
+color_gray	Grau
+color_blue	Blau
+restrictions	Beschränkungen
+child	Kinderprofil
+blocked_apps	Gesperrte Apps
+app_blocked	Diese App ist in deinem Profil gesperrt.

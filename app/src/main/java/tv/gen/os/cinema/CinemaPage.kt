@@ -29,6 +29,7 @@ import tv.gen.os.R
 import tv.gen.os.core.Jelly
 import tv.gen.os.core.Motion
 import tv.gen.os.core.lerp
+import tv.gen.os.core.Core
 import tv.gen.os.core.Os
 import tv.gen.os.core.Spring
 import tv.gen.os.core.fill
@@ -61,7 +62,7 @@ import tv.gen.os.ui.lines
 
 /** Vertical poster in the tvOS 26 style. */
 @SuppressLint("ViewConstructor")
-private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, private val part: Float = 0f, open: () -> Unit) : View(ctx) {
+internal class Poster(ctx: Context, val title: Title, private val rank: Int = 0, private val part: Float = 0f, open: () -> Unit) : View(ctx) {
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff24272d.toInt() }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -380,6 +381,9 @@ class CinemaPage(stage: Stage) : Page(stage) {
         side.attach()
         load()
         Nuvio.syncIfOld { if (it?.isSuccess == true && stage.isTop(this)) shown() }
+        Accounts.sync { if (it && stage.isTop(this)) shown() }
+        // The internet came back while this page said that it was gone.
+        Core.hear(this, Core.Signal.NETWORK) { if (Os.online && shelves.isEmpty()) load() }
     }
 
     private fun load() {
@@ -539,6 +543,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
     }
 
     override fun gone() {
+        Core.deaf(this)
         removeCallbacks(apply)
     }
 
@@ -675,10 +680,13 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
     /** Add-ons and plugins are all asked at once; whoever answers appears, the first one gets the focus. */
     private fun loadSources(w: Watch, heading: String) {
         val type = w.title.type
-        val from = Cinema.sourceAddons(type, w.id)
-        val scripts = Plugins.forType(type)
-        if (from.isEmpty() && scripts.isEmpty()) return none(R.string.no_source_addon)
-        var left = from.size + scripts.size
+        // What only a server at home knows is nobody else's business.
+        val home = Accounts.homemade(w.title.id)
+        val servers = Accounts.servers().filter { !home || w.title.id.startsWith(it.id + ":") }
+        val from = if (home) emptyList() else Cinema.sourceAddons(type, w.id)
+        val scripts = if (home) emptyList() else Plugins.forType(type)
+        if (servers.isEmpty() && from.isEmpty() && scripts.isEmpty()) return none(R.string.no_source_addon)
+        var left = servers.size + from.size + scripts.size
         var first = true
         val seen = HashSet<String>()
         fun count() {
@@ -697,7 +705,7 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
                 }
                 list.header(name)
                 playable.take(40).forEach { s ->
-                    add(PillRow(context, s.name.ifEmpty { name }) { play(stage, w.id, heading, s.url, s.headers, w, s.subtitles + extra) })
+                    add(PillRow(context, s.name.ifEmpty { name }) { play(stage, w.id, heading, s.url, s.headers, w, s.subtitles + extra, s.own) })
                 }
                 if (first && stage.isTop(this)) rows.first().requestFocus()
                 first = false
@@ -705,9 +713,15 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
             if (left == 0 && first) none(R.string.no_sources)
         }
         count()
+        servers.forEach { m ->
+            Os.async({ m.sources(w) }) {
+                if (it.exceptionOrNull() is SignedOut && !closed) stage.toast(context.getString(R.string.server_signed_out, m.name))
+                arrived(m.name, it.getOrNull().orEmpty())
+            }
+        }
         from.forEach { a -> Os.async({ Cinema.sources(a, type, w.id) }) { arrived(a.name, it.getOrNull().orEmpty()) } }
         if (scripts.isNotEmpty()) search = Plugins.search(scripts, w) { s, found -> arrived(s.name, found) }
-        Os.async({ Cinema.subtitles(type, w.id) }) { extra = it.getOrNull().orEmpty() }
+        if (!home) Os.async({ Cinema.subtitles(type, w.id) }) { extra = it.getOrNull().orEmpty() }
     }
 
     private fun none(text: Int) {
@@ -737,7 +751,7 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
 @SuppressLint("ViewConstructor")
 class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
     override val lift get() = 0.5f
-    enum class Mode { STREMIO, NUVIO, ADDON, PLUGIN }
+    enum class Mode { STREMIO, NUVIO, ADDON, PLUGIN, PLEX, JELLYFIN, EMBY }
 
     private val qr = QrView(context)
     private val code = context.label("", 40, 700)
@@ -745,6 +759,8 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
     private val state = context.label("", 27, 500, white(0.65f)).lines(3)
     private var server: PairServer? = null
     private var closed = false
+    private val how: android.widget.TextView
+    private var other: PillRow? = null
 
     init {
         val ground = den()
@@ -755,12 +771,18 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
             Mode.NUVIO -> R.string.link_nuvio to R.string.link_nuvio_steps
             Mode.ADDON -> R.string.add_addon to R.string.link_addon_steps
             Mode.PLUGIN -> R.string.add_plugins to R.string.link_plugin_steps
+            Mode.PLEX -> 0 to R.string.link_plex_steps
+            Mode.JELLYFIN, Mode.EMBY -> 0 to R.string.link_server_steps
         }
+        val heading = if (title != 0) context.getString(title) else context.getString(R.string.link_server, when (mode) {
+            Mode.PLEX -> "Plex"
+            Mode.EMBY -> "Emby"
+            else -> "Jellyfin"
+        })
         place(qr, 250, 260, 520, 520)
-        place(context.label(context.getString(title), 60, 750).lines(2).apply { gravity = Gravity.BOTTOM }, 920, 240, 800, 150)
-        place(context.label(context.getString(steps), 30, 450, white(0.85f)).apply {
-            setLineSpacing(12.u, 1f)
-        }, 922, 420, 780, 260)
+        place(context.label(heading, 60, 750).lines(2).apply { gravity = Gravity.BOTTOM }, 920, 240, 800, 150)
+        how = context.label(context.getString(steps), 30, 450, white(0.85f)).apply { setLineSpacing(12.u, 1f) }
+        place(how, 922, 420, 780, 260)
         place(code, 922, 700, 800, 60)
         place(state, 922, 766, 780, 110)
         // A tablet cannot scan its own screen.
@@ -771,6 +793,9 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
         when (mode) {
             Mode.STREMIO -> startStremio()
             Mode.NUVIO -> startNuvio()
+            Mode.PLEX -> startPlex()
+            Mode.JELLYFIN -> startServer(Accounts.jellyfin)
+            Mode.EMBY -> startServer(Accounts.emby)
             else -> startForm()
         }
     }
@@ -850,6 +875,116 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
         }, (l.wait * 1000).coerceIn(2000, 10_000))
     }
 
+    // Media servers ------------------------------------------------------------------------------
+
+    private fun joined(a: Account) {
+        stage.pop()
+        stage.toast(context.getString(R.string.server_linked, a.name, a.who))
+        // Gets to know the library right away, so that the first film finds its source at once.
+        Os.async({ Accounts.look() }) {}
+    }
+
+    private fun startPlex() = Os.async({ Accounts.plex.begin() }) { r ->
+        if (closed) return@async
+        r.onFailure { fail(R.string.cinema_offline) }
+        r.onSuccess {
+            address = it.url
+            qr.show(it.url)
+            code.text = "plex.tv"
+            state.text = context.getString(R.string.waiting_phone)
+            await(Accounts.plex, 2000, System.currentTimeMillis() + 900_000) { Accounts.plex.approved(it) }
+        }
+    }
+
+    /** Asks again and again whether the phone has approved this TV. A lost answer is not the end. */
+    private fun await(a: Account, every: Long, until: Long, approved: () -> Boolean) {
+        val mine = ++turn
+        fun again() {
+            Os.main.postDelayed({
+                if (!closed && mine == turn) Os.async(approved) { r ->
+                    if (closed || mine != turn) return@async
+                    val e = r.exceptionOrNull()
+                    when {
+                        r.getOrNull() == true -> joined(a)
+                        e is Plex.Alone -> fail(R.string.server_none)
+                        e is HttpError && e.code in listOf(400, 401, 404) || System.currentTimeMillis() > until -> fail(R.string.link_expired)
+                        else -> again()
+                    }
+                }
+            }, every)
+        }
+        again()
+    }
+
+    /** Counts what is waited for, so that a second way of signing in ends the first. */
+    private var turn = 0
+
+    private fun startServer(s: HomeServer) {
+        state.text = context.getString(R.string.server_looking)
+        Os.async({ s.discover().firstOrNull()?.let { it to runCatching { s.code(it) }.getOrNull() } }) { r ->
+            if (closed) return@async
+            val found = r.getOrNull()
+            val c = found?.second
+            if (c != null) byCode(s, c) else serverForm(s, found?.first?.url.orEmpty())
+        }
+    }
+
+    /** Jellyfin's Quick Connect: the TV shows a code, a signed-in phone confirms it. */
+    private fun byCode(s: HomeServer, c: HomeServer.Code) {
+        address = c.server.url + "/web/#/quickconnect"
+        qr.show(address)
+        how.text = context.getString(R.string.link_code_steps, c.server.name)
+        code.text = c.shown.chunked(3).joinToString(" ")
+        if (tv.gen.os.BuildConfig.DEBUG) android.util.Log.i("GenPair", "code ${c.shown}")
+        state.text = context.getString(R.string.waiting_phone)
+        await(s, 4000, System.currentTimeMillis() + 600_000) { s.approved(c) }
+        if (other != null) return
+        other = PillRow(context, context.getString(R.string.with_password), centered = true) { serverForm(s, c.server.url) }.also {
+            place(it, 250, 930, 560, 74)
+            if (stage.isTop(this)) it.requestFocus()
+        }
+    }
+
+    private fun serverForm(s: HomeServer, url: String) {
+        turn++
+        other?.visibility = INVISIBLE
+        requestFocus()
+        server?.stop()
+        val codes = s === Accounts.jellyfin
+        val form = PairServer(context.getString(R.string.link_server, s.name), listOf(
+            PairServer.Field("url", context.getString(R.string.server_address), url),
+            PairServer.Field("user", context.getString(R.string.user_name), "", false, codes),
+            PairServer.Field("word", context.getString(R.string.try_password), "", true, true),
+        )) { f ->
+            state.text = context.getString(R.string.loading)
+            val typed = f["url"].orEmpty()
+            Os.async({
+                val at = s.reach(typed)
+                val user = f["user"].orEmpty().trim()
+                if (user.isEmpty()) s.code(at) ?: throw java.io.IOException("no codes") else {
+                    s.signIn(at, user, f["word"].orEmpty())
+                    null
+                }
+            }) { r ->
+                if (closed) return@async
+                r.onSuccess { c -> if (c == null) joined(s) else byCode(s, c) }
+                r.onFailure {
+                    serverForm(s, typed)
+                    fail(if (it is HttpError && it.code in listOf(400, 401, 403)) R.string.server_wrong else R.string.server_unreachable)
+                }
+            }
+        }
+        val local = form.start() ?: return fail(R.string.no_local_network)
+        server = form
+        address = local
+        // For tools/tour.sh, which cannot scan a code; absent from release builds.
+        if (tv.gen.os.BuildConfig.DEBUG) android.util.Log.i("GenPair", "form $local")
+        qr.show(local)
+        how.text = context.getString(R.string.link_server_steps)
+        code.text = ""
+        state.text = context.getString(R.string.waiting_phone)
+    }
+
     private fun startForm() {
         server?.stop()
         val plugin = mode == Mode.PLUGIN
@@ -880,7 +1015,7 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
     }
 
     override fun focusFirst() {
-        requestFocus()
+        other?.takeIf { it.visibility == VISIBLE }?.requestFocus() ?: requestFocus()
     }
 
     override fun gone() {

@@ -6,17 +6,16 @@ import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
 import android.graphics.Shader
-import tv.gen.os.core.Ui
 
 /** Optical properties of one glass surface, in real pixels. */
 data class LensSpec(
     val w: Int, val h: Int, val radius: Float, val depth: Float, val refraction: Float,
     val blur: Float, val dispersion: Float, val saturation: Float, val brightness: Float,
-    val tint: Int = 0, val edge: Float = 1f, val pixel: Float = 1f, val frost: Float = 0f, val warm: Warm? = null,
+    val tint: Int = 0, val edge: Float = 1f, val pixel: Float = 1f, val spot: Spot? = null,
 )
 
-/** A warm spot in panel pixels: ice melts around it. */
-data class Warm(val x: Float, val y: Float, val r: Float)
+/** A soft light inside the glass, in panel pixels. */
+data class Spot(val x: Float, val y: Float, val r: Float, val power: Float)
 
 /** One piece of a liquid surface. */
 class Drop(var cx: Float = 0f, var cy: Float = 0f, var hw: Float = 0f, var hh: Float = 0f, var r: Float = 0f)
@@ -25,45 +24,22 @@ class Drop(var cx: Float = 0f, var cy: Float = 0f, var hw: Float = 0f, var hh: F
 @TargetApi(33)
 internal class ShaderLens(private val liquid: Boolean = false) {
     private val node = RenderNode("gen-lens")
-    private var clear: RuntimeShader? = null
-    private var icy: RuntimeShader? = null
-    private var atX = 0f
-    private var atY = 0f
+    private val shader by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(UNIFORMS + GLASS + if (liquid) DROPS else PANEL) }
     private var spec: LensSpec? = null
     private var density = 0
     private val boxes = FloatArray(4 * MAX)
     private val radii = FloatArray(MAX)
-
-    /** Frost needs several more texture reads per pixel, so clear glass keeps a program without them. */
-    private fun program(frozen: Boolean): RuntimeShader {
-        val tail = if (liquid) DROPS else PANEL
-        return if (frozen) icy ?: RuntimeShader(UNIFORMS + FROST + GLASS + tail).also { icy = it }
-        else clear ?: RuntimeShader(UNIFORMS + CLEAR + GLASS + tail).also { clear = it }
-    }
 
     /** [down] renders the lens at reduced resolution, which weak GPUs need and blur hides. */
     fun draw(canvas: Canvas, scene: RenderNode, x: Float, y: Float, s: LensSpec, down: Int, drops: List<Drop> = emptyList(), melt: Float = 0f) {
         val w = (s.w + down - 1) / down
         val h = (s.h + down - 1) / down
         if (w < 1 || h < 1) return
-        val ice = if (s.frost > 0.004f) Ice.shader() else null
-        val moved = ice != null && (x != atX || y != atY)
-        if (liquid || s != spec || down != density || moved) {
+        if (liquid || s != spec || down != density) {
             spec = s
-            atX = x
-            atY = y
             density = down
             val k = 1f / down
-            val shader = program(ice != null)
-            if (ice != null) {
-                shader.setInputBuffer("ice", ice)
-                shader.setFloatUniform("frost", s.frost)
-                shader.setFloatUniform("iceAt", x * k, y * k)
-                // At reduced resolution the finest crystals would only flicker.
-                shader.setFloatUniform("iceScale", Ice.SCALE / Ui.scale * down * if (down > 1) 0.8f else 1f)
-                shader.setFloatUniform("unit", Ui.scale * k)
-                shader.setFloatUniform("warm", (s.warm?.x ?: 0f) * k, (s.warm?.y ?: 0f) * k, (s.warm?.r ?: 0f) * k)
-            }
+            shader.setFloatUniform("spot", (s.spot?.x ?: 0f) * k, (s.spot?.y ?: 0f) * k, (s.spot?.r ?: 1f) * k, s.spot?.power ?: 0f)
             if (liquid) {
                 for (i in 0 until MAX) {
                     val d = drops.getOrNull(i)
@@ -124,72 +100,7 @@ internal class ShaderLens(private val liquid: Boolean = false) {
             uniform float edge;
             uniform float pixel;
             uniform float4 tint;
-        """
-
-        /** Clear glass: the hooks of [FROST] without any work in them. */
-        private const val CLEAR = """
-            const float REFRACT = 0.0;
-            float4 freeze(float2 xy, float d) { return float4(0.0); }
-            half3 scatter(half3 c, float2 at, float grown) { return c; }
-            half3 whiten(half3 c, float4 rime) { return c; }
-        """
-
-        /**
-         * Frost. `ice` holds real crystal shapes: red = when a point froze, green = how thick it
-         * became, blue = slow clouds. Cold comes in from the rim, so `want`, the share of ice a
-         * place should have, falls off with the distance to it; ice stands where it froze earlier
-         * than that. Its slope bends the light, its roughness scatters it and its white covers it.
-         * Returns the slope, how frozen the point is and how white. Mirrors gen::frost in C++.
-         */
-        private const val FROST = """
-            uniform shader ice;
-            uniform float frost;
-            uniform float2 iceAt;
-            uniform float iceScale;
-            uniform float unit;
-            uniform float3 warm;
-            const float REFRACT = 1.0;
-
-            float4 freeze(float2 xy, float d) {
-                float2 a = (xy + iceAt) * iceScale;
-                float2 p = float2(a.x * 0.927 + a.y * 0.375, a.y * 0.927 - a.x * 0.375);
-                float clouds = ice.eval(p * 0.37).b;
-                float reach = max((14.0 + 110.0 * frost) * unit, 1.0);
-                float want = exp(min(d, 0.0) / reach) * (0.45 + 0.75 * clouds) * min(1.0, frost * 3.0)
-                    + frost * frost * (0.55 + 0.6 * clouds) - 0.03;
-                if (warm.z > 0.0) {
-                    float2 m = (xy - warm.xy) / warm.z;
-                    want -= 0.9 * exp(-dot(m, m));
-                }
-                want = clamp(want, 0.0, 1.0);
-                float4 here = float4(ice.eval(p));
-                float grown = smoothstep(0.0, 1.0, (want - here.r) / 0.1 + 0.5) * min(1.0, want * 20.0);
-                float2 slope = float2(0.0);
-                if (grown > 0.01) {
-                    float2 e = float2(ice.eval(p + float2(1.3, 0.0)).g, ice.eval(p + float2(0.0, 1.3)).g) - here.g;
-                    float2 f = float2(ice.eval(p + float2(1.3, 0.0)).r, ice.eval(p + float2(0.0, 1.3)).r) - here.r;
-                    float2 g = e * 3.7 - f * 2.2;
-                    slope = float2(0.927 * g.x - 0.375 * g.y, 0.375 * g.x + 0.927 * g.y) * grown;
-                }
-                float milk = grown * (0.10 + 0.16 * here.g + 0.12 * clouds) + want * (1.0 - grown) * 0.10;
-                return float4(slope * 26.0 * unit, grown, milk);
-            }
-
-            half3 scatter(half3 c, float2 at, float grown) {
-                if (grown < 0.03) return c;
-                float a = fract(sin(dot(at, float2(12.9898, 78.233))) * 43758.5453) * 6.2832;
-                float2 r = float2(cos(a), sin(a)) * 13.0 * unit;
-                half3 s = content.eval(at + r).rgb + content.eval(at - r).rgb
-                    + content.eval(at + float2(-r.y, r.x)).rgb + content.eval(at + float2(r.y, -r.x)).rgb;
-                return mix(c, s * 0.25, half(0.8 * grown));
-            }
-
-            half3 whiten(half3 c, float4 rime) {
-                half3 cold = half3(0.86, 0.94, 1.0);
-                c = mix(c, cold, half(rime.w));
-                float light = dot(rime.xy, float2(-0.62, -0.78)) / (26.0 * unit);
-                return c + cold * half(clamp(light, 0.0, 1.0) * 0.72) - half(clamp(-light, 0.0, 1.0) * 0.25);
-            }
+            uniform float4 spot;
         """
 
         /**
@@ -197,6 +108,10 @@ internal class ShaderLens(private val liquid: Boolean = false) {
          * the middle of the panel stays undistorted and the outer band pulls in light from further
          * inside, which is what makes the edge look like thick glass. Mirrors gen::refract in C++.
          * `d` is the distance to the edge (negative inside) and `n` points out of the glass.
+         *
+         * On top of the bending the rim mirrors what lies just outside it, more so the flatter one
+         * looks at it, as real glass does. That and the light that runs round the edge is what
+         * tells glass from a blurred rectangle.
          */
         private const val GLASS = """
             half4 glass(float2 xy, float d, float2 n) {
@@ -206,35 +121,41 @@ internal class ShaderLens(private val liquid: Boolean = false) {
                 float bend = 1.0 - sqrt(max(0.0, 1.0 - t * t));
                 float2 shift = -n * bend * refraction;
 
-                float4 rime = freeze(xy, d);
-                shift += rime.xy * REFRACT;
-
                 half3 c = content.eval(xy + shift).rgb;
-                c = scatter(c, xy + shift, rime.z);
-                if (dispersion > 0.0 && bend > 0.02) {
-                    float2 k = shift * dispersion * 0.35;
-                    c.r = content.eval(xy + shift + k).r;
-                    c.b = content.eval(xy + shift - k).b;
+                if (bend > 0.02) {
+                    if (dispersion > 0.0) {
+                        float2 k = shift * dispersion * 0.35;
+                        c.r = content.eval(xy + shift + k).r;
+                        c.b = content.eval(xy + shift - k).b;
+                    }
+                    float grazing = t * t * t * t;
+                    half3 mirror = content.eval(xy + n * (depth * 0.35 - 2.0 * d)).rgb;
+                    c = mix(c, mirror, half(0.34 * grazing * min(edge, 1.0)));
                 }
                 half luma = dot(c, half3(0.2126, 0.7152, 0.0722));
                 c = mix(half3(luma), c, half(saturation)) + half(brightness);
-                c = mix(c, half3(tint.rgb), half(tint.a));
+                // Text has to stay readable: the glass takes on more of its tint where the picture is bright.
+                c = mix(c, half3(tint.rgb), half(clamp(tint.a * (0.80 + 0.55 * float(luma)), 0.0, 1.0)));
 
-                c = whiten(c, rime);
+                if (spot.w > 0.0) {
+                    float2 m = (xy - spot.xy) / spot.z;
+                    float near = exp(-3.0 * dot(m, m)) * spot.w;
+                    c += (half3(1.0) - c) * half(near * (0.13 + 0.30 * t * t * t));
+                }
 
                 // Light enters from the top left and leaves at the bottom right; the other two corners stay dark.
-                float facing = dot(n, normalize(float2(-0.62, -0.78)));
+                float facing = dot(n, float2(-0.6228, -0.7824));
                 float lit = facing * facing;
-                float glow = pow(t, 7.0) * (max(facing, 0.0) * 0.26 + max(-facing, 0.0) * 0.14) * edge;
-                c += half(glow);
+                float glow = pow(t, 6.0) * (max(facing, 0.0) * 0.30 + max(-facing, 0.0) * 0.16) * edge;
+                c += (half3(1.0) - c) * half(glow);
 
                 // A hairline of light on the very edge. It takes on the colour of what lies behind the glass.
                 float line = smoothstep(-2.3 * pixel, -0.7 * pixel, d);
-                half3 rim = clamp(c * 1.45 + 0.20, half3(0.0), half3(1.0));
-                c = mix(c, rim, half(clamp(line * edge * (0.30 + 0.70 * lit), 0.0, 1.0)));
+                half3 rim = clamp(c * 1.45 + 0.22, half3(0.0), half3(1.0));
+                c = mix(c, rim, half(clamp(line * edge * (0.26 + 0.74 * lit), 0.0, 1.0)));
                 // Just inside it the glass turns away from the viewer and gets a touch darker.
-                float turn = smoothstep(-9.0 * pixel, -3.0 * pixel, d) * (1.0 - line);
-                c *= half(1.0 - 0.13 * turn * min(edge, 1.0));
+                float turn = smoothstep(-10.0 * pixel, -3.0 * pixel, d) * (1.0 - line);
+                c *= half(1.0 - 0.16 * turn * min(edge, 1.0));
 
                 c = clamp(c, half3(0.0), half3(1.0));
                 return half4(c * half(cover), half(cover));
