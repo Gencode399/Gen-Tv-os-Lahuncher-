@@ -13,6 +13,10 @@ object Prefs {
     val deviceName = Pref("device.name", "Gen TV", false)
     val quality = Pref("glass.quality", "auto", false)
     val autoTier = Pref("glass.auto", -1, false)
+    /** "auto", or "shader", "mesh" and "cpu" to insist on one. */
+    val engine = Pref("glass.engine", "auto", false)
+    /** The graphics chip turned out too slow for the shader. */
+    val engineWeak = Pref("glass.weak", false, false)
     val askProfile = Pref("profiles.ask", true, false)
     val globalControl = Pref("control.global", true, false)
     val homeButton = Pref("home.button", true, false)
@@ -67,6 +71,16 @@ object Prefs {
     val doNotDisturb = Pref("dnd", false)
     val addons = Pref("cinema.addons", "")
     val progress = Pref("cinema.progress", "")
+    val history = Pref("cinema.history", "")
+    val plugins = Pref("cinema.plugins", "")
+    val pluginsOff = Pref("cinema.plugins.off", "")
+    val addonsOff = Pref("cinema.addons.off", "")
+    /** Which person of the Nuvio account this profile is; 0 = not chosen yet. */
+    val nuvioPerson = Pref("cinema.nuvio.person", 0)
+    val nuvioName = Pref("cinema.nuvio.name", "")
+    val nuvioLibrary = Pref("cinema.nuvio.library", "")
+    val nuvioUnsent = Pref("cinema.nuvio.unsent", "")
+    val nuvioServer = Pref("nuvio.server", "", false)
     val resume = Pref("cinema.resume", true)
     val captions = Pref("cinema.captions", "outline")
 }

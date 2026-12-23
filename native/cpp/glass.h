@@ -1,4 +1,5 @@
-// Gen Glass, CPU path. Used on devices without AGSL (Android 9 to 12) and in Medium quality.
+// Gen Glass on the processor: every pixel on Android 9, only the blurred picture and the ice on newer TVs
+// that bend it with a mesh or a shader (glass/Glass.kt picks).
 // Works on premultiplied RGBA_8888 buffers and has no Android dependency, so it can be
 // tested on any host (see native/cpp/test_glass.cpp).
 #pragma once
@@ -19,12 +20,13 @@ struct Lens {
     float depth;         // width of the curved rim
     float refraction;    // how far the rim bends the backdrop, in panel pixels
     float dispersion;    // 0..1, red/blue split at the rim
-    float saturation;    // 1 = unchanged
-    float brightness;    // added to every channel, 0..1 scale
 };
 
-// Three box passes, visually equal to a Gaussian of sigma ~= radius.
+// Visually equal to a Gaussian of sigma ~= radius.
 void blur(Image img, int radius);
+
+// Livelier and a touch brighter, as light is after it went through glass.
+void vivid(Image img, float saturation, float brightness);
 
 // Renders `dst` as a slab of glass lying on `src`.
 void refract(Image src, Image dst, const Lens& lens);

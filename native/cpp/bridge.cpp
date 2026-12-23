@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "glass.h"
+#include "script.h"
 
 extern "C" {
 int32_t gen_qr(const uint8_t* data, size_t len, uint8_t* out, size_t cap);
@@ -46,20 +47,95 @@ std::vector<uint8_t> bytes(JNIEnv* env, jbyteArray array) {
     return out;
 }
 
+std::string text(JNIEnv* env, jbyteArray array) {
+    const auto b = bytes(env, array);
+    return {b.begin(), b.end()};
+}
+
+jbyteArray array(JNIEnv* env, const std::string& s) {
+    jbyteArray out = env->NewByteArray(static_cast<jsize>(s.size()));
+    if (out) env->SetByteArrayRegion(out, 0, static_cast<jsize>(s.size()), reinterpret_cast<const jbyte*>(s.data()));
+    return out;
+}
+
+// A plugin's host, answered by tv.gen.os.cinema.Room. A Java exception counts as "no".
+class RoomHost final : public gen::ScriptHost {
+public:
+    RoomHost(JNIEnv* env, jobject room) : env_(env), room_(room) {
+        jclass c = env->GetObjectClass(room);
+        send_ = env->GetMethodID(c, "send", "([B)V");
+        next_ = env->GetMethodID(c, "next", "()[B");
+        load_ = env->GetMethodID(c, "load", "([B)[B");
+        stopped_ = env->GetMethodID(c, "stopped", "()Z");
+        env->DeleteLocalRef(c);
+    }
+    bool ready() const { return send_ && next_ && load_ && stopped_; }
+    void send(const std::string& message) override {
+        jbyteArray m = array(env_, message);
+        if (m) env_->CallVoidMethod(room_, send_, m);
+        failed();
+        env_->DeleteLocalRef(m);
+    }
+    bool next(std::string& answer) override { return take(static_cast<jbyteArray>(env_->CallObjectMethod(room_, next_)), answer); }
+    std::string load(const std::string& module) override {
+        jbyteArray m = array(env_, module);
+        std::string out;
+        take(static_cast<jbyteArray>(env_->CallObjectMethod(room_, load_, m)), out);
+        env_->DeleteLocalRef(m);
+        return out;
+    }
+    bool stopped() override {
+        const bool yes = env_->CallBooleanMethod(room_, stopped_);
+        return failed() || yes;
+    }
+
+private:
+    bool failed() {
+        if (!env_->ExceptionCheck()) return false;
+        env_->ExceptionClear();
+        return true;
+    }
+    bool take(jbyteArray a, std::string& out) {
+        if (failed() || !a) return false;
+        out = text(env_, a);
+        env_->DeleteLocalRef(a);
+        return true;
+    }
+    JNIEnv* env_;
+    jobject room_;
+    jmethodID send_, next_, load_, stopped_;
+};
+
 }  // namespace
 
 extern "C" {
+
+JNIEXPORT jobjectArray JNICALL Java_tv_gen_os_cinema_Room_enter(JNIEnv* env, jobject room, jbyteArray prelude, jbyteArray code, jbyteArray args, jint memory) {
+    RoomHost host(env, room);
+    if (!host.ready()) return nullptr;
+    const gen::ScriptResult r = gen::run(text(env, prelude), text(env, code), text(env, args), host, static_cast<size_t>(memory));
+    jclass type = env->FindClass("[B");
+    jobjectArray out = env->NewObjectArray(2, type, nullptr);
+    if (!out) return nullptr;
+    env->SetObjectArrayElement(out, 0, array(env, r.value));
+    env->SetObjectArrayElement(out, 1, array(env, r.error));
+    return out;
+}
 
 JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_blur(JNIEnv* env, jclass, jobject bitmap, jint radius) {
     Pixels p(env, bitmap);
     if (p) gen::blur(p.image, radius);
 }
 
+JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_vivid(JNIEnv* env, jclass, jobject bitmap, jfloat saturation, jfloat brightness) {
+    Pixels p(env, bitmap);
+    if (p) gen::vivid(p.image, saturation, brightness);
+}
+
 JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_refract(JNIEnv* env, jclass, jobject src, jobject dst, jfloat x, jfloat y, jfloat scale,
-                                                         jfloat radius, jfloat depth, jfloat refraction, jfloat dispersion,
-                                                         jfloat saturation, jfloat brightness) {
+                                                         jfloat radius, jfloat depth, jfloat refraction, jfloat dispersion) {
     Pixels s(env, src), d(env, dst);
-    if (s && d) gen::refract(s.image, d.image, {x, y, scale, radius, depth, refraction, dispersion, saturation, brightness});
+    if (s && d) gen::refract(s.image, d.image, {x, y, scale, radius, depth, refraction, dispersion});
 }
 
 JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_frost(JNIEnv* env, jclass, jobject ice, jobject dst, jfloat x, jfloat y, jfloat scale,

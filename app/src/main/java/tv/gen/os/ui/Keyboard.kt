@@ -290,11 +290,14 @@ class TextPage(stage: Stage, private val title: String, initial: String, private
 
 /** Four-digit PIN entry, used for locked profiles. */
 @SuppressLint("ViewConstructor")
-class PinPage(stage: Stage, title: String, private val accept: (String) -> Boolean) : Page(stage) {
+class PinPage(stage: Stage, title: String, private val ask: (String, (Boolean) -> Unit) -> Unit) : Page(stage) {
+    constructor(stage: Stage, title: String, accept: (String) -> Boolean) : this(stage, title, { pin, answer -> answer(accept(pin)) })
+
     override val lift get() = 0.5f
     private val keys: Keyboard
     private val dots: View
     private var typed = 0
+    private var asking = false
     private val shake = Spring(0f, 0.3f, 0.25f) { dots.translationX = it * 26.u }
 
     init {
@@ -317,11 +320,15 @@ class PinPage(stage: Stage, title: String, private val accept: (String) -> Boole
     private fun check(pin: String) {
         typed = pin.length
         dots.invalidate()
-        if (pin.length < 4) return
-        if (accept(pin)) return
-        shake.snap(1f)
-        shake.to(0f)
-        post { keys.text = "" }
+        if (pin.length < 4 || asking) return
+        asking = true
+        ask(pin) { right ->
+            asking = false
+            if (right) return@ask
+            shake.snap(1f)
+            shake.to(0f)
+            post { keys.text = "" }
+        }
     }
 
     override fun focusFirst() {

@@ -39,6 +39,7 @@ object Os {
         apps = Apps(application)
         applyProfile()
         Thread(tv.gen.os.glass.Ice::load, "ice").start()
+        async({ tv.gen.os.setup.Access.heal(application) }) {}
     }
 
     fun applyProfile() {

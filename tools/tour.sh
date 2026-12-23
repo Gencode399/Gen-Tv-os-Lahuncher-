@@ -47,7 +47,6 @@ if adb root | grep -qv "cannot run as root"; then
   sleep 4; T=60 adb wait-for-device
   DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
 fi
-adb shell cmd package set-home-activity $P/.HomeActivity
 adb shell am start -n $P/.HomeActivity
 shot 01-hello 2
 shot 02-hello-done 5
@@ -56,11 +55,19 @@ key $OK; shot 04-phone
 key $OK; shot 05-keyboard
 adb shell input text Gen; shot 06-typed 1
 key $D $D $D $D $OK; shot 07-network
-key $OK; shot 08-homeapp
-key $OK; shot 08b-homeapp-choice
-# Leave Android's own chooser if one opened, then continue.
-adb shell dumpsys window | grep -E 'mCurrentFocus' | grep -q $P || key $BACK
-sleep 1; key $D $OK; shot 09-control
+# Everything at once through the TV's own debugging, starting from nothing.
+adb shell pm revoke $P android.permission.WRITE_SECURE_SETTINGS
+key $OK; shot 08-access
+key $OK; shot 08b-access-working 1; shot 08c-access-done 8
+rights() {
+  echo "ACCESS $1"
+  adb shell dumpsys package $P | grep -m1 'WRITE_SECURE_SETTINGS: granted'
+  adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1
+  for S in enabled_accessibility_services default_input_method screensaver_components; do adb shell settings get secure $S; done
+}
+rights debug
+key $D $OK; shot 09-after-access
+adb shell cmd package set-home-activity $P/.HomeActivity
 # The first run is covered; continue from a finished setup whatever happened above.
 prefs() {
   local X=$(echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map>$1</map>" | base64 -w0)
@@ -97,6 +104,9 @@ key $OK; shot 28-detail 7
 key $BACK $BACK $BACK; go cinema; sleep 8
 key $L; shot 28b-cinema-sidebar 2
 key $D $OK; shot 28c-cinema-movies 3
+key $BACK $BACK $BACK; go settings/cinema; shot 28d-cinema-settings 3
+key $OK; shot 28e-nuvio-link 8
+key $BACK $BACK
 key $BACK $BACK $BACK $BACK
 press 28 2; shot 29-menu 2
 key $BACK
@@ -198,16 +208,27 @@ adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
 # Everything up to here must have worked. Folders come at the very end, see below.
 FOLDER="$DONE${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
+# A plugin as in Nuvio: loaded, run in its sealed room, its film played.
+(cd "$(dirname "$0")/plugin" && exec python3 -m http.server 8099) > /dev/null 2>&1 & WEB=$!
+MANIFEST=$(tr -d '\n' < "$(dirname "$0")/plugin/manifest.json" | sed 's/"/\&quot;/g')
+PLUGIN="${M}cinema.plugins\">[{&quot;url&quot;:&quot;http://10.0.2.2:8099/manifest.json&quot;,&quot;manifest&quot;:$MANIFEST}]</string>"
+prefs "$DONE$PLUGIN"
+sleep 4; go cinema; sleep 10; key $OK; shot 76-plugin 12
+key $OK; shot 77-plugin-plays 12
+key $BACK; sleep 1; key $BACK; shot 78-continue 6
+go settings/cinema; key $U; shot 79-plugin-settings 2
+adb logcat -d | grep "plugin Gen Check" | tail -3
+adb shell dumpsys meminfo $P | grep -E "TOTAL|Native Heap|Graphics" > "$OUT/meminfo-cinema.txt"
 # The optimised build people install, from a clean first run to the cinema catalogs.
 if [ -n "$3" ]; then
   adb uninstall $P
-  T=120 adb install -g "$3" || exit 1
+  T=120 adb install "$3" || exit 1
   adb shell am start -n $P/.HomeActivity
   shot 40-release-hello 8
   key $OK; sleep 2; key $OK; sleep 2; key $OK; sleep 2
   adb shell input text Gen; sleep 1
-  key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-homeapp
-  key $D $OK; sleep 2; key $D $OK; shot 42-release-finish
+  key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-access
+  key $OK; sleep 9; rights release; key $D $OK; shot 42-release-finish 3
   key $OK; shot 43-release-home 4
   go control; shot 44-release-control 3
   key $BACK; go settings/general; shot 45-release-settings 3

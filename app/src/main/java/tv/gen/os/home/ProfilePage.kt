@@ -85,7 +85,7 @@ class ProfilePage(stage: Stage) : Page(stage) {
 }
 
 @SuppressLint("ViewConstructor")
-private class Face(ctx: Context, name: String, avatar: View, locked: Boolean, onClick: () -> Unit) : FrameLayout(ctx) {
+internal class Face(ctx: Context, name: String, avatar: View, locked: Boolean, onClick: () -> Unit) : FrameLayout(ctx) {
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = -1 }
     private val jelly = Jelly(this)
     private val focus = Spring(0f, 0.32f, 0.72f) {

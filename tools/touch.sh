@@ -60,7 +60,8 @@ tapon English; shot t03-name
 tapon "Continue on this screen"; shot t04-keyboard
 for k in G E N; do tapon $k; done; shot t05-typed 1
 tapon Done; shot t06-network
-tapon Continue; shot t07-homeapp
+tapon Continue; shot t07-access
+tapon "Do it by hand"; shot t07b-homeapp
 tapon Continue; shot t08-finish
 tapon Start; shot t09-home 5
 seen Settings

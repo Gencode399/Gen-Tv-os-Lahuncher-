@@ -37,7 +37,7 @@ class Lip(ctx: Context, private val source: GlassScene) : View(ctx) {
 
     override fun onDraw(c: Canvas) {
         if (at.width() < 8 || at.height() < 8) return
-        if (Build.VERSION.SDK_INT >= 33 && Glass.tier >= Tier.HIGH && c.isHardwareAccelerated) {
+        if (Build.VERSION.SDK_INT >= 33 && Glass.shaded && c.isHardwareAccelerated) {
             val node = source.node() ?: return
             val l = lens as? ShaderLens ?: ShaderLens().also { lens = it }
             val spec = LensSpec(

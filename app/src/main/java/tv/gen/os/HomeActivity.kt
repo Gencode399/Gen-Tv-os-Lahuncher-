@@ -118,6 +118,12 @@ class HomeActivity : Activity() {
         stage.active = true
     }
 
+    /** The system is short of memory, or another app came to the front and needs it more. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        tv.gen.os.cinema.Images.trim(level >= TRIM_MEMORY_UI_HIDDEN)
+    }
+
     override fun onPause() {
         stage.active = false
         if (current === this) current = null

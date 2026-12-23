@@ -60,7 +60,7 @@ import tv.gen.os.ui.lines
 
 /** Vertical poster in the tvOS 26 style. */
 @SuppressLint("ViewConstructor")
-private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, open: () -> Unit) : View(ctx) {
+private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, private val part: Float = 0f, open: () -> Unit) : View(ctx) {
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff24272d.toInt() }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -68,6 +68,8 @@ private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, 
     private val box = RectF()
     private var ready = false
     private val jelly = Jelly(this)
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99101216.toInt() }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
     private val number = if (rank > 0) ctx.label("", 150, 850).paint else null
     private val focus = Spring(0f, 0.32f, 0.72f) {
         jelly.lift(1f + 0.1f * it, 1f + 0.1f * it)
@@ -81,10 +83,17 @@ private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, 
         contentDescription = title.name
     }
 
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        Images.into(title.poster, W) { show(it) }
-    }
+    /** Only posters on or next to the screen hold their picture: hundreds of them would fill a small TV's memory. */
+    var near = false
+        set(v) {
+            if (v == field) return
+            field = v
+            if (v) Images.into(title.poster, W) { if (near) show(it) } else {
+                art.shader = null
+                ready = false
+                invalidate()
+            }
+        }
 
     private fun show(b: Bitmap) {
         val k = maxOf(W.u / b.width, H.u / b.height)
@@ -113,6 +122,12 @@ private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, 
             val s = rank.toString()
             c.drawText(s, if (Ui.rtl) width - n.measureText(s) - 14.u else 14.u, height - 20.u, n)
         }
+        if (part > 0f) {
+            // How far it was watched.
+            val y = height - 20.u
+            c.drawRoundRect(18.u, y - 7.u, width - 18.u, y + 7.u, 7.u, 7.u, track)
+            c.drawRoundRect(18.u, y - 7.u, 18.u + (width - 36.u) * part.coerceAtLeast(0.06f), y + 7.u, 7.u, 7.u, line)
+        }
         edge.strokeWidth = 1.6f.u
         edge.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), white(0.24f + 0.5f * f), white(0.05f + 0.2f * f), Shader.TileMode.CLAMP)
         box.inset(edge.strokeWidth / 2, edge.strokeWidth / 2)
@@ -130,7 +145,27 @@ private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, 
 class CinemaPage(stage: Stage) : Page(stage) {
     private class Shelf(val name: String, val head: View, val strip: FrameLayout, val posters: List<Poster>) {
         var at = 0
-        val slide = Spring(0f, 0.42f, 0.92f) { strip.translationX = -it * Ui.dir }
+        val slide = Spring(0f, 0.42f, 0.92f) {
+            strip.translationX = -it * Ui.dir
+            window()
+        }
+        private var shown = false
+        private var first = -1
+
+        fun near(on: Boolean) {
+            if (on == shown) return
+            shown = on
+            first = -1
+            window()
+        }
+
+        private fun window() {
+            val from = (slide.value / STEP.u).toInt() - 2
+            if (first == from && shown) return
+            first = from
+            val until = from + (Ui.width / STEP).toInt() + 5
+            posters.forEachIndexed { i, p -> p.near = shown && i in from..until }
+        }
     }
 
     private val ground = GlassScene(context)
@@ -155,9 +190,10 @@ class CinemaPage(stage: Stage) : Page(stage) {
             val a = (1f + y / 160.u).coerceIn(0f, 1f)
             s.head.alpha = a
             s.strip.alpha = a
+            s.near(y > -PITCH.u * 1.2f && y < Ui.height.u)
         }
     }
-    private val open = PillRow(context, context.getString(R.string.cinema_connect), centered = true) { stage.push(LinkPage(stage, LinkPage.Mode.STREMIO)) }
+    private val open = PillRow(context, context.getString(R.string.cinema_connect), centered = true) { stage.openSettings("cinema") }
     private val apply: Runnable = Runnable {
         val t = current()?.title ?: return@Runnable
         name.text = t.name
@@ -288,7 +324,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             row(context.getString(R.string.home), R.drawable.ic_house_simple_fill, "")
             row(context.getString(R.string.movies), R.drawable.ic_film_slate_fill, "movie")
             row(context.getString(R.string.series), R.drawable.ic_television_simple_fill, "series")
-            val from = refs.map { it.addon }.distinctBy { it.url }
+            val from = refs.map { it.addon }.filter { it.url != Nuvio.ADDRESS }.distinctBy { it.url }
             if (from.isNotEmpty()) list.header(context.getString(R.string.channels))
             from.forEach { row(it.name, R.drawable.ic_puzzle_piece_fill, it.url) }
             list.row(PillRow(context, context.getString(R.string.add_addon), icon = context.glyph(R.drawable.ic_plus)) {
@@ -342,15 +378,16 @@ class CinemaPage(stage: Stage) : Page(stage) {
         open.visibility = INVISIBLE
         side.attach()
         load()
+        Nuvio.syncIfOld { if (it?.isSuccess == true && stage.isTop(this)) shown() }
     }
 
     private fun load() {
         Cinema.prepare { r ->
             if (r.isFailure) return@prepare problem()
-            loadedFor = r.getOrThrow().joinToString { it.url }
+            loadedFor = Cinema.signature()
             part = ""
             capsule.name(context.getString(R.string.home), R.drawable.ic_house_simple_fill)
-            val refs = r.getOrThrow().flatMap { it.catalogs }.filter { it.browsable }.take(16)
+            val refs = Cinema.shelves(r.getOrThrow(), context.getString(R.string.keep_watching), context.getString(R.string.my_library))
             if (refs.isEmpty()) return@prepare problem(R.string.cinema_empty)
             var left = refs.size
             val results = arrayOfNulls<List<Title>>(refs.size)
@@ -378,6 +415,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         val keepAt = shelves.map { it.at }
         shelves.clear()
         body.removeAllViews()
+        val parts = History.open().associate { it.content to it.part }
         refs.forEachIndexed { i, c ->
             if (!shows(c)) return@forEachIndexed
             val titles = results[i]?.takeIf { it.isNotEmpty() } ?: return@forEachIndexed
@@ -394,7 +432,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             body.addView(strip, LayoutParams(maxOf(Ui.width, Ui.ox + 192 + titles.size * STEP).ui, Poster.H.ui, if (Ui.rtl) Gravity.RIGHT else Gravity.LEFT).apply { topMargin = (y + 56).ui })
             val index = shelves.size
             val posters = titles.mapIndexed { k, t ->
-                Poster(context, t, if (c.id == "top" && k < 10) k + 1 else 0) {
+                Poster(context, t, if (c.id == "top" && k < 10) k + 1 else 0, if (c.id == "going") parts[t.id] ?: 0f else 0f) {
                     row = index
                     shelves.getOrNull(index)?.at = k
                     stage.push(DetailPage(stage, t))
@@ -486,7 +524,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
 
     override fun shown() {
         // Add-ons may have changed in Settings or on the link screen.
-        val now = Cinema.addons().joinToString { it.url }
+        val now = Cinema.signature()
         if (loadedFor.isNotEmpty() && now != loadedFor) {
             shelves.clear()
             body.removeAllViews()
@@ -494,6 +532,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             status.text = context.getString(R.string.loading)
             status.visibility = VISIBLE
             open.visibility = INVISIBLE
+            if (stage.isTop(this)) focusFirst()
             load()
         }
     }
@@ -564,6 +603,9 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
     private val facts = context.label(title.facts, 27, 600, white(0.75f)).lines(2)
     private val story = context.label(episode?.overview ?: title.description, 27, 450, white(0.85f)).lines(9).apply { setLineSpacing(8.u, 1f) }
     private val rows = ArrayList<PillRow>()
+    private val state = context.label("", 25, 550, white(0.6f)).lines(2)
+    private var search: Plugins.Search? = null
+    private var extra: List<Subtitle> = emptyList()
     private var closed = false
 
     init {
@@ -579,17 +621,18 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         place(name, 110, 190, 800, 160)
         place(facts, 112, 360, 800, 80)
         place(story, 112, 440, 800, 420)
+        place(state, 112, 900, 800, 80)
         place(list, 1010, 120, 850, 960 + Ui.below)
         if (episode != null) facts.text = "${label(episode)}  ${episode.name}"
         loading()
-        if (episode != null) loadSources(title.type, episode.id, title.name + "  " + label(episode))
+        if (episode != null) loadSources(Watch(title, episode), title.name + "  " + label(episode))
         else Os.async({ Cinema.details(title) }) { r ->
             if (closed) return@async
             val t = r.getOrNull() ?: title
             facts.text = t.facts
             if (t.description.isNotEmpty()) story.text = t.description
             if (t.episodes.isNotEmpty() && t.type != "movie") episodes(t)
-            else loadSources(t.type, t.id, t.name)
+            else loadSources(Watch(t, null), t.name)
         }
     }
 
@@ -609,6 +652,12 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
     private fun episodes(t: Title) {
         list.body.removeAllViews()
         rows.clear()
+        // Go on where the series was left, or with the next episode once that one was finished.
+        History.all().firstOrNull { it.content == t.id }?.let { h ->
+            val at = t.episodes.indexOfFirst { it.id == h.video || it.season == h.season && it.number == h.number }
+            val e = t.episodes.getOrNull(if (h.done && at >= 0) at + 1 else at) ?: return@let
+            add(PillRow(context, context.getString(R.string.go_on, label(e)), icon = context.glyph(R.drawable.ic_play_fill), chevron = true) { stage.push(DetailPage(stage, t, e)) })
+        }
         var season = Int.MIN_VALUE
         for (e in t.episodes.take(600)) {
             if (e.season != season) {
@@ -622,31 +671,42 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         focusFirst()
     }
 
-    private fun loadSources(type: String, id: String, heading: String) {
-        val from = Cinema.sourceAddons(type, id)
-        if (from.isEmpty()) return none(R.string.no_source_addon)
-        var left = from.size
+    /** Add-ons and plugins are all asked at once; whoever answers appears, the first one gets the focus. */
+    private fun loadSources(w: Watch, heading: String) {
+        val type = w.title.type
+        val from = Cinema.sourceAddons(type, w.id)
+        val scripts = Plugins.forType(type)
+        if (from.isEmpty() && scripts.isEmpty()) return none(R.string.no_source_addon)
+        var left = from.size + scripts.size
         var first = true
-        from.forEach { a ->
-            Os.async({ Cinema.sources(a, type, id) }) { r ->
-                if (closed) return@async
-                left--
-                val playable = r.getOrNull().orEmpty().filter { it.playable }
-                if (playable.isNotEmpty()) {
-                    if (first) {
-                        list.body.removeAllViews()
-                        rows.clear()
-                    }
-                    list.header(a.name)
-                    playable.take(40).forEach { s ->
-                        add(PillRow(context, s.name.ifEmpty { a.name }) { play(stage, id, heading, s.url, s.headers) })
-                    }
-                    if (first && stage.isTop(this)) rows.first().requestFocus()
-                    first = false
-                }
-                if (left == 0 && first) none(R.string.no_sources)
-            }
+        val seen = HashSet<String>()
+        fun count() {
+            state.text = if (left > 0) context.getString(R.string.still_searching, left) else ""
         }
+
+        fun arrived(name: String, found: List<Source>) {
+            if (closed) return
+            left--
+            count()
+            val playable = found.filter { it.playable && seen.add(it.url) }
+            if (playable.isNotEmpty()) {
+                if (first) {
+                    list.body.removeAllViews()
+                    rows.clear()
+                }
+                list.header(name)
+                playable.take(40).forEach { s ->
+                    add(PillRow(context, s.name.ifEmpty { name }) { play(stage, w.id, heading, s.url, s.headers, w, s.subtitles + extra) })
+                }
+                if (first && stage.isTop(this)) rows.first().requestFocus()
+                first = false
+            }
+            if (left == 0 && first) none(R.string.no_sources)
+        }
+        count()
+        from.forEach { a -> Os.async({ Cinema.sources(a, type, w.id) }) { arrived(a.name, it.getOrNull().orEmpty()) } }
+        if (scripts.isNotEmpty()) search = Plugins.search(scripts, w) { s, found -> arrived(s.name, found) }
+        Os.async({ Cinema.subtitles(type, w.id) }) { extra = it.getOrNull().orEmpty() }
     }
 
     private fun none(text: Int) {
@@ -668,14 +728,15 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
 
     override fun gone() {
         closed = true
+        search?.cancel()
     }
 }
 
-/** QR pairing: Stremio's own sign-in page, or a form served by the TV for add-on addresses. */
+/** QR pairing: the service's own sign-in page, or a form served by the TV for add-on and plugin addresses. */
 @SuppressLint("ViewConstructor")
 class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
     override val lift get() = 0.5f
-    enum class Mode { STREMIO, ADDON }
+    enum class Mode { STREMIO, NUVIO, ADDON, PLUGIN }
 
     private val qr = QrView(context)
     private val code = context.label("", 40, 700)
@@ -687,10 +748,15 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
     init {
         setBackgroundColor(0xfa0c0d10.toInt())
         isFocusableInTouchMode = true
-        val stremio = mode == Mode.STREMIO
+        val (title, steps) = when (mode) {
+            Mode.STREMIO -> R.string.link_stremio to R.string.link_stremio_steps
+            Mode.NUVIO -> R.string.link_nuvio to R.string.link_nuvio_steps
+            Mode.ADDON -> R.string.add_addon to R.string.link_addon_steps
+            Mode.PLUGIN -> R.string.add_plugins to R.string.link_plugin_steps
+        }
         place(qr, 250, 260, 520, 520)
-        place(context.label(context.getString(if (stremio) R.string.link_stremio else R.string.add_addon), 60, 750).lines(2), 920, 270, 860, 150)
-        place(context.label(context.getString(if (stremio) R.string.link_stremio_steps else R.string.link_addon_steps), 30, 450, white(0.85f)).apply {
+        place(context.label(context.getString(title), 60, 750).lines(2), 920, 270, 860, 150)
+        place(context.label(context.getString(steps), 30, 450, white(0.85f)).apply {
             setLineSpacing(12.u, 1f)
         }, 922, 430, 820, 260)
         place(code, 922, 700, 800, 60)
@@ -700,7 +766,11 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
             val open = Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (address.isNotEmpty() && runCatching { context.startActivity(open) }.isFailure) stage.toast(context.getString(R.string.not_supported))
         }, 922, 900, 500, 74)
-        if (stremio) startStremio() else startAddon()
+        when (mode) {
+            Mode.STREMIO -> startStremio()
+            Mode.NUVIO -> startNuvio()
+            else -> startForm()
+        }
     }
 
     private fun fail(text: Int) {
@@ -742,20 +812,60 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
         }, 2000)
     }
 
-    private fun startAddon() {
-        server?.stop()
-        val s = PairServer(context.getString(R.string.add_addon), listOf(PairServer.Field("url", context.getString(R.string.addon_url), ""))) { form ->
-            state.text = context.getString(R.string.loading)
-            Os.async({ Cinema.fetchAddon(form["url"].orEmpty()) }) { r ->
+    private fun startNuvio() = Os.async({ Nuvio.begin() }) { r ->
+        if (closed) return@async
+        r.onFailure { fail(R.string.cinema_offline) }
+        r.onSuccess {
+            address = it.url
+            qr.show(it.url)
+            code.text = it.shown
+            state.text = context.getString(R.string.waiting_phone)
+            watch(it, System.currentTimeMillis())
+        }
+    }
+
+    private fun watch(l: Nuvio.Login, since: Long) {
+        if (closed) return
+        Os.main.postDelayed({
+            if (!closed) Os.async({ if (Nuvio.poll(l) == Nuvio.Step.IN) Nuvio.Step.IN to Nuvio.people() else null }) { r ->
                 if (closed) return@async
-                r.onSuccess {
-                    Cinema.install(it)
+                val got = r.getOrNull()
+                val e = r.exceptionOrNull()
+                when {
+                    got != null -> {
+                        stage.pop()
+                        PeoplePage.open(stage, got.second)
+                    }
+                    e is Nuvio.Over || System.currentTimeMillis() - since > 600_000 -> fail(R.string.link_expired)
+                    // Signed in, but the people could not be read: nothing is half connected.
+                    Nuvio.linked && e != null -> {
+                        Nuvio.unlink()
+                        fail(R.string.link_failed)
+                    }
+                    else -> watch(l, since)
+                }
+            }
+        }, (l.wait * 1000).coerceIn(2000, 10_000))
+    }
+
+    private fun startForm() {
+        server?.stop()
+        val plugin = mode == Mode.PLUGIN
+        val s = PairServer(context.getString(if (plugin) R.string.add_plugins else R.string.add_addon), listOf(PairServer.Field("url", context.getString(if (plugin) R.string.plugin_url else R.string.addon_url), ""))) { form ->
+            state.text = context.getString(R.string.loading)
+            Os.async({
+                val url = form["url"].orEmpty()
+                if (plugin) Plugins.fetch(url).let { it.name to { Plugins.install(it) } } else Cinema.fetchAddon(url).let { it.name to { Cinema.install(it) } }
+            }) { r ->
+                if (closed) return@async
+                r.onSuccess { (name, install) ->
+                    install()
                     stage.pop()
-                    stage.toast(context.getString(R.string.addon_added, it.name))
+                    stage.toast(context.getString(R.string.addon_added, name))
                 }
                 r.onFailure {
                     // A submission closes the form, so offer a fresh code for another try.
-                    startAddon()
+                    startForm()
                     fail(R.string.addon_failed)
                 }
             }

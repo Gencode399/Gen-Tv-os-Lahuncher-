@@ -15,6 +15,7 @@ import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
@@ -23,6 +24,7 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import tv.gen.os.R
@@ -43,13 +45,16 @@ import tv.gen.os.ui.lines
 import java.util.Locale
 
 @OptIn(UnstableApi::class)
-fun play(stage: Stage, id: String, title: String, url: String, headers: Map<String, String> = emptyMap()) =
-    stage.push(PlayerPage(stage, id, title, url, headers))
+fun play(stage: Stage, id: String, title: String, url: String, headers: Map<String, String> = emptyMap(), what: Watch? = null, subtitles: List<Subtitle> = emptyList()) =
+    stage.push(PlayerPage(stage, id, title, url, headers, what, subtitles))
 
 /** Full-screen player with a tvOS-like transport bar. */
 @UnstableApi
 @SuppressLint("ViewConstructor")
-private class PlayerPage(stage: Stage, private val id: String, title: String, url: String, headers: Map<String, String>) : Page(stage), Player.Listener {
+private class PlayerPage(
+    stage: Stage, private val id: String, title: String, private val url: String, headers: Map<String, String>,
+    private val what: Watch?, subtitles: List<Subtitle>,
+) : Page(stage), Player.Listener {
     private val surface = SurfaceView(context)
     private val player: ExoPlayer
     private val captionStyle = Os.store[Prefs.captions]
@@ -58,6 +63,7 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         if (captionStyle == "outline" || captionStyle == "large") setShadowLayer(6.u, 0f, 2.u, 0xff000000.toInt())
     }
     private var released = false
+    private var side: List<Subtitle> = emptyList()
     private val bar = Bar()
     private val heading = context.label(title, 38, 700).lines(1)
     private val buttons = ArrayList<RoundButton>()
@@ -128,7 +134,16 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
             .setUserAgent(headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value ?: "GenTvOs")
             .setAllowCrossProtocolRedirects(true)
             .setDefaultRequestProperties(headers)
+        // Media3 would buffer up to 140 MB. A share of what this TV gives an app is enough for smooth 4K.
+        val room = (Runtime.getRuntime().maxMemory() / 4).coerceIn(16L shl 20, 64L shl 20).toInt()
+        val load = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(20_000, 50_000, 1_500, 3_000)
+            .setTargetBufferBytes(room)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .build()
+        Images.trim(true)
         player = ExoPlayer.Builder(context)
+            .setLoadControl(load)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
@@ -137,7 +152,8 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         player.setVideoSurfaceView(surface)
         val language = resources.configuration.locales[0].language
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setPreferredTextLanguage(language).build()
-        player.setMediaItem(MediaItem.fromUri(url), Cinema.position(id))
+        side = choose(subtitles, language)
+        player.setMediaItem(item(side), Cinema.position(id))
         player.playWhenReady = true
         player.prepare()
         keepScreenOn = true
@@ -145,6 +161,22 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         tick.run()
         wake()
     }
+
+    /** Subtitles that came with the source or from subtitle add-ons: the user's language first, then English. */
+    private fun choose(all: List<Subtitle>, language: String): List<Subtitle> {
+        val own = Locale.forLanguageTag(language)
+        fun fits(s: Subtitle, l: Locale) = s.language.equals(l.language, true) || s.language.equals(l.isO3Language, true) || s.language.equals(l.getDisplayLanguage(Locale.ENGLISH), true)
+        return (all.filter { fits(it, own) }.take(4) + all.filter { fits(it, Locale.ENGLISH) }.take(3)).distinctBy { it.url }
+    }
+
+    private fun item(subtitles: List<Subtitle>) = MediaItem.Builder().setUri(url).setSubtitleConfigurations(subtitles.map { s ->
+        val path = s.url.substringBefore('?').lowercase()
+        MediaItem.SubtitleConfiguration.Builder(android.net.Uri.parse(s.url)).setLanguage(s.language).setMimeType(when {
+            path.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+            path.endsWith(".ass") || path.endsWith(".ssa") -> MimeTypes.TEXT_SSA
+            else -> MimeTypes.APPLICATION_SUBRIP
+        }).build()
+    }).build()
 
     private fun wake() {
         hud.to(1f)
@@ -200,6 +232,13 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
 
     override fun onPlayerError(e: PlaybackException) {
         if (!stage.isTop(this)) return
+        // A dead subtitle address must not cost the film: once more without them.
+        if (side.isNotEmpty()) {
+            side = emptyList()
+            player.setMediaItem(item(side), maxOf(player.currentPosition, Cinema.position(id)))
+            player.prepare()
+            return
+        }
         stage.pop()
         stage.dialog(context.getString(R.string.play_failed), context.getString(R.string.play_failed_note, e.errorCodeName), context.getString(R.string.done) to {})
     }
@@ -263,7 +302,7 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         }
     }
 
-    private fun save() = Cinema.remember(id, player.currentPosition, player.duration)
+    private fun save() = Cinema.remember(id, player.currentPosition, player.duration, what)
 
     override fun gone() {
         save()

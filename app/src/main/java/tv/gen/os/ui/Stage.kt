@@ -190,6 +190,11 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
 
     fun isTop(p: Page) = pages.lastOrNull() === p
 
+    /** Something behind the page in view changed, such as an account that finished loading. */
+    fun changed() {
+        pages.lastOrNull()?.shown()
+    }
+
     /** Grows out of [r] like a drop, or shrinks back into it. The width runs ahead of the height. */
     private fun pour(p: Page, r: android.graphics.RectF, open: Boolean, done: () -> Unit) {
         val hole = android.graphics.Rect()

@@ -26,7 +26,10 @@ import tv.gen.os.glass.Tier
 import kotlin.math.roundToInt
 
 /** A full-screen picture together with its blurred twin, prepared off the main thread. */
-class Art(val key: String, val sharp: Bitmap, val soft: Bitmap) {
+class Art(val key: String, val sharp: Bitmap, val soft: Bitmap, private val rough: Bitmap = sharp) {
+    /** Small enough for the snapshots glass looks through. The large one lives in graphics memory only. */
+    fun on(c: Canvas) = if (c.isHardwareAccelerated) sharp else rough
+
     companion object {
         /** Every picture with its name. */
         val NAMES = linkedMapOf(
@@ -63,7 +66,7 @@ class Art(val key: String, val sharp: Bitmap, val soft: Bitmap) {
         /** Decodes the picture at the size of the screen: a 4K original would need 33 MB of memory. */
         fun wallpaper(ctx: Context, name: String): Art {
             val id = if (name in WALLPAPERS) name else WALLPAPERS[0]
-            return of("w:$id", picture(ctx, id, (Ui.width * Ui.scale).toInt()))
+            return of("w:$id", picture(ctx, id, (Ui.width * Ui.scale).toInt()), true)
         }
 
         fun picture(ctx: Context, id: String, width: Int): Bitmap {
@@ -82,11 +85,11 @@ class Art(val key: String, val sharp: Bitmap, val soft: Bitmap) {
         fun close(ctx: Context, name: String): Art {
             val wide = (Ui.width * Ui.scale).toInt()
             if (Glass.tier == Tier.LOW) return wallpaper(ctx, name)
-            if (wide <= 1920) return of("c:$name", picture(ctx, name, 3840))
+            if (wide <= 1920) return of("c:$name", picture(ctx, name, 3840), true)
             @Suppress("DEPRECATION")
             val part = ctx.assets.open("wallpapers/8k/$name.webp").use { BitmapRegionDecoder.newInstance(it, false) } ?: return wallpaper(ctx, name)
             return try {
-                of("c:$name", part.decodeRegion(Rect(960, 540, 6720, 3780), null))
+                of("c:$name", part.decodeRegion(Rect(960, 540, 6720, 3780), null), true)
             } finally {
                 part.recycle()
             }
@@ -99,10 +102,13 @@ class Art(val key: String, val sharp: Bitmap, val soft: Bitmap) {
             return Art("m:$key", b, b)
         }
 
-        fun of(key: String, b: Bitmap): Art {
-            val soft = Bitmap.createScaledBitmap(b, 240, 135, true).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+        /** [own]: nobody else uses [b], so its copy in main memory can go. It is by far the largest thing Gen keeps. */
+        fun of(key: String, b: Bitmap, own: Boolean = false): Art {
+            val rough = Bitmap.createScaledBitmap(b, 480, 480 * b.height / b.width, true)
+            val soft = Bitmap.createScaledBitmap(rough, 240, 135, true).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
             Native.blur(soft, 9)
-            return Art(key, b, soft)
+            val stored = if (own && rough !== b) b.copy(Bitmap.Config.HARDWARE, false)?.also { b.recycle() } else null
+            return Art(key, stored ?: b, soft, rough)
         }
     }
 }
@@ -192,7 +198,7 @@ class Backdrop(ctx: Context) : View(ctx) {
         box.set(left, top, left + w, top + h)
         if (melt < 1f) {
             paint.alpha = (255 * alpha).roundToInt()
-            c.drawBitmap(a.sharp, null, box, paint)
+            c.drawBitmap(a.on(c), null, box, paint)
         }
         if (melt > 0f) {
             paint.alpha = (255 * alpha * melt).roundToInt()

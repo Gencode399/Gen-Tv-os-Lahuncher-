@@ -4,18 +4,26 @@ import android.content.Context
 import android.os.Build
 import tv.gen.os.HomeActivity
 import tv.gen.os.R
+import tv.gen.os.cinema.Addon
 import tv.gen.os.cinema.Cinema
 import tv.gen.os.cinema.LinkPage
+import tv.gen.os.cinema.Nuvio
+import tv.gen.os.cinema.PeoplePage
+import tv.gen.os.cinema.Plugins
+import tv.gen.os.cinema.Repo
 import tv.gen.os.control.SystemControls
 import tv.gen.os.core.Os
 import tv.gen.os.core.Pref
 import tv.gen.os.core.Prefs
 import tv.gen.os.core.Profile
 import tv.gen.os.core.Profiles
+import tv.gen.os.glass.Engine
 import tv.gen.os.glass.Glass
 import tv.gen.os.glass.Tier
 import tv.gen.os.home.Art
 import tv.gen.os.home.Saver
+import tv.gen.os.setup.Access
+import tv.gen.os.setup.AccessPage
 import tv.gen.os.system.PinVault
 import tv.gen.os.ui.PinPage
 import tv.gen.os.ui.Stage
@@ -56,6 +64,7 @@ class Catalog(private val stage: Stage) {
             add(Row.Link(s(R.string.accessibility)) { accessibility() })
             add(Row.Link(s(R.string.apps)) { apps() })
             if (Os.profiles.current.cinema) add(Row.Link(s(R.string.cinema)) { cinema() })
+            add(Row.Act(s(R.string.access), if (Access.complete(ctx)) s(R.string.on) else "", s(R.string.access_note), chevron = true) { stage.push(AccessPage(stage)) })
             add(Row.Act(s(R.string.remotes), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openBluetooth(ctx)) })
             add(Row.Act(s(R.string.network), SystemControls.network(ctx).second, s(R.string.opens_system), chevron = true) { system(SystemControls.openWifi(ctx)) })
             add(Row.Act(s(R.string.system), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openSystem(ctx)) })
@@ -130,7 +139,7 @@ class Catalog(private val stage: Stage) {
             Row.Act("Android", Build.VERSION.RELEASE + " (API ${Build.VERSION.SDK_INT})") {},
             Row.Act(s(R.string.model), "${Build.MANUFACTURER} ${Build.MODEL}") {},
             Row.Act(s(R.string.resolution), "${maxOf(m.widthPixels, m.heightPixels)} x ${minOf(m.widthPixels, m.heightPixels)}") {},
-            Row.Act(s(R.string.glass_engine), if (Glass.tier >= Tier.HIGH) "GPU, AGSL" else if (Glass.tier == Tier.MEDIUM) "CPU, C++" else s(R.string.off)) {},
+            Row.Act(s(R.string.glass_engine), if (Glass.tier == Tier.LOW) s(R.string.off) else when (Glass.engine) { Engine.SHADER -> "GPU, AGSL"; Engine.MESH -> "GPU, Gen Mesh"; Engine.CPU -> "CPU, C++" }) {},
             Row.Act(s(R.string.licenses), note = "Inter (SIL OFL 1.1)\nPhosphor Icons (MIT)\nAndroid Open Source Project translations (Apache 2.0)\nAndroidX Media3 (Apache 2.0)") {},
         )
     }
@@ -332,14 +341,13 @@ class Catalog(private val stage: Stage) {
             add("auto" to s(R.string.automatic))
             add("low" to s(R.string.q_low))
             add("medium" to s(R.string.q_medium))
-            if (Glass.gpuCapable) {
-                add("high" to s(R.string.q_high))
-                add("ultra" to s(R.string.q_ultra))
-            }
+            add("high" to s(R.string.q_high))
+            add("ultra" to s(R.string.q_ultra))
         }
         listOf(
-            choice(R.string.quality, Prefs.quality, s(if (Glass.gpuCapable) R.string.quality_note else R.string.quality_note_old), names, Show.GLASS) {
+            choice(R.string.quality, Prefs.quality, s(R.string.quality_note), names, Show.GLASS) {
                 if (store[Prefs.quality] == "auto") store[Prefs.autoTier] = -1
+                store[Prefs.engineWeak] = false
                 Glass.configure()
             },
             Row.Slide(s(R.string.glass_opacity), Prefs.glassOpacity, 0..100, 5, s(R.string.glass_opacity_note)) { Glass.configure() },
@@ -421,6 +429,8 @@ class Catalog(private val stage: Stage) {
 
     fun cinema(): Screen = Screen(s(R.string.cinema), R.drawable.ic_film_slate_fill, s(R.string.cinema_note)) {
         buildList {
+            add(if (Nuvio.linked) Row.Link(s(R.string.nuvio_account), store[Prefs.nuvioName].ifEmpty { s(R.string.connected) }, s(R.string.nuvio_note)) { nuvio() }
+            else Row.Act(s(R.string.nuvio_account), s(R.string.not_connected), s(R.string.nuvio_note), chevron = true) { stage.push(LinkPage(stage, LinkPage.Mode.NUVIO)) })
             add(Row.Act(s(R.string.stremio_account), if (Cinema.linked) s(R.string.connected) else s(R.string.not_connected), s(R.string.stremio_note), chevron = !Cinema.linked) {
                 if (Cinema.linked) stage.dialog(s(R.string.stremio_account), s(R.string.stremio_unlink), s(R.string.disconnect) to {
                     Cinema.unlink()
@@ -428,20 +438,56 @@ class Catalog(private val stage: Stage) {
                 }, s(R.string.cancel) to {})
                 else stage.push(LinkPage(stage, LinkPage.Mode.STREMIO))
             })
-            add(Row.Act(s(R.string.add_addon), chevron = true, note = s(R.string.add_addon_note)) { stage.push(LinkPage(stage, LinkPage.Mode.ADDON)) })
             add(Row.Toggle(s(R.string.resume), Prefs.resume, s(R.string.resume_note)))
             add(choice(R.string.caption_style, Prefs.captions, options = listOf(
                 "outline" to s(R.string.caption_outline), "classic" to s(R.string.caption_classic), "large" to s(R.string.caption_large), "clear" to s(R.string.caption_clear),
             )))
             add(Row.Header(s(R.string.addons)))
-            Cinema.addons().forEach { a ->
-                add(Row.Act(a.name, a.version, a.description) {
-                    stage.dialog(a.name, a.description, s(R.string.remove) to {
-                        Cinema.remove(a)
-                        stage.pop()
-                    }, s(R.string.cancel) to {})
-                })
-            }
+            Cinema.addons().forEach { a -> add(Row.Link(a.name, s(if (a.on) R.string.on else R.string.off), a.description) { addon(a) }) }
+            add(Row.Act(s(R.string.add_addon), chevron = true, note = s(R.string.add_addon_note)) { stage.push(LinkPage(stage, LinkPage.Mode.ADDON)) })
+            add(Row.Header(s(R.string.plugins)))
+            Plugins.all().forEach { r -> add(Row.Link(r.name, "${r.scripts.count { it.on }}/${r.scripts.size}", s(R.string.plugins_note)) { repo(r) }) }
+            add(Row.Act(s(R.string.add_plugins), chevron = true, note = s(R.string.plugins_note)) { stage.push(LinkPage(stage, LinkPage.Mode.PLUGIN)) })
+        }
+    }
+
+    private fun nuvio(): Screen = Screen(s(R.string.nuvio_account), R.drawable.ic_film_slate_fill, s(R.string.nuvio_sync_note)) {
+        listOf(
+            Row.Act(s(R.string.nuvio_sync), s(R.string.nuvio_counts, Cinema.addons().count { it.from == "nuvio" }, Plugins.all().filter { it.from == "nuvio" }.sumOf { it.scripts.size })) { PeoplePage.bring(stage) },
+            Row.Act(s(R.string.profile), store[Prefs.nuvioName], chevron = true) {
+                Os.async({ Nuvio.people() }) { r ->
+                    r.onSuccess { stage.push(PeoplePage(stage, it)) }
+                    r.onFailure { stage.toast(s(if (it is Nuvio.SignedOut) R.string.nuvio_expired else R.string.cinema_offline)) }
+                }
+            },
+            Row.Act(s(R.string.disconnect), destructive = true) {
+                stage.dialog(s(R.string.nuvio_account), s(R.string.nuvio_unlink), s(R.string.disconnect) to {
+                    Nuvio.unlink()
+                    stage.pop()
+                }, s(R.string.cancel) to {})
+            },
+        )
+    }
+
+    private fun addon(a: Addon): Screen = Screen(a.name, R.drawable.ic_puzzle_piece_fill, a.description) {
+        val on = Cinema.addons().any { it.url == a.url && it.on }
+        listOf(
+            Row.Pick(s(R.string.use), on) { Cinema.turn(a, !on) },
+            Row.Act(s(R.string.version), a.version) {},
+            Row.Act(s(R.string.remove), destructive = true) {
+                Cinema.remove(a)
+                stage.pop()
+            },
+        )
+    }
+
+    private fun repo(r: Repo): Screen = Screen(r.name, R.drawable.ic_puzzle_piece_fill, s(R.string.plugins_note)) {
+        buildList {
+            r.scripts.forEach { p -> if (p.usable) add(Row.Pick(p.name, p.on, listOf(p.description, p.languages.joinToString(" "), p.version).filter { it.isNotEmpty() }.joinToString("\n")) { Plugins.turn(p, !p.on) }) }
+            add(Row.Act(s(R.string.remove), destructive = true) {
+                Plugins.remove(r)
+                stage.pop()
+            })
         }
     }
 
