@@ -121,3 +121,21 @@ wall_jelly	Медузы
 wall_liquid	Жидкость
 wall_silk	Шёлк
 when_focused	В фокусе
+glass_ice	Кристаллы льда
+keyboard	Клавиатура
+keyboard_on	Включить клавиатуру Gen
+keyboard_pick	Используемая клавиатура
+keyboard_try	Попробовать клавиатуру
+keyboard_layout	Раскладка
+keyboard_place	Положение
+layout_grid	Сетка
+layout_line	Линейная
+left	Слева
+center	По центру
+right	Справа
+try_email	Эл. почта
+try_password	Пароль
+try_text	Текст
+keyboard_name	Клавиатура Gen
+caret_left	Влево
+caret_right	Вправо

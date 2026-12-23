@@ -65,4 +65,8 @@
     <string name="update_install">ಅಪ್‌ಡೇಟ್</string>
     <string name="volume">ವಾಲ್ಯೂಮ್</string>
     <string name="wallpaper">ವಾಲ್‌ಪೇಪರ್</string>
+    <string name="key_enter">ನಮೂದಿಸು</string>
+    <string name="key_go">ಹೋಗು</string>
+    <string name="key_next">ಮುಂದೆ</string>
+    <string name="key_send">ಕಳುಹಿಸು</string>
 </resources>

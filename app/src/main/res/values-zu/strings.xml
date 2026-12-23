@@ -65,4 +65,8 @@
     <string name="update_install">Buyekeza</string>
     <string name="volume">Ivolumu</string>
     <string name="wallpaper">Iphephadonga</string>
+    <string name="key_enter">Faka</string>
+    <string name="key_go">Iya</string>
+    <string name="key_next">Okulandelayo</string>
+    <string name="key_send">Thumela</string>
 </resources>

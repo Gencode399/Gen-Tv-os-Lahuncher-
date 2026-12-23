@@ -65,6 +65,10 @@
     <string name="update_install">Обновить</string>
     <string name="volume">Громкость</string>
     <string name="wallpaper">Фоновый рисунок</string>
+    <string name="key_enter">Клавиша ввода</string>
+    <string name="key_go">Выбрать</string>
+    <string name="key_next">Далее</string>
+    <string name="key_send">Отправить</string>
     <string name="profiles">Профили</string>
     <string name="profile_name">Имя профиля</string>
     <string name="add_profile">Добавить профиль</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">Жидкость</string>
     <string name="wall_silk">Шёлк</string>
     <string name="when_focused">В фокусе</string>
+    <string name="glass_ice">Кристаллы льда</string>
+    <string name="keyboard">Клавиатура</string>
+    <string name="keyboard_on">Включить клавиатуру Gen</string>
+    <string name="keyboard_pick">Используемая клавиатура</string>
+    <string name="keyboard_try">Попробовать клавиатуру</string>
+    <string name="keyboard_layout">Раскладка</string>
+    <string name="keyboard_place">Положение</string>
+    <string name="layout_grid">Сетка</string>
+    <string name="layout_line">Линейная</string>
+    <string name="left">Слева</string>
+    <string name="center">По центру</string>
+    <string name="right">Справа</string>
+    <string name="try_email">Эл. почта</string>
+    <string name="try_password">Пароль</string>
+    <string name="try_text">Текст</string>
+    <string name="keyboard_name">Клавиатура Gen</string>
+    <string name="caret_left">Влево</string>
+    <string name="caret_right">Вправо</string>
 </resources>

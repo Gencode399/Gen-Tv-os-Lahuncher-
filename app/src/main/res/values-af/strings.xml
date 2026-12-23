@@ -65,4 +65,8 @@
     <string name="update_install">Dateer op</string>
     <string name="volume">Volume</string>
     <string name="wallpaper">Muurpapier</string>
+    <string name="key_enter">Invoersleutel</string>
+    <string name="key_go">Gaan</string>
+    <string name="key_next">Volgende</string>
+    <string name="key_send">Stuur</string>
 </resources>

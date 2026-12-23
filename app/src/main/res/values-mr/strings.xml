@@ -65,4 +65,8 @@
     <string name="update_install">अपडेट करा</string>
     <string name="volume">व्हॉल्यूम</string>
     <string name="wallpaper">वॉलपेपर</string>
+    <string name="key_enter">एंटर करा</string>
+    <string name="key_go">जा</string>
+    <string name="key_next">पुढे</string>
+    <string name="key_send">पाठवा</string>
 </resources>

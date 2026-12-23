@@ -65,4 +65,8 @@
     <string name="update_install">Ажурирај</string>
     <string name="volume">Јачина звука</string>
     <string name="wallpaper">Позадина</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Иди</string>
+    <string name="key_next">Даље</string>
+    <string name="key_send">Пошаљи</string>
 </resources>

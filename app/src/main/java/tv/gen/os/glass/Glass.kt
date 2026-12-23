@@ -30,6 +30,10 @@ object Glass {
         private set
     var strength = 1f
         private set
+
+    /** How far glass is frozen over: 0 = clear, 0.25 = rime along the rim, 1 = a winter window. */
+    var ice = 0f
+        private set
     var contrast = false
 
     /** Reduce Transparency: panels in one plain colour. */
@@ -57,6 +61,7 @@ object Glass {
         opacity = s[Prefs.glassOpacity] / 100f
         frost = s[Prefs.glassFrost] / 100f
         edge = s[Prefs.glassEdge] / 100f
+        ice = if (s[Prefs.reduceTransparency] || s[Prefs.contrast]) 0f else s[Prefs.glassIce] / 100f
         contrast = s[Prefs.contrast]
         strength = s[Prefs.refraction] / 100f
         resetPacing()

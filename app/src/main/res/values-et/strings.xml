@@ -65,4 +65,8 @@
     <string name="update_install">Värskenda</string>
     <string name="volume">Helitugevus</string>
     <string name="wallpaper">Taustapilt</string>
+    <string name="key_enter">Sisestusklahv</string>
+    <string name="key_go">Mine</string>
+    <string name="key_next">Järgmine</string>
+    <string name="key_send">Saada</string>
 </resources>

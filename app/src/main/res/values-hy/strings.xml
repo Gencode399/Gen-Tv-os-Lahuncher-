@@ -65,4 +65,8 @@
     <string name="update_install">Թարմացնել</string>
     <string name="volume">Ձայն</string>
     <string name="wallpaper">Պաստառ</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Առաջ</string>
+    <string name="key_next">Հաջորդ</string>
+    <string name="key_send">Ուղարկել</string>
 </resources>

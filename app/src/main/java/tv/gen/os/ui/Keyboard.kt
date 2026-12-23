@@ -19,10 +19,33 @@ import tv.gen.os.core.u
 import tv.gen.os.core.white
 import tv.gen.os.system.PairServer
 
-/** One key: bare glyph at rest, white disc in focus. */
+/** One key: bare glyph at rest; the group's [Flow] brings a white drop to it in focus. */
 @SuppressLint("ViewConstructor")
-private class Key(ctx: Context, private val text: String, icon: Int = 0, press: () -> Unit) : View(ctx) {
-    private val t = ctx.label("", 34, 500).paint
+internal class Key(
+    ctx: Context, text: String, icon: Int = 0, private val tone: Tone = Tone.LETTER, held: (() -> Unit)? = null, private val press: () -> Unit,
+) : View(ctx), Flowing {
+    /** Letters are quiet, function keys a little brighter, the main action is blue. */
+    enum class Tone { LETTER, FUNCTION, ACTION }
+
+    override val corner get() = height * scaleY / 2
+
+    /** What is written on the key. */
+    var text = text
+        set(v) {
+            field = v
+            invalidate()
+        }
+
+    /** Shift and other keys that stay switched on. */
+    var on = false
+        set(v) {
+            field = v
+            invalidate()
+        }
+
+    /** Holding the key down presses it again and again, for deleting and moving the caret. */
+    var repeats = false
+    private val t = ctx.label("", 34, 500, fixed = true).paint
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glyph = if (icon != 0) ctx.glyph(icon) else null
     private val jelly = Jelly(this, 1.2f)
@@ -30,17 +53,58 @@ private class Key(ctx: Context, private val text: String, icon: Int = 0, press: 
         jelly.lift(1f + 0.12f * it, 1f + 0.12f * it)
         invalidate()
     }
+    private val again = object : Runnable {
+        override fun run() {
+            press()
+            postDelayed(this, 70)
+        }
+    }
 
     init {
-        focusable(focus, press)
+        focusable(focus, press, held)
         contentDescription = text
         t.textAlign = Paint.Align.CENTER
+    }
+
+    /** True when this is the key that the remote's OK button just went down on. */
+    private var down = false
+
+    override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
+        if (repeats && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER)) {
+            if (e.repeatCount == 0) down = true
+            else if (down && e.repeatCount > 2) press()
+            // The first press counts on release, unless it has become a long one.
+            if (e.repeatCount > 2) isPressed = false
+            if (e.repeatCount > 0) return true
+        }
+        return super.onKeyDown(code, e)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        if (repeats) when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> postDelayed(again, 420)
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> removeCallbacks(again)
+        }
+        return super.onTouchEvent(e)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(again)
+        super.onDetachedFromWindow()
     }
 
     override fun onDraw(c: Canvas) {
         val f = focus.value.coerceIn(0f, 1f)
         val h = height.toFloat()
-        p.color = mix(white(0.07f), -1, f)
+        val rest = when {
+            tone == Tone.ACTION -> 0xe60a84ff.toInt()
+            on -> white(0.42f)
+            tone == Tone.FUNCTION -> white(0.13f)
+            else -> white(0.07f)
+        }
+        // The blue key has to give way to the drop below it.
+        p.color = if (flow?.works == true) (if (tone == Tone.ACTION) mix(rest, rest and 0xffffff, f) else rest) else mix(rest, -1, f)
         c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p)
         val ink = mix(-1, 0xff0b0c0e.toInt(), f)
         if (glyph != null) {
@@ -48,13 +112,17 @@ private class Key(ctx: Context, private val text: String, icon: Int = 0, press: 
             glyph.drawIn(c, width / 2f - 18.u, h / 2 - 18.u, 36.u)
         } else {
             t.color = ink
+            // Words such as ".com" are smaller than letters.
+            t.textSize = if (text.length > 1) 27.u else 34.u
+            val w = t.measureText(text)
+            if (w > width - 16.u) t.textSize *= (width - 16.u) / w
             c.drawText(text, width / 2f, h / 2 - (t.ascent() + t.descent()) / 2, t)
         }
     }
 }
 
 /** Three rows of up to twelve letters for each script the keyboard can type. Other scripts use the phone or a real keyboard. */
-private object Letters {
+internal object Letters {
     private val extra = mapOf(
         "de" to "üöäß", "es" to "ñáéíóú", "gl" to "ñáéíóú", "ca" to "çàéèíòóú", "fr" to "éèàçêùôî", "it" to "àèéìòù",
         "pt" to "çãõáéêóí", "nl" to "éëï", "sv" to "åöä", "fi" to "åöä", "nb" to "åøæ", "no" to "åøæ", "da" to "åæø", "is" to "ðþæöáéíó",
@@ -100,6 +168,7 @@ class Keyboard(ctx: Context, private val digitsOnly: Boolean = false, private va
 
     init {
         clipChildren = false
+        background = Flow()
         build()
     }
 

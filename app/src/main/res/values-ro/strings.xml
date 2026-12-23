@@ -65,4 +65,8 @@
     <string name="update_install">Actualizează</string>
     <string name="volume">Volum</string>
     <string name="wallpaper">Imagine de fundal</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Accesează</string>
+    <string name="key_next">Înainte</string>
+    <string name="key_send">Trimite</string>
 </resources>

@@ -65,4 +65,8 @@
     <string name="update_install">Posodobi</string>
     <string name="volume">Glasnost</string>
     <string name="wallpaper">Ozadje</string>
+    <string name="key_enter">Tipka Enter</string>
+    <string name="key_go">Pojdi</string>
+    <string name="key_next">Naprej</string>
+    <string name="key_send">Pošlji</string>
 </resources>

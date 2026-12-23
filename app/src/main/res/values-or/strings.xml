@@ -65,4 +65,8 @@
     <string name="update_install">ଅପ୍‍ଡେଟ୍‌ କରନ୍ତୁ</string>
     <string name="volume">ଭଲ୍ୟୁମ୍</string>
     <string name="wallpaper">ୱାଲପେପର</string>
+    <string name="key_enter">ଏଣ୍ଟର</string>
+    <string name="key_go">ଯାଆନ୍ତୁ</string>
+    <string name="key_next">ପରବର୍ତ୍ତୀ</string>
+    <string name="key_send">ପଠାନ୍ତୁ</string>
 </resources>

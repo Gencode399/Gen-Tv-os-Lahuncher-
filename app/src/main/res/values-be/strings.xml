@@ -65,4 +65,8 @@
     <string name="update_install">Абнавіць</string>
     <string name="volume">Гучнасць</string>
     <string name="wallpaper">Шпалеры</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Пачаць</string>
+    <string name="key_next">Далей</string>
+    <string name="key_send">Адправіць</string>
 </resources>

@@ -65,4 +65,8 @@
     <string name="update_install">ອັບເດດ</string>
     <string name="volume">ລະດັບສຽງ</string>
     <string name="wallpaper">ພາບພື້ນຫຼັງ</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">ໄປ</string>
+    <string name="key_next">ຕໍ່ໄປ</string>
+    <string name="key_send">ສົ່ງ</string>
 </resources>

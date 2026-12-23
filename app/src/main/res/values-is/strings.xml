@@ -65,4 +65,8 @@
     <string name="update_install">Uppfæra</string>
     <string name="volume">Hljóðstyrkur</string>
     <string name="wallpaper">Veggfóður</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Áfram</string>
+    <string name="key_next">Næsta</string>
+    <string name="key_send">Senda</string>
 </resources>

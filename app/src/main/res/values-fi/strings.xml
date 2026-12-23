@@ -65,4 +65,8 @@
     <string name="update_install">Muuta</string>
     <string name="volume">Äänenvoimakkuus</string>
     <string name="wallpaper">Taustakuva</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Siirry</string>
+    <string name="key_next">Seuraava</string>
+    <string name="key_send">Lähetä</string>
 </resources>

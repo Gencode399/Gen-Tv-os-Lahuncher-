@@ -65,4 +65,8 @@
     <string name="update_install">Kemas kini</string>
     <string name="volume">Kelantangan</string>
     <string name="wallpaper">Hiasan latar</string>
+    <string name="key_enter">Masuk</string>
+    <string name="key_go">Pergi</string>
+    <string name="key_next">Seterusnya</string>
+    <string name="key_send">Hantar</string>
 </resources>

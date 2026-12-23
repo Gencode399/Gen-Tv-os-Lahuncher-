@@ -83,7 +83,7 @@ folder_name	Nom du dossier
 from_folder	Retirer du dossier
 glass_default	Revenir à l’apparence tvOS
 glass_edge	Lumière des bords
-glass_frost	Givre
+glass_frost	Buée
 glass_opacity	De clair à opaque
 home	Accueil
 icon_color	Couleur
@@ -121,3 +121,21 @@ wall_jelly	Méduses
 wall_liquid	Liquide
 wall_silk	Soie
 when_focused	Si sélectionnée
+glass_ice	Cristaux de glace
+keyboard	Clavier
+keyboard_on	Activer le clavier Gen
+keyboard_pick	Clavier utilisé
+keyboard_try	Essayer le clavier
+keyboard_layout	Disposition
+keyboard_place	Position
+layout_grid	Grille
+layout_line	Linéaire
+left	Gauche
+center	Centre
+right	Droite
+try_email	E-mail
+try_password	Mot de passe
+try_text	Texte
+keyboard_name	Clavier Gen
+caret_left	Vers la gauche
+caret_right	Vers la droite

@@ -130,6 +130,9 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
         py.snap(y)
     }
 
+    /** Where it is or is on its way to. */
+    val goal get() = px.target
+
     fun moveTo(x: Float, y: Float) {
         if (placed) {
             px.to(x)

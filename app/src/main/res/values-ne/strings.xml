@@ -65,4 +65,8 @@
     <string name="update_install">अपडेट गर्नुहोस्</string>
     <string name="volume">मात्रा</string>
     <string name="wallpaper">वालपेपर</string>
+    <string name="key_enter">प्रविष्टि गर्नुहोस्</string>
+    <string name="key_go">जानुहोस्</string>
+    <string name="key_next">अर्को</string>
+    <string name="key_send">पठाउनुहोस्</string>
 </resources>

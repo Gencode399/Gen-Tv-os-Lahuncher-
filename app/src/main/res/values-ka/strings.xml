@@ -65,4 +65,8 @@
     <string name="update_install">განახლება</string>
     <string name="volume">ხმა</string>
     <string name="wallpaper">ფონი</string>
+    <string name="key_enter">შეყვანა</string>
+    <string name="key_go">გადასვლა</string>
+    <string name="key_next">მომდევნო</string>
+    <string name="key_send">გაგზავნა</string>
 </resources>

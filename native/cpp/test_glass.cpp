@@ -1,4 +1,4 @@
-// Host test for the CPU glass renderer: `c++ -std=c++17 test_glass.cpp glass.cpp && ./a.out`
+// Host test for the CPU glass renderer: `c++ -std=c++17 test_glass.cpp glass.cpp frost.cpp && ./a.out`
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -41,6 +41,35 @@ int main() {
     gen::blur(e, 5);
     CHECK(e.at(w / 2, 60)[0] > 90 && e.at(w / 2, 60)[0] < 165);
     CHECK(e.at(5, 60)[0] == 0 && e.at(w - 5, 60)[0] >= 252);
+
+    // Crystals that freeze from left to right: more frost means more ice, and the rim goes first.
+    std::vector<uint8_t> c(64 * 64 * 4);
+    gen::Image ice{c.data(), 64, 64, 256};
+    for (int y = 0; y < 64; ++y)
+        for (int x = 0; x < 64; ++x) {
+            uint8_t* p = ice.at(x, y);
+            p[0] = static_cast<uint8_t>(x * 4);
+            p[1] = p[2] = 128;
+            p[3] = 255;
+        }
+    std::vector<uint8_t> l(200 * 120 * 4);
+    gen::Image layer{l.data(), 200, 120, 800};
+    const auto sum = [&](int x0, int y0, int x1, int y1) {
+        long n = 0;
+        for (int y = y0; y < y1; ++y)
+            for (int x = x0; x < x1; ++x) n += layer.at(x, y)[3];
+        return n / ((x1 - x0) * (y1 - y0));
+    };
+    long last = -1;
+    for (float amount : {0.f, 0.25f, 0.6f, 1.f}) {
+        gen::frost(ice, layer, {7, -9, 1, 1, 24, amount});
+        CHECK(layer.at(0, 0)[3] == 0);                          // corner is cut away
+        const long all = sum(0, 0, 200, 120);
+        CHECK(amount > 0 ? all > last : all == 0);
+        if (amount == 0.25f) CHECK(sum(30, 0, 170, 10) > 2 * sum(30, 50, 170, 70));
+        for (int i = 0; i < 200 * 120; ++i) CHECK(l[i * 4 + 2] <= l[i * 4 + 3]);  // premultiplied
+        last = all;
+    }
 
     std::puts("glass: ok");
 }

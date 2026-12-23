@@ -65,4 +65,8 @@
     <string name="update_install">Atnaujinti</string>
     <string name="volume">Garsumas</string>
     <string name="wallpaper">Darbalaukio fonas</string>
+    <string name="key_enter">Įvesti</string>
+    <string name="key_go">Pradėti</string>
+    <string name="key_next">Kitas</string>
+    <string name="key_send">Siųsti</string>
 </resources>

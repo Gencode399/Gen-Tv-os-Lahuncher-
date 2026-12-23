@@ -65,4 +65,8 @@
     <string name="update_install">আপডে’ট কৰক</string>
     <string name="volume">ধ্বনি</string>
     <string name="wallpaper">ৱালপেপাৰ</string>
+    <string name="key_enter">এণ্টাৰ</string>
+    <string name="key_go">যাওক</string>
+    <string name="key_next">পৰৱৰ্তী</string>
+    <string name="key_send">পঠিয়াওক</string>
 </resources>

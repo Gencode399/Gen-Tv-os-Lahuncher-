@@ -65,6 +65,10 @@
     <string name="update_install">تعديل</string>
     <string name="volume">مستوى الصوت</string>
     <string name="wallpaper">الخلفية</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">تنفيذ</string>
+    <string name="key_next">التالي</string>
+    <string name="key_send">إرسال</string>
     <string name="profiles">الملفات الشخصية</string>
     <string name="profile_name">اسم الملف الشخصي</string>
     <string name="add_profile">إضافة ملف شخصي</string>
@@ -150,7 +154,7 @@
     <string name="from_folder">إخراج من المجلد</string>
     <string name="glass_default">العودة إلى مظهر tvOS</string>
     <string name="glass_edge">ضوء الحافة</string>
-    <string name="glass_frost">التجميد</string>
+    <string name="glass_frost">الضبابية</string>
     <string name="glass_opacity">من الشفاف إلى المعتم</string>
     <string name="home">الرئيسية</string>
     <string name="icon_color">ملون</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">سائل</string>
     <string name="wall_silk">حرير</string>
     <string name="when_focused">عند التركيز</string>
+    <string name="glass_ice">بلورات الثلج</string>
+    <string name="keyboard">لوحة المفاتيح</string>
+    <string name="keyboard_on">تشغيل لوحة مفاتيح Gen</string>
+    <string name="keyboard_pick">لوحة المفاتيح المستخدمة</string>
+    <string name="keyboard_try">تجربة لوحة المفاتيح</string>
+    <string name="keyboard_layout">التخطيط</string>
+    <string name="keyboard_place">الموضع</string>
+    <string name="layout_grid">شبكة</string>
+    <string name="layout_line">خطي</string>
+    <string name="left">يسار</string>
+    <string name="center">وسط</string>
+    <string name="right">يمين</string>
+    <string name="try_email">البريد الإلكتروني</string>
+    <string name="try_password">كلمة المرور</string>
+    <string name="try_text">نص</string>
+    <string name="keyboard_name">لوحة مفاتيح Gen</string>
+    <string name="caret_left">تحريك لليسار</string>
+    <string name="caret_right">تحريك لليمين</string>
 </resources>

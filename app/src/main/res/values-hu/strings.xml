@@ -65,4 +65,8 @@
     <string name="update_install">Frissítés</string>
     <string name="volume">Hangerő</string>
     <string name="wallpaper">Háttérkép</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Ugrás</string>
+    <string name="key_next">Tovább</string>
+    <string name="key_send">Küldés</string>
 </resources>

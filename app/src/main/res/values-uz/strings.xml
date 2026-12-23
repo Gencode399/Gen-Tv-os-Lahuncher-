@@ -65,4 +65,8 @@
     <string name="update_install">Yangilash</string>
     <string name="volume">Tovush balandligi</string>
     <string name="wallpaper">Fon rasmi</string>
+    <string name="key_enter">Kiritish</string>
+    <string name="key_go">Tanlash</string>
+    <string name="key_next">Keyingisi</string>
+    <string name="key_send">Yuborish</string>
 </resources>

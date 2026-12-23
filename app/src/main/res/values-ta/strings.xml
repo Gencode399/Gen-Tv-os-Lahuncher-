@@ -65,4 +65,8 @@
     <string name="update_install">புதுப்பி</string>
     <string name="volume">ஒலியளவு</string>
     <string name="wallpaper">வால்பேப்பர்</string>
+    <string name="key_enter">உள்ளிடு</string>
+    <string name="key_go">செல்</string>
+    <string name="key_next">அடுத்து</string>
+    <string name="key_send">அனுப்பு</string>
 </resources>

@@ -65,4 +65,8 @@
     <string name="update_install">Ažuriraj</string>
     <string name="volume">Glasnoća</string>
     <string name="wallpaper">Pozadinska slika</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Idi</string>
+    <string name="key_next">Dalje</string>
+    <string name="key_send">Pošalji</string>
 </resources>

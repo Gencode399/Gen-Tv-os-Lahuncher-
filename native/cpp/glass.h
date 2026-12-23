@@ -29,6 +29,17 @@ void blur(Image img, int radius);
 // Renders `dst` as a slab of glass lying on `src`.
 void refract(Image src, Image dst, const Lens& lens);
 
+struct Ice {
+    float x, y;          // where the panel lies on the screen, so ice runs on from one panel to the next
+    float scale;         // crystal pixels per panel pixel
+    float unit;          // panel pixels per design unit
+    float radius;        // corner radius
+    float amount;        // 0 = clear, 1 = frozen over
+};
+
+// Fills `dst` with a layer of frost that grows in from the edges. `ice` comes from tools/frost.py.
+void frost(Image ice, Image dst, const Ice& g);
+
 // Soft four-colour gradient with dithering, for Top Shelf backdrops.
 void mesh(Image dst, const uint32_t* argb, int count, uint32_t seed);
 

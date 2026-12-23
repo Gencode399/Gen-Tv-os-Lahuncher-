@@ -65,4 +65,8 @@
     <string name="update_install">Updaten</string>
     <string name="volume">Volume</string>
     <string name="wallpaper">Achtergrond</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Ga</string>
+    <string name="key_next">Volgende</string>
+    <string name="key_send">Verzenden</string>
 </resources>

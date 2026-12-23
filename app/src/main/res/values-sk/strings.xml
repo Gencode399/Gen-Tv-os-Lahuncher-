@@ -65,4 +65,8 @@
     <string name="update_install">Aktualizovať</string>
     <string name="volume">Hlasitosť</string>
     <string name="wallpaper">Tapeta</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Hľadať</string>
+    <string name="key_next">Ďalej</string>
+    <string name="key_send">Odoslať</string>
 </resources>

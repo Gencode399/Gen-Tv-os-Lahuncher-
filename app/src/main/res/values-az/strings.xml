@@ -65,4 +65,8 @@
     <string name="update_install">Yeniləyin</string>
     <string name="volume">Həcm</string>
     <string name="wallpaper">Divar kağızı</string>
+    <string name="key_enter">Daxil olun</string>
+    <string name="key_go">Get</string>
+    <string name="key_next">Növbəti</string>
+    <string name="key_send">Göndər</string>
 </resources>

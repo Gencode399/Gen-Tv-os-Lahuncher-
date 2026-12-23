@@ -12,7 +12,7 @@ if(NOT EXISTS ${GENCORE})
   message(FATAL_ERROR "Rust core missing: ${GENCORE}\nRun ./gradlew :app:buildRust (needs cargo and the Android targets).")
 endif()
 
-add_library(gen SHARED bridge.cpp glass.cpp)
+add_library(gen SHARED bridge.cpp glass.cpp frost.cpp)
 target_compile_options(gen PRIVATE -Wall -Wextra -O3 -ffast-math -fvisibility=hidden)
 target_link_options(gen PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections)
 target_link_libraries(gen PRIVATE ${GENCORE} jnigraphics log dl)

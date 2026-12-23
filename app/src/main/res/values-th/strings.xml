@@ -65,4 +65,8 @@
     <string name="update_install">อัปเดต</string>
     <string name="volume">ระดับเสียง</string>
     <string name="wallpaper">วอลเปเปอร์</string>
+    <string name="key_enter">ป้อน</string>
+    <string name="key_go">ไป</string>
+    <string name="key_next">ถัดไป</string>
+    <string name="key_send">ส่ง</string>
 </resources>

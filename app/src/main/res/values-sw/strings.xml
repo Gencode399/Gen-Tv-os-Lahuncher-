@@ -65,4 +65,8 @@
     <string name="update_install">Sasisha</string>
     <string name="volume">Kiwango</string>
     <string name="wallpaper">Mandhari</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Nenda</string>
+    <string name="key_next">Ifuatayo</string>
+    <string name="key_send">Tuma</string>
 </resources>

@@ -65,4 +65,8 @@
     <string name="update_install">به‌روزرسانی</string>
     <string name="volume">میزان صدا</string>
     <string name="wallpaper">کاغذدیواری</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">برو</string>
+    <string name="key_next">بعدی</string>
+    <string name="key_send">ارسال</string>
 </resources>

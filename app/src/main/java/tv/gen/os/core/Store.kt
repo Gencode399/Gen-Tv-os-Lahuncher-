@@ -31,6 +31,8 @@ object Prefs {
     /** 0 = almost invisible glass, 25 = like tvOS, 100 = solid. */
     val glassOpacity = Pref("glass.opacity", 25)
     val glassFrost = Pref("glass.frost", 100)
+    /** Ice crystals on the glass: 0 = none, 100 = frozen over. */
+    val glassIce = Pref("glass.ice", 22)
     val refraction = Pref("glass.bend", 100)
     val glassEdge = Pref("glass.edge", 100)
     val motion = Pref("motion.style", "fluid")
@@ -45,6 +47,9 @@ object Prefs {
     val dockGlass = Pref("dock.glass", true)
     val showClock = Pref("home.clock", true)
     val folders = Pref("home.folders", "")
+    /** Gen Keyboard: "grid" is a compact block, "line" one long row of letters as on tvOS. */
+    val keyLayout = Pref("keyboard.layout", "grid", false)
+    val keyPlace = Pref("keyboard.place", "center", false)
     val recent = Pref("home.recent", "")
     val wallShuffle = Pref("home.shuffle", "off")
     val wallBlur = Pref("home.blur", 0)

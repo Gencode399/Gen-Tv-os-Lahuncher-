@@ -118,6 +118,21 @@ tap 100 500; sleep 1
 adb shell input swipe 6 540 600 540 250; shot t28-after-player
 seen Settings
 
+# Gen Keyboard in somebody else's app.
+adb shell ime enable $P/.keyboard.GenKeyboard
+adb shell ime set $P/.keyboard.GenKeyboard
+adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAccessibilityService
+adb shell settings put secure accessibility_enabled 1
+adb shell am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact
+sleep 6; shot t40-contact 2
+adb shell dumpsys input_method | grep -E "mCurMethodId|mInputShown|mCurId"
+A=$(find_ "First name"); [ -n "$A" ] && adb shell input tap $A
+shot t41-contact-keyboard 4
+adb shell am force-stop com.google.android.contacts; adb shell am force-stop com.android.contacts
+go settings/keyboard; shot t42-keyboard-settings 4
+tapon "Try the keyboard"; shot t43-try 5
+adb shell input keyevent 4; sleep 1; adb shell input keyevent 4; sleep 1
+
 shape 1600x2560 320
 prefs '<boolean name="setup.done" value="true" />'
 shot t30-tablet-home 6

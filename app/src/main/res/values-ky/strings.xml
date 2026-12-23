@@ -65,4 +65,8 @@
     <string name="update_install">Жаңыртуу</string>
     <string name="volume">Үн көлөмү</string>
     <string name="wallpaper">Тушкагаз</string>
+    <string name="key_enter">Кирүү</string>
+    <string name="key_go">Өтүү</string>
+    <string name="key_next">Кийинки</string>
+    <string name="key_send">Жөнөтүү</string>
 </resources>

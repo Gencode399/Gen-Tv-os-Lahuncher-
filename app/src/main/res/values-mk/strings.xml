@@ -65,4 +65,8 @@
     <string name="update_install">Ажурирај</string>
     <string name="volume">Јачина на звук</string>
     <string name="wallpaper">Тапет</string>
+    <string name="key_enter">Копче „Внеси“</string>
+    <string name="key_go">Оди</string>
+    <string name="key_next">Следно</string>
+    <string name="key_send">Испрати</string>
 </resources>

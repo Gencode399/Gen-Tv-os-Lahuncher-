@@ -49,6 +49,28 @@ class HomePage(stage: Stage) : Page(stage) {
         floats = true
         visibility = if (Os.store[Prefs.dockGlass]) VISIBLE else INVISIBLE
     }
+    /** The app in focus warms the dock: ice melts around it and closes again behind it. */
+    private var heat = 0f
+    private val warmth = Spring(0f, 1.1f, 1f) {
+        heat = it
+        melt()
+    }
+    private val warmAt = Spring(-1f, 0.75f, 1f) { melt() }
+
+    private fun melt() {
+        dock.warm = if (heat > 0.01f) tv.gen.os.glass.Warm(warmAt.value, dockH.u / 2, 210.u * heat) else null
+    }
+
+    private fun warm(t: AppTile?) {
+        if (tv.gen.os.glass.Glass.ice <= 0f) return
+        val on = t != null && !Touch.active && tiles.indexOf(t) in 0 until columns
+        if (on) {
+            val x = t!!.goal + tileW.u / 2 - (Ui.ox + 45).u
+            if (warmth.target < 0.5f) warmAt.snap(x) else warmAt.to(x)
+        }
+        warmth.to(if (on) 1f else 0f)
+    }
+
     private val haze = Os.store[Prefs.wallBlur] / 100f
 
     /** The dock is one drop: it leans and stretches when focus pushes against its ends. */
@@ -63,6 +85,7 @@ class HomePage(stage: Stage) : Page(stage) {
     override val pill = StatusPill(context, ground) { stage.openControl() }
     private val tiles = ArrayList<AppTile>()
     private var focusId: String? = null
+    private var frozen = 0f
     private var moving: AppTile? = null
     private var columns = 6
 
@@ -91,6 +114,7 @@ class HomePage(stage: Stage) : Page(stage) {
         it.focusId = focusId
         it.backdrop.adopt(backdrop)
         it.scroll.snap(scroll.target)
+        it.frozen = dock.chill
     }
 
     override val pillAlpha: Float get() = (1f - scroll.value / 160.u).coerceIn(0f, 1f)
@@ -123,6 +147,9 @@ class HomePage(stage: Stage) : Page(stage) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // The first time the dock takes shape out of nothing.
+        if (frozen == 0f && dock.lensed && !Motion.reduced) Spring(0f, 0.9f, 0.68f) { dock.form = it }.also { it.snap(0f) }.to(1f)
+        dock.freeze(1f, frozen)
         Os.apps.watch(this) { rebuild() }
         rebuild() // The list may have arrived between construction and now.
         Os.store.watch(this) { p ->
@@ -206,6 +233,7 @@ class HomePage(stage: Stage) : Page(stage) {
             spring.onFocusChange(v, has)
             if (has) {
                 focusId = a.id
+                warm(t)
                 if (!Touch.active) reveal(tiles.indexOf(t))
                 removeCallbacks(changeShelf)
                 postDelayed(changeShelf, 260)
@@ -269,7 +297,7 @@ class HomePage(stage: Stage) : Page(stage) {
     }
 
     private fun open(t: AppTile) {
-        if (t.app.folder) stage.show(FolderView(context, stage, t.app, t.frame())) else stage.open(t.app, t.frame())
+        if (t.app.folder) stage.show(FolderView(context, stage, t.app, t.frame(), t)) else stage.open(t.app, t.frame())
     }
 
     private fun menu(t: AppTile) {

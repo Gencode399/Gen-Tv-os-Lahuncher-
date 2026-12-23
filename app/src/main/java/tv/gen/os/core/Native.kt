@@ -16,6 +16,9 @@ object Native {
         refraction: Float, dispersion: Float, saturation: Float, brightness: Float,
     )
 
+    /** Lays frost over [dst]; [ice] is the crystal texture. */
+    @JvmStatic external fun frost(ice: Bitmap, dst: Bitmap, x: Float, y: Float, scale: Float, unit: Float, radius: Float, amount: Float)
+
     @JvmStatic external fun mesh(dst: Bitmap, colors: IntArray, seed: Int)
 
     @JvmStatic private external fun qr(text: ByteArray): ByteArray?

@@ -56,7 +56,7 @@ glass_engine	Glass engine	Cam motoru
 glass_note	Glass bends and lights whatever is behind it.	Cam, arkasındaki görüntüyü büker ve aydınlatır.
 glass_tinted	Tinted	Renkli
 global_access	Open over other apps	Diğer uygulamaların üzerinde aç
-global_note	Hold the Home button to open Control Center in any app. On TVs that keep their own Home app, a short press opens Gen TV OS. This needs Gen TV OS to be turned on in the accessibility settings. It reads only the remote's Home and Back buttons, never what is on screen.	Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi'ni aç. Kendi ana ekranını bırakmayan televizyonlarda kısa basış da Gen TV OS'i açar. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler, ekrandaki içeriği okumaz.
+global_note	Hold the Home button to open Control Center in any app. On TVs that keep their own Home app, a short press opens Gen TV OS. This needs Gen TV OS to be turned on in the accessibility settings. It listens only for the remote's Home and Back buttons. For the glass it takes one still picture of the screen, which stays in memory and is gone when the panel closes.	Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi'ni aç. Kendi ana ekranını bırakmayan televizyonlarda kısa basış da Gen TV OS'i açar. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler. Cam için ekranın tek bir durağan görüntüsünü alır; bu görüntü yalnızca bellekte durur ve panel kapanınca silinir.
 hidden_apps	Hidden apps	Gizli uygulamalar
 hide	Hide	Gizle
 hide_home	Hide from Home Screen	Ana ekranda gizle
@@ -198,7 +198,7 @@ wall_reef	Reef	Mercan resifi
 wallpaper	Wallpaper	Duvar kâğıdı
 who	Who's watching?	Kim izliyor?
 service_label	Gen TV OS Control Center	Gen TV OS Denetim Merkezi
-service_note	Lets you open Control Center in any app by holding the Home or Back button, makes the Home button open Gen TV OS, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.	Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi'ni açmanı, Ana Ekran tuşunun Gen TV OS'i açmasını ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.
+service_note	Lets you open Control Center in any app by holding the Home or Back button, makes the Home button open Gen TV OS, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons. For its glass it takes a still picture of the screen when Control Center or Gen Keyboard opens; the picture stays in memory and is never stored or sent.	Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi'ni açmanı, Ana Ekran tuşunun Gen TV OS'i açmasını ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler. Denetim Merkezi veya Gen Klavye açılırken cam için ekranın durağan bir görüntüsünü alır; bu görüntü yalnızca bellekte durur, kaydedilmez ve gönderilmez.
 back_10	Back 10 seconds	10 saniye geri
 forward_10	Forward 10 seconds	10 saniye ileri
 play_pause	Play or pause	Oynat veya duraklat
@@ -233,7 +233,7 @@ folder_name	Folder name	Klasör adı
 from_folder	Take out of folder	Klasörden çıkar
 glass_default	Back to the tvOS look	tvOS görünümüne dön
 glass_edge	Edge light	Kenar ışığı
-glass_frost	Frost	Buzlanma
+glass_frost	Haze	Buğu
 glass_opacity	Clear to solid	Saydamdan opağa
 glass_opacity_note	Left is almost invisible, right is solid. 25% looks like tvOS.	Sol neredeyse görünmez, sağ opak. %25 tvOS gibi görünür.
 home	Home	Ana Sayfa
@@ -276,3 +276,31 @@ wall_jelly	Jellyfish	Denizanaları
 wall_liquid	Liquid	Sıvı
 wall_silk	Silk	İpek
 when_focused	When focused	Odaklanınca
+caret_left	Move left	Sola git
+caret_right	Move right	Sağa git
+center	Center	Orta
+glass_ice	Ice crystals	Buz kristalleri
+glass_ice_note	Frost grows in from the edges and melts around whatever is in focus. 0% is clear glass, 100% a window in deep winter.	Buz kenarlardan içeri doğru büyür ve odaktaki öğenin çevresinde erir. %0 temiz cam, %100 dondurucu bir kış penceresi gibidir.
+key_enter	Enter	Enter
+key_go	Go	Git
+key_next	Next	İleri
+key_send	Send	Gönder
+keyboard	Keyboard	Klavye
+keyboard_glass_note	The glass shows what lies behind it. In other apps this needs the Gen TV OS accessibility service, which takes one still picture when the keyboard opens. Without it the glass is smoked.	Cam, arkasında duran görüntüyü gösterir. Diğer uygulamalarda bunun için Gen TV OS erişilebilirlik hizmeti gerekir; klavye açılırken tek bir durağan görüntü alır. Hizmet kapalıysa cam füme görünür.
+keyboard_layout	Layout	Düzen
+keyboard_layout_note	Grid is a compact block like on a computer. Linear puts the alphabet into one long row like on Apple TV.	Izgara, bilgisayardaki gibi derli toplu bir bloktur. Doğrusal, alfabeyi Apple TV'deki gibi tek uzun sıraya dizer.
+keyboard_name	Gen Keyboard	Gen Klavye
+keyboard_note	A Liquid Glass keyboard for every app. It works with the remote, a finger or your phone, and stores nothing you type.	Her uygulama için sıvı cam klavye. Kumandayla, parmakla veya telefonunla çalışır ve yazdığın hiçbir şeyi saklamaz.
+keyboard_on	Turn on Gen Keyboard	Gen Klavye'yi aç
+keyboard_on_note	Opens Android's keyboard list. Turn on Gen Keyboard there and come back. Some TVs do not allow another keyboard.	Android'in klavye listesini açar. Orada Gen Klavye'yi açıp geri dön. Bazı televizyonlar başka klavyeye izin vermez.
+keyboard_pick	Keyboard in use	Kullanılan klavye
+keyboard_pick_note	Choose Gen Keyboard to use it in every app.	Her uygulamada kullanmak için Gen Klavye'yi seç.
+keyboard_place	Position	Konum
+keyboard_try	Try the keyboard	Klavyeyi dene
+layout_grid	Grid	Izgara
+layout_line	Linear	Doğrusal
+left	Left	Sol
+right	Right	Sağ
+try_email	Email	E-posta
+try_password	Password	Parola
+try_text	Text	Metin

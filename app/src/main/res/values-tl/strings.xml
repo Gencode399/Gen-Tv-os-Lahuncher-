@@ -65,4 +65,8 @@
     <string name="update_install">I-update</string>
     <string name="volume">Lakas ng Tunog</string>
     <string name="wallpaper">Wallpaper</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Pumunta</string>
+    <string name="key_next">Susunod</string>
+    <string name="key_send">Ipadala</string>
 </resources>

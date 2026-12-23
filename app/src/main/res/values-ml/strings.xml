@@ -65,4 +65,8 @@
     <string name="update_install">അപ്ഡേറ്റ് ചെയ്യുക</string>
     <string name="volume">വോളിയം</string>
     <string name="wallpaper">വാൾപേപ്പർ</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">പോവുക</string>
+    <string name="key_next">അടുത്തത്</string>
+    <string name="key_send">അയയ്‌ക്കുക</string>
 </resources>

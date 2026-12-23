@@ -65,4 +65,8 @@
     <string name="update_install">更新</string>
     <string name="volume">音量</string>
     <string name="wallpaper">桌布</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">開始</string>
+    <string name="key_next">下一步</string>
+    <string name="key_send">傳送</string>
 </resources>

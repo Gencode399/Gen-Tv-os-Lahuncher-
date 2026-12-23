@@ -65,4 +65,8 @@
     <string name="update_install">አዘምን</string>
     <string name="volume">የድምፅመጠን</string>
     <string name="wallpaper">ልጣፍ</string>
+    <string name="key_enter">አስገባ</string>
+    <string name="key_go">ሂድ</string>
+    <string name="key_next">በመቀጠል</string>
+    <string name="key_send"> ይላኩ</string>
 </resources>

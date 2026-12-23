@@ -65,4 +65,8 @@
     <string name="update_install">Update</string>
     <string name="volume">Volume</string>
     <string name="wallpaper">Wallpaper</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Buka</string>
+    <string name="key_next">Berikutnya</string>
+    <string name="key_send">Kirimkan</string>
 </resources>

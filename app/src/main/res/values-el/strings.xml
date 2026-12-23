@@ -65,4 +65,8 @@
     <string name="update_install">Ενημέρωση</string>
     <string name="volume">Ένταση ήχου</string>
     <string name="wallpaper">Ταπετσαρία</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Μετάβαση</string>
+    <string name="key_next">Επόμενο</string>
+    <string name="key_send">Αποστολή</string>
 </resources>

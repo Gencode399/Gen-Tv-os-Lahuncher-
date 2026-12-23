@@ -62,10 +62,14 @@ fun View.focusable(focus: Spring, onClick: () -> Unit, onLong: (() -> Unit)? = n
             Os.sounds.move()
             jelly?.kick(Motion.towardsX, Motion.towardsY)
         }
+        if (this is Flowing) if (has) flow?.move(this) else flow?.leave(this)
     }
     setOnClickListener {
         Os.sounds.select()
-        if (!Touch.active) jelly?.poke()
+        if (!Touch.active) {
+            jelly?.poke()
+            (this as? Flowing)?.flow?.nudge()
+        }
         onClick()
     }
     var held = false
@@ -113,6 +117,13 @@ fun View.focusable(focus: Spring, onClick: () -> Unit, onLong: (() -> Unit)? = n
     isSoundEffectsEnabled = false
 }
 
+/** The view's place in its window, in pixels, as it is drawn right now. */
+fun View.screenRect(): RectF {
+    val p = IntArray(2)
+    getLocationInWindow(p)
+    return RectF(p[0].toFloat(), p[1].toFloat(), p[0] + width * scaleX, p[1] + height * scaleY)
+}
+
 /** Taps between the buttons of a card must not count as outside, and the remote must not stop on the card. */
 fun View.catchTaps() {
     isClickable = true
@@ -124,7 +135,8 @@ fun View.catchTaps() {
 class PillRow(
     ctx: Context, var title: String, value: String = "", var chevron: Boolean = false,
     private val icon: Drawable? = null, private val centered: Boolean = false, onClick: () -> Unit,
-) : View(ctx) {
+) : View(ctx), Flowing {
+    override val corner get() = height * scaleY / 2f
     var value = value
         set(v) {
             field = v
@@ -182,8 +194,9 @@ class PillRow(
     override fun onDraw(c: Canvas) {
         val f = focus.value.coerceIn(0f, 1f)
         box.set(0f, 0f, width.toFloat(), height.toFloat())
-        p.color = mix(if (light) white(0.5f) else white(0.10f), -1, f)
-        if (f > 0.01f) p.setShadowLayer(22.u * f, 0f, 10.u * f, 0x55000000) else p.clearShadowLayer()
+        val own = if (flow?.works == true) 0f else f
+        p.color = mix(if (light) white(0.5f) else white(0.10f), -1, own)
+        if (own > 0.01f) p.setShadowLayer(22.u * own, 0f, 10.u * own, 0x55000000) else p.clearShadowLayer()
         c.drawRoundRect(box, height / 2f, height / 2f, p)
 
         val ink = mix(if (destructive) (if (light) 0xffd3261d.toInt() else 0xffff6b62.toInt()) else Ui.ink(1f, light), if (destructive) 0xffd3261d.toInt() else 0xff0b0c0e.toInt(), f)
@@ -233,7 +246,8 @@ class PillRow(
 class SlideRow(
     ctx: Context, private val title: String, private val range: IntRange, private val step: Int, value: Int,
     private val name: (Int) -> String, private val icon: Drawable? = null, private val changed: (Int) -> Unit,
-) : View(ctx) {
+) : View(ctx), Flowing {
+    override val corner get() = minOf(height / 2f, 40.u)
     var onFocus: (() -> Unit)? = null
     private var value = value.coerceIn(range)
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -306,8 +320,9 @@ class SlideRow(
         val h = height.toFloat()
         box.set(0f, 0f, w, h)
         val r = minOf(h / 2, 40.u)
-        p.color = mix(if (light) white(0.5f) else white(0.10f), -1, f)
-        if (f > 0.01f) p.setShadowLayer(22.u * f, 0f, 10.u * f, 0x55000000) else p.clearShadowLayer()
+        val own = if (flow?.works == true) 0f else f
+        p.color = mix(if (light) white(0.5f) else white(0.10f), -1, own)
+        if (own > 0.01f) p.setShadowLayer(22.u * own, 0f, 10.u * own, 0x55000000) else p.clearShadowLayer()
         c.drawRoundRect(box, r, r, p)
         p.clearShadowLayer()
 
@@ -366,6 +381,7 @@ class PillList(ctx: Context) : ScrollView(ctx) {
         clipChildren = false
         body.clipChildren = false
         body.clipToPadding = false
+        body.background = Flow()
         body.setPadding(24.ui, 16.ui, 24.ui, 60.ui)
         addView(body, LayoutParams(-1, -2))
     }
@@ -431,11 +447,25 @@ class Dialog(
     }
     private val veil = View(ctx).apply { setBackgroundColor(0x66000000) }
     private val jelly = Jelly(card)
-    private val show = Spring(0f, 0.38f, 0.74f) {
-        val a = it.coerceIn(0f, 1f)
-        veil.alpha = a
-        card.alpha = (a * 1.6f).coerceAtMost(1f)
-        jelly.lift(0.82f + 0.18f * it, 0.82f + 0.18f * it)
+    private val fluid = !Motion.reduced && Motion.stretch > 0f
+
+    /** The control that opened the dialog. Its glass runs over into the sheet and back again. */
+    var origin: RectF? = null
+    private var wide = 0f
+    private val across = Spring(0f, 0.36f, if (fluid) 0.72f else 1f) { wide = it }
+    private val show = Spring(0f, 0.46f, if (fluid) 0.72f else 1f) {
+        veil.alpha = it.coerceIn(0f, 1f)
+        val o = origin
+        if (o == null || Motion.reduced) {
+            card.emerge(it)
+            jelly.lift(0.9f + 0.1f * it, 0.9f + 0.1f * it)
+        } else if (card.width == 0) card.emerge(0f)
+        else {
+            card.emerge(minOf(it * 4f, 1f), it)
+            jelly.lift(lerp(o.width() / card.width, 1f, wide).coerceAtLeast(0.02f), lerp(o.height() / card.height, 1f, it).coerceAtLeast(0.02f))
+            card.translationX = (o.centerX() - (card.left + card.width / 2f)) * (1f - wide)
+            card.translationY = (o.centerY() - (card.top + card.height / 2f)) * (1f - it)
+        }
     }
     private val rows = ArrayList<View>()
 
@@ -446,6 +476,7 @@ class Dialog(
             setPadding(44.ui, 44.ui, 44.ui, 40.ui)
             clipChildren = false
             clipToPadding = false
+            background = Flow()
         }
         col.addView(ctx.label(title, 34, 700, Ui.ink(1f, light)))
         if (message.isNotEmpty()) col.addView(ctx.label(message, 27, 450, Ui.ink(0.82f, light)).apply {
@@ -468,13 +499,17 @@ class Dialog(
     }
 
     override fun enter() {
+        across.to(1f)
         show.to(1f)
+        card.freeze()
         Motion.towards(0, 0)
-        jelly.kick(0, 1)
         rows.firstOrNull()?.requestFocus()
     }
 
-    override fun leave(done: () -> Unit) = show.to(0f, done)
+    override fun leave(done: () -> Unit) {
+        across.to(0f)
+        show.to(0f, done)
+    }
 }
 
 /** Small glass menu that grows out of the item it belongs to. */
@@ -488,8 +523,16 @@ class ContextMenu(
         tint = if (light) 0xa0f0f2f6.toInt() else 0x70181a1f
         floats = true
     }
+    private val body = FrameLayout(ctx).apply {
+        clipChildren = false
+        background = Flow()
+    }
     private val rows = ArrayList<PillRow>()
     private val fluid = !Motion.reduced && Motion.stretch > 0f
+
+    /** What is left at the item while the menu is drawn out of it; joined to the menu by a neck. */
+    private val bud = GlassPanel(ctx, scene, 46)
+    private val liquid = tv.gen.os.glass.Liquid(ctx, scene)
 
     /** The menu is pulled out of its item like a drop: first long and flat, then it fills up. */
     private val wide = Spring(0f, 0.3f, if (fluid) 0.68f else 1f) {
@@ -499,6 +542,12 @@ class ContextMenu(
     private val show = Spring(0f, 0.42f, if (fluid) 0.64f else 1f) {
         card.scaleY = lerp(0.14f, 1f, it).coerceAtLeast(0.05f)
         rows.forEach { r -> r.alpha = ((it - 0.45f) * 2.4f).coerceIn(0f, 1f) }
+        val left = if (fluid) (1f - it).coerceIn(0f, 1f) else 0f
+        bud.alpha = minOf(left * 1.5f, 1f)
+        bud.scaleX = left.coerceAtLeast(0.01f)
+        bud.scaleY = bud.scaleX
+        liquid.melt = left * 90.u
+        liquid.invalidate()
     }
 
     init {
@@ -508,14 +557,23 @@ class ContextMenu(
         val toRight = if (Ui.rtl) anchor.left / s - 24 - w < 30 else anchor.right / s + 24 + w < Ui.width - 30
         val x = if (toRight) anchor.right / s + 24 else anchor.left / s - 24 - w
         val y = (anchor.centerY() / s - h / 2f).coerceIn(40f, Ui.height - 40f - h)
+        val seam = if (toRight) anchor.right / s else anchor.left / s
+        addView(liquid, LayoutParams((w + 200).ui, (h + 80).ui).apply { leftMargin = (if (toRight) x - 140 else x - 60).ui; topMargin = (y - 40).ui })
+        addView(bud, LayoutParams(92.ui, 92.ui).apply { leftMargin = (seam - 46 + if (toRight) -8 else 8).ui; topMargin = (anchor.centerY() / s - 46).coerceIn(y, y + h - 92).ui })
         addView(card, LayoutParams(w.ui, h.ui).apply { leftMargin = x.ui; topMargin = y.ui })
+        liquid.add(card)
+        liquid.add(bud)
+        // In one pass with the bud the glass has no shadow of its own.
+        card.floats = !liquid.works
+        card.chill = 0.8f
+        card.fill(body)
         items.forEachIndexed { i, (icon, name, act) ->
             val r = PillRow(ctx, name, icon = ctx.glyph(icon)) {
                 close()
                 act()
             }
             rows += r
-            card.addView(r, LayoutParams((w - 40).ui, 64.ui).apply { leftMargin = 20.ui; topMargin = (22 + i * 76).ui })
+            body.addView(r, LayoutParams((w - 40).ui, 64.ui).apply { leftMargin = 20.ui; topMargin = (22 + i * 76).ui })
         }
         card.catchTaps()
         card.pivotX = if (toRight) 0f else w.u

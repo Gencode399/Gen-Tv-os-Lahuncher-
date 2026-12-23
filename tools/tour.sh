@@ -23,6 +23,13 @@ press() {
 {"id":1,"command":"delay","duration":1000}'
   adb shell "echo $(echo "$J" | base64 -w0) | base64 -d > /data/local/tmp/press.json; uinput /data/local/tmp/press.json"
 }
+# Films the screen while the given keys are pressed; tools/frames.py turns it into one sheet.
+film() {
+  local N=$1; shift
+  T=20 adb shell screenrecord --time-limit 6 --size 1280x720 /sdcard/$N.mp4 &
+  sleep 1.5; for k in "$@"; do adb shell input keyevent $k; sleep 1.4; done; wait $!
+  adb pull /sdcard/$N.mp4 "$OUT/$N.mp4"
+}
 U=19 D=20 L=21 R=22 OK=23 BACK=4
 
 T=120 adb install -r -g "$APK" || exit 1
@@ -128,6 +135,42 @@ prefs "${DONE/high/low}${M}home.wallpaper\">reef</string>"
 shot 64-low-home 6
 go settings/glass; shot 65-low-glass 3
 go control; shot 66-low-control 3
+# Ice: none, and a window in deep winter.
+prefs "$DONE<int name=\"main/glass.ice\" value=\"100\" />${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
+shot 70-ice-home 6
+film 71-film-folder $OK $BACK
+go control; shot 72-ice-control 3; key $BACK
+go settings/glass; shot 73-ice-settings 3
+go home; sleep 2; key $U $U $U
+film 74-film-control $OK $BACK
+prefs "$DONE<int name=\"main/glass.ice\" value=\"0\" />"
+go control; shot 75-no-ice 6
+prefs "$DONE"
+sleep 4
+# Gen Keyboard: in our own page, then in another app, typing with the remote only.
+adb shell ime enable $P/.keyboard.GenKeyboard
+adb shell ime set $P/.keyboard.GenKeyboard
+go settings/keyboard; shot 80-keyboard-settings 3
+key $D $D $OK; shot 81-keyboard-try 6
+key $OK $R $OK $R $R; shot 82-keyboard-typed 1
+key $D $D $D $L $OK; shot 83-keyboard-symbols 1
+adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAccessibilityService
+adb shell settings put secure accessibility_enabled 1
+key $BACK $BACK
+other() {
+  adb shell am start -W -n com.android.tv.settings/.connectivity.AddWifiNetworkActivity
+  sleep 4; [ -n "$1" ] && key $1
+  adb shell dumpsys input_method | grep -E "mCurMethodId|mInputShown|mCurId|mShowRequested"
+}
+other; shot 84-keyboard-other 4
+key $OK $R $OK; shot 85-keyboard-other-typed 1
+adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -io 'text="qw"' || echo "MISSING: typed text"
+adb shell input keyevent --longpress $OK; shot 86-keyboard-variants 1
+key $BACK; adb shell am force-stop com.android.tv.settings
+adb shell am force-stop $P; sleep 1
+prefs "$DONE${M}keyboard.layout\">line</string>"
+sleep 4; other; shot 87-keyboard-line 4
+adb shell am force-stop com.android.tv.settings
 prefs "$DONE"
 sleep 4
 # Control Center over another app, through the accessibility service, with a real key hold.

@@ -65,6 +65,10 @@
     <string name="update_install">Atualizar</string>
     <string name="volume">Volume</string>
     <string name="wallpaper">Plano de fundo</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Ir</string>
+    <string name="key_next">Avançar</string>
+    <string name="key_send">Enviar</string>
     <string name="profiles">Perfis</string>
     <string name="profile_name">Nome do perfil</string>
     <string name="add_profile">Adicionar perfil</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">Líquido</string>
     <string name="wall_silk">Seda</string>
     <string name="when_focused">Quando em foco</string>
+    <string name="glass_ice">Cristais de gelo</string>
+    <string name="keyboard">Teclado</string>
+    <string name="keyboard_on">Ativar o Teclado Gen</string>
+    <string name="keyboard_pick">Teclado em uso</string>
+    <string name="keyboard_try">Experimentar o teclado</string>
+    <string name="keyboard_layout">Disposição</string>
+    <string name="keyboard_place">Posição</string>
+    <string name="layout_grid">Grade</string>
+    <string name="layout_line">Linear</string>
+    <string name="left">Esquerda</string>
+    <string name="center">Centro</string>
+    <string name="right">Direita</string>
+    <string name="try_email">E-mail</string>
+    <string name="try_password">Senha</string>
+    <string name="try_text">Texto</string>
+    <string name="keyboard_name">Teclado Gen</string>
+    <string name="caret_left">Mover para a esquerda</string>
+    <string name="caret_right">Mover para a direita</string>
 </resources>

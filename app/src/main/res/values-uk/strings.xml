@@ -65,4 +65,8 @@
     <string name="update_install">Оновити</string>
     <string name="volume">Гучність</string>
     <string name="wallpaper">Фоновий мал.</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Йти</string>
+    <string name="key_next">Далі</string>
+    <string name="key_send">Надіслати</string>
 </resources>

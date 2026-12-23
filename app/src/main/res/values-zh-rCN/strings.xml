@@ -65,6 +65,10 @@
     <string name="update_install">更新</string>
     <string name="volume">音量</string>
     <string name="wallpaper">壁纸</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">开始</string>
+    <string name="key_next">下一步</string>
+    <string name="key_send">发送</string>
     <string name="profiles">个人资料</string>
     <string name="profile_name">个人资料名称</string>
     <string name="add_profile">添加个人资料</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">液体</string>
     <string name="wall_silk">丝绸</string>
     <string name="when_focused">获得焦点时</string>
+    <string name="glass_ice">冰晶</string>
+    <string name="keyboard">键盘</string>
+    <string name="keyboard_on">开启 Gen 键盘</string>
+    <string name="keyboard_pick">当前键盘</string>
+    <string name="keyboard_try">试用键盘</string>
+    <string name="keyboard_layout">布局</string>
+    <string name="keyboard_place">位置</string>
+    <string name="layout_grid">网格</string>
+    <string name="layout_line">线性</string>
+    <string name="left">左</string>
+    <string name="center">中</string>
+    <string name="right">右</string>
+    <string name="try_email">电子邮件</string>
+    <string name="try_password">密码</string>
+    <string name="try_text">文本</string>
+    <string name="keyboard_name">Gen 键盘</string>
+    <string name="caret_left">左移</string>
+    <string name="caret_right">右移</string>
 </resources>

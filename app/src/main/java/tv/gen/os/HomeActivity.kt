@@ -141,6 +141,17 @@ class HomeActivity : Activity() {
             return true
         }
 
+        /** A picture of this window for the keyboard above it. False when Gen is not in front. */
+        fun picture(got: (android.graphics.Bitmap?) -> Unit): Boolean {
+            val w = current?.window ?: return false
+            val v = w.decorView
+            if (v.width < 1 || v.height < 1) return false
+            val b = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+            return runCatching {
+                android.view.PixelCopy.request(w, b, { r -> got(b.takeIf { r == android.view.PixelCopy.SUCCESS }) }, Os.main)
+            }.isSuccess
+        }
+
         /** The look was changed from the panel above another app. */
         fun changed() {
             current?.stage?.renew()

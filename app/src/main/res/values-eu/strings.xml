@@ -65,4 +65,8 @@
     <string name="update_install">Eguneratu</string>
     <string name="volume">Bolumena</string>
     <string name="wallpaper">Horma-papera</string>
+    <string name="key_enter">Sartu</string>
+    <string name="key_go">Joan</string>
+    <string name="key_next">Hurrengoa</string>
+    <string name="key_send">Bidali</string>
 </resources>

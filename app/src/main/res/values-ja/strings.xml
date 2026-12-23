@@ -65,6 +65,10 @@
     <string name="update_install">更新</string>
     <string name="volume">音量</string>
     <string name="wallpaper">壁紙</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">移動</string>
+    <string name="key_next">次へ</string>
+    <string name="key_send">送信</string>
     <string name="profiles">プロフィール</string>
     <string name="profile_name">プロフィール名</string>
     <string name="add_profile">プロフィールを追加</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">リキッド</string>
     <string name="wall_silk">シルク</string>
     <string name="when_focused">フォーカス時</string>
+    <string name="glass_ice">氷の結晶</string>
+    <string name="keyboard">キーボード</string>
+    <string name="keyboard_on">Genキーボードをオンにする</string>
+    <string name="keyboard_pick">使用中のキーボード</string>
+    <string name="keyboard_try">キーボードを試す</string>
+    <string name="keyboard_layout">レイアウト</string>
+    <string name="keyboard_place">位置</string>
+    <string name="layout_grid">グリッド</string>
+    <string name="layout_line">リニア</string>
+    <string name="left">左</string>
+    <string name="center">中央</string>
+    <string name="right">右</string>
+    <string name="try_email">メール</string>
+    <string name="try_password">パスワード</string>
+    <string name="try_text">テキスト</string>
+    <string name="keyboard_name">Genキーボード</string>
+    <string name="caret_left">左へ移動</string>
+    <string name="caret_right">右へ移動</string>
 </resources>

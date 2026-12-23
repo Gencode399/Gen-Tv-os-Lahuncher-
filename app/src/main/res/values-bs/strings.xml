@@ -65,4 +65,8 @@
     <string name="update_install">Ažuriraj</string>
     <string name="volume">Jačina zvuka</string>
     <string name="wallpaper">Pozadinska slika</string>
+    <string name="key_enter">Potvrdi</string>
+    <string name="key_go">Započni</string>
+    <string name="key_next">Naprijed</string>
+    <string name="key_send">Poslati</string>
 </resources>

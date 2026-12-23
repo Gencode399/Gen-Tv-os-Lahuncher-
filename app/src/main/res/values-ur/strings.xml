@@ -65,4 +65,8 @@
     <string name="update_install">اپ ڈیٹ کریں</string>
     <string name="volume">والیوم</string>
     <string name="wallpaper">وال پیپر</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">جائیں</string>
+    <string name="key_next">اگلا</string>
+    <string name="key_send">بھیجیں</string>
 </resources>

@@ -40,6 +40,7 @@ class Catalog(private val stage: Stage) {
         "profiles" -> profiles()
         "general" -> general()
         "cinema" -> cinema()
+        "keyboard" -> keyboard()
         else -> null
     }
 
@@ -86,6 +87,7 @@ class Catalog(private val stage: Stage) {
                 stage.push(TextPage(stage, s(R.string.device_name), store[Prefs.deviceName]) { store[Prefs.deviceName] = it })
             },
             Row.Link(s(R.string.language), languageName(store[Prefs.language])) { language() },
+            Row.Link(s(R.string.keyboard)) { keyboard() },
             Row.Toggle(s(R.string.clock_24), Prefs.clock24),
             Row.Toggle(s(R.string.ui_sounds), Prefs.sounds),
             Row.Header(s(R.string.software)),
@@ -105,6 +107,19 @@ class Catalog(private val stage: Stage) {
                 }
             },
         )
+    }
+
+    /** Android keeps the last word: turning a keyboard on and choosing it both happen in its own screens. */
+    private fun keyboard() = Screen(s(R.string.keyboard), R.drawable.ic_keyboard_fill, s(R.string.keyboard_note)) {
+        val on = SystemControls.keyboardOn(ctx)
+        val (name, ours) = SystemControls.keyboard(ctx)
+        buildList {
+            add(Row.Act(s(R.string.keyboard_on), s(if (on) R.string.on else R.string.off), s(R.string.keyboard_on_note), chevron = true) { system(SystemControls.openKeyboards(ctx)) })
+            if (on) add(Row.Act(s(R.string.keyboard_pick), name, s(R.string.keyboard_pick_note), chevron = !ours) { SystemControls.pickKeyboard(ctx) })
+            add(Row.Act(s(R.string.keyboard_try), note = s(R.string.keyboard_glass_note), chevron = true) { stage.push(tv.gen.os.keyboard.TryPage(stage)) })
+            add(choice(R.string.keyboard_layout, Prefs.keyLayout, s(R.string.keyboard_layout_note), listOf("grid" to s(R.string.layout_grid), "line" to s(R.string.layout_line)), icon = R.drawable.ic_keyboard_fill))
+            add(choice(R.string.keyboard_place, Prefs.keyPlace, options = listOf("left" to s(R.string.left), "center" to s(R.string.center), "right" to s(R.string.right)), icon = R.drawable.ic_keyboard_fill))
+        }
     }
 
     private fun about() = Screen(s(R.string.about)) {
@@ -329,10 +344,11 @@ class Catalog(private val stage: Stage) {
             },
             Row.Slide(s(R.string.glass_opacity), Prefs.glassOpacity, 0..100, 5, s(R.string.glass_opacity_note)) { Glass.configure() },
             Row.Slide(s(R.string.glass_frost), Prefs.glassFrost, 0..300, 25) { Glass.configure() },
+            Row.Slide(s(R.string.glass_ice), Prefs.glassIce, 0..100, 5, s(R.string.glass_ice_note)) { Glass.configure() },
             Row.Slide(s(R.string.refraction), Prefs.refraction, 0..200, 20) { Glass.configure() },
             Row.Slide(s(R.string.glass_edge), Prefs.glassEdge, 0..200, 20) { Glass.configure() },
             Row.Act(s(R.string.glass_default)) {
-                listOf(Prefs.glassOpacity, Prefs.glassFrost, Prefs.refraction, Prefs.glassEdge).forEach { store[it] = it.def }
+                listOf(Prefs.glassOpacity, Prefs.glassFrost, Prefs.glassIce, Prefs.refraction, Prefs.glassEdge).forEach { store[it] = it.def }
                 Glass.configure()
                 stage.renew(true)
             },

@@ -65,4 +65,8 @@
     <string name="update_install">Uppdatera</string>
     <string name="volume">Volym</string>
     <string name="wallpaper">Bakgrund</string>
+    <string name="key_enter">Retur</string>
+    <string name="key_go">Kör</string>
+    <string name="key_next">Nästa</string>
+    <string name="key_send">Skicka</string>
 </resources>

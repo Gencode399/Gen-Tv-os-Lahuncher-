@@ -65,4 +65,8 @@
     <string name="update_install">Жаңарту</string>
     <string name="volume">Дыбыс қаттылығы</string>
     <string name="wallpaper">Артқы фоны</string>
+    <string name="key_enter">Енгізу</string>
+    <string name="key_go">Өту</string>
+    <string name="key_next">Келесі</string>
+    <string name="key_send">Жіберу</string>
 </resources>

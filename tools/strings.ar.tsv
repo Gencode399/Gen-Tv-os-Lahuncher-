@@ -83,7 +83,7 @@ folder_name	اسم المجلد
 from_folder	إخراج من المجلد
 glass_default	العودة إلى مظهر tvOS
 glass_edge	ضوء الحافة
-glass_frost	التجميد
+glass_frost	الضبابية
 glass_opacity	من الشفاف إلى المعتم
 home	الرئيسية
 icon_color	ملون
@@ -121,3 +121,21 @@ wall_jelly	قناديل البحر
 wall_liquid	سائل
 wall_silk	حرير
 when_focused	عند التركيز
+glass_ice	بلورات الثلج
+keyboard	لوحة المفاتيح
+keyboard_on	تشغيل لوحة مفاتيح Gen
+keyboard_pick	لوحة المفاتيح المستخدمة
+keyboard_try	تجربة لوحة المفاتيح
+keyboard_layout	التخطيط
+keyboard_place	الموضع
+layout_grid	شبكة
+layout_line	خطي
+left	يسار
+center	وسط
+right	يمين
+try_email	البريد الإلكتروني
+try_password	كلمة المرور
+try_text	نص
+keyboard_name	لوحة مفاتيح Gen
+caret_left	تحريك لليسار
+caret_right	تحريك لليمين

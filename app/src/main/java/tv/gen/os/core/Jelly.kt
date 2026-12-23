@@ -13,6 +13,13 @@ class Jelly(private val v: View, private val amount: Float = 1f, private val mov
     private var liftX = 1f
     private var liftY = 1f
 
+    /** Size while the view flows into place, 1 = arrived. */
+    var grow = 1f
+        set(v) {
+            field = v
+            apply()
+        }
+
     /** Offset caused by a [bump], in pixels. */
     var dx = 0f
         private set
@@ -71,8 +78,8 @@ class Jelly(private val v: View, private val amount: Float = 1f, private val mov
         val y = (alongY.value * 0.55f).coerceIn(-0.14f, 0.14f)
         // Volume is kept: longer one way means thinner the other way.
         val sink = 1f - press.value * 0.09f
-        v.scaleX = liftX * sink * (1f + x) / (1f + y * 0.7f).coerceAtLeast(0.6f)
-        v.scaleY = liftY * sink * (1f + y) / (1f + x * 0.7f).coerceAtLeast(0.6f)
+        v.scaleX = grow * liftX * sink * (1f + x) / (1f + y * 0.7f).coerceAtLeast(0.6f)
+        v.scaleY = grow * liftY * sink * (1f + y) / (1f + x * 0.7f).coerceAtLeast(0.6f)
     }
 
     private fun shove() {

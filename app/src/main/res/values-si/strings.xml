@@ -65,4 +65,8 @@
     <string name="update_install">යාවත්කාලීන කරන්න</string>
     <string name="volume">ශබ්දය ත්‍රීවතාවය</string>
     <string name="wallpaper">බිතුපත</string>
+    <string name="key_enter">ඇතුල් කරන්න</string>
+    <string name="key_go">යන්න</string>
+    <string name="key_next">මීලඟ</string>
+    <string name="key_send">යවන්න</string>
 </resources>

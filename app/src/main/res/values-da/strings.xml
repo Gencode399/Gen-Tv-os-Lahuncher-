@@ -65,4 +65,8 @@
     <string name="update_install">Opdater</string>
     <string name="volume">Lydstyrke</string>
     <string name="wallpaper">Baggrund</string>
+    <string name="key_enter">Angiv</string>
+    <string name="key_go">Gå</string>
+    <string name="key_next">Næste</string>
+    <string name="key_send">Send</string>
 </resources>

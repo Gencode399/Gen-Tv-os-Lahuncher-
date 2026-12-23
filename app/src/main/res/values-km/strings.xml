@@ -65,4 +65,8 @@
     <string name="update_install">ធ្វើ​បច្ចុប្បន្នភាព</string>
     <string name="volume">កម្រិត​សំឡេង</string>
     <string name="wallpaper">ផ្ទាំង​រូបភាព</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">ទៅ</string>
+    <string name="key_next">បន្ទាប់​</string>
+    <string name="key_send">ផ្ញើ</string>
 </resources>

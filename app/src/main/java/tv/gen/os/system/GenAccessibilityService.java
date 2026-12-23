@@ -113,13 +113,26 @@ public final class GenAccessibilityService extends AccessibilityService {
             return;
         }
         if (HomeActivity.openControl()) return;
-        if (Build.VERSION.SDK_INT >= 30) capture();
+        if (Build.VERSION.SDK_INT >= 30) capture(this::attach);
         else attach(null);
+    }
+
+    /** Receives a still of the screen, or null when Android did not allow one. */
+    public interface Picture {
+        void got(Bitmap picture);
+    }
+
+    /** For Gen Keyboard. False when the service is off. */
+    @TargetApi(30)
+    public static boolean picture(Picture to) {
+        if (instance == null) return false;
+        instance.capture(to);
+        return true;
     }
 
     /** One still of the current app, kept in memory only, so the glass has something to refract. */
     @TargetApi(30)
-    private void capture() {
+    private void capture(Picture to) {
         takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
             @Override
             public void onSuccess(ScreenshotResult result) {
@@ -128,12 +141,12 @@ public final class GenAccessibilityService extends AccessibilityService {
                     Bitmap hardware = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace());
                     if (hardware != null) copy = hardware.copy(Bitmap.Config.ARGB_8888, false);
                 }
-                attach(copy);
+                to.got(copy);
             }
 
             @Override
             public void onFailure(int code) {
-                attach(null);
+                to.got(null);
             }
         });
     }

@@ -65,4 +65,8 @@
     <string name="update_install">עדכון</string>
     <string name="volume">עוצמת קול</string>
     <string name="wallpaper">טפט</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">התחלה</string>
+    <string name="key_next">הבא</string>
+    <string name="key_send">שליחה</string>
 </resources>

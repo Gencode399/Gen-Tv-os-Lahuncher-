@@ -65,4 +65,8 @@
     <string name="update_install">Atjaunināt</string>
     <string name="volume">Skaļums</string>
     <string name="wallpaper">Fona tapete</string>
+    <string name="key_enter">Ievadīšanas taustiņš</string>
+    <string name="key_go">Doties uz</string>
+    <string name="key_next">Tālāk</string>
+    <string name="key_send">Sūtīt</string>
 </resources>

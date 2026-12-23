@@ -35,6 +35,7 @@ import tv.gen.os.ui.SlideRow
 import tv.gen.os.ui.Stage
 import tv.gen.os.ui.drawIn
 import tv.gen.os.ui.glyph
+import tv.gen.os.ui.screenRect
 
 /** A settings screen as data. [rows] is evaluated again every time the screen becomes visible. */
 class Screen(val title: String, val icon: Int = 0, val note: String = "", val show: Show = Show.ICON, val rows: () -> List<Row>)
@@ -100,7 +101,11 @@ class SettingsPage(stage: Stage, private val screen: Screen) : Page(stage), Tone
                     list.header(r.title)
                     continue
                 }
-                is Row.Link -> PillRow(context, r.title, r.value, chevron = true) { stage.push(SettingsPage(stage, r.open())) }
+                is Row.Link -> {
+                    lateinit var v: PillRow
+                    v = PillRow(context, r.title, r.value, chevron = true) { stage.push(SettingsPage(stage, r.open()), v.screenRect()) }
+                    v
+                }
                 is Row.Toggle -> {
                     lateinit var v: PillRow
                     fun state() = context.getString(if (Os.store[r.pref]) r.on else r.off)
@@ -154,6 +159,9 @@ class SettingsPage(stage: Stage, private val screen: Screen) : Page(stage), Tone
         list.scrollTo(0, y)
         rows.getOrNull(keep.coerceAtMost(rows.size - 1))?.requestFocus()
     }
+
+    /** Only screens that show the state of the system need it, and redrawing the rows costs little. */
+    override fun resumed() = refresh()
 
     private var first = true
 
@@ -209,6 +217,7 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
                 val card = GlassPanel(ctx, scene, 70).apply {
                     tint = white(0.10f)
                     floats = true
+                    freeze()
                 }
                 place(card, 60, 210, 580, 180)
                 val sweep = Spring(0f, 2.6f, 1f) { card.translationX = it * 34.u }

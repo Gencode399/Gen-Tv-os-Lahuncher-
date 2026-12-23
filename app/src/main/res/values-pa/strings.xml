@@ -65,4 +65,8 @@
     <string name="update_install">ਅੱਪਡੇਟ ਕਰੋ</string>
     <string name="volume">ਵੌਲਿਊਮ</string>
     <string name="wallpaper">ਵਾਲਪੇਪਰ</string>
+    <string name="key_enter">ਦਾਖਲ ਕਰੋ</string>
+    <string name="key_go">ਜਾਓ</string>
+    <string name="key_next">ਅੱਗੇ</string>
+    <string name="key_send">ਭੇਜੋ</string>
 </resources>

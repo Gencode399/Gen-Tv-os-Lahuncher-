@@ -62,6 +62,24 @@ object SystemControls {
         return open(activity, Settings.ACTION_HOME_SETTINGS)
     }
 
+    // Keyboard. Android only lets the user turn a keyboard on, never the app itself.
+
+    private fun input(ctx: Context) = ctx.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+
+    fun keyboardOn(ctx: Context) = input(ctx).enabledInputMethodList.any { it.packageName == ctx.packageName }
+
+    /** The keyboard in use and whether it is ours. */
+    fun keyboard(ctx: Context): Pair<String, Boolean> {
+        val id = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD).orEmpty()
+        val info = input(ctx).enabledInputMethodList.firstOrNull { it.id == id }
+        return info?.loadLabel(ctx.packageManager)?.toString().orEmpty() to id.startsWith(ctx.packageName + "/")
+    }
+
+    fun openKeyboards(ctx: Context) = open(ctx, Settings.ACTION_INPUT_METHOD_SETTINGS) || openSystem(ctx)
+
+    /** Android's own dialog with all keyboards that are turned on. */
+    fun pickKeyboard(ctx: Context) = input(ctx).showInputMethodPicker()
+
     fun serviceEnabled(ctx: Context): Boolean {
         if (GenAccessibilityService.isRunning()) return true
         val on = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()

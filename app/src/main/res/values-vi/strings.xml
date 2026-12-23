@@ -65,4 +65,8 @@
     <string name="update_install">Cập nhật</string>
     <string name="volume">Âm lượng</string>
     <string name="wallpaper">Hình nền</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Đến</string>
+    <string name="key_next">Tiếp theo</string>
+    <string name="key_send">Gửi</string>
 </resources>

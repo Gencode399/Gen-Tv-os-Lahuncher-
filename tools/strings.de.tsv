@@ -121,3 +121,21 @@ wall_jelly	Quallen
 wall_liquid	Flüssig
 wall_silk	Seide
 when_focused	Bei Fokus
+glass_ice	Eiskristalle
+keyboard	Tastatur
+keyboard_on	Gen Tastatur einschalten
+keyboard_pick	Verwendete Tastatur
+keyboard_try	Tastatur ausprobieren
+keyboard_layout	Anordnung
+keyboard_place	Position
+layout_grid	Raster
+layout_line	Linear
+left	Links
+center	Mitte
+right	Rechts
+try_email	E-Mail
+try_password	Passwort
+try_text	Text
+keyboard_name	Gen Tastatur
+caret_left	Nach links
+caret_right	Nach rechts

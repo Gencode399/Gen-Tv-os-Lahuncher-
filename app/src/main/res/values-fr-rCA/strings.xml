@@ -65,6 +65,10 @@
     <string name="update_install">Mettre à jour</string>
     <string name="volume">Volume</string>
     <string name="wallpaper">Fond d\'écran</string>
+    <string name="key_enter">Entrée</string>
+    <string name="key_go">Aller</string>
+    <string name="key_next">Suivant</string>
+    <string name="key_send">Envoyer</string>
     <string name="profiles">Profils</string>
     <string name="profile_name">Nom du profil</string>
     <string name="add_profile">Ajouter un profil</string>
@@ -150,7 +154,7 @@
     <string name="from_folder">Retirer du dossier</string>
     <string name="glass_default">Revenir à l’apparence tvOS</string>
     <string name="glass_edge">Lumière des bords</string>
-    <string name="glass_frost">Givre</string>
+    <string name="glass_frost">Buée</string>
     <string name="glass_opacity">De clair à opaque</string>
     <string name="home">Accueil</string>
     <string name="icon_color">Couleur</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">Liquide</string>
     <string name="wall_silk">Soie</string>
     <string name="when_focused">Si sélectionnée</string>
+    <string name="glass_ice">Cristaux de glace</string>
+    <string name="keyboard">Clavier</string>
+    <string name="keyboard_on">Activer le clavier Gen</string>
+    <string name="keyboard_pick">Clavier utilisé</string>
+    <string name="keyboard_try">Essayer le clavier</string>
+    <string name="keyboard_layout">Disposition</string>
+    <string name="keyboard_place">Position</string>
+    <string name="layout_grid">Grille</string>
+    <string name="layout_line">Linéaire</string>
+    <string name="left">Gauche</string>
+    <string name="center">Centre</string>
+    <string name="right">Droite</string>
+    <string name="try_email">E-mail</string>
+    <string name="try_password">Mot de passe</string>
+    <string name="try_text">Texte</string>
+    <string name="keyboard_name">Clavier Gen</string>
+    <string name="caret_left">Vers la gauche</string>
+    <string name="caret_right">Vers la droite</string>
 </resources>

@@ -65,4 +65,8 @@
     <string name="update_install">အပ်ဒိတ်လုပ်ရန်</string>
     <string name="volume">အသံအတိုးအကျယ်</string>
     <string name="wallpaper">နောက်ခံ</string>
+    <string name="key_enter">Enterခလုတ်</string>
+    <string name="key_go">သွားပါ</string>
+    <string name="key_next">ရှေ့သို့</string>
+    <string name="key_send">ပို့ရန်</string>
 </resources>

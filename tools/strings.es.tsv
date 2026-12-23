@@ -121,3 +121,21 @@ wall_jelly	Medusas
 wall_liquid	Líquido
 wall_silk	Seda
 when_focused	Con foco
+glass_ice	Cristales de hielo
+keyboard	Teclado
+keyboard_on	Activar Teclado Gen
+keyboard_pick	Teclado en uso
+keyboard_try	Probar el teclado
+keyboard_layout	Disposición
+keyboard_place	Posición
+layout_grid	Cuadrícula
+layout_line	Lineal
+left	Izquierda
+center	Centro
+right	Derecha
+try_email	Correo electrónico
+try_password	Contraseña
+try_text	Texto
+keyboard_name	Teclado Gen
+caret_left	Mover a la izquierda
+caret_right	Mover a la derecha

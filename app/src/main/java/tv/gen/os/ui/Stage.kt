@@ -94,6 +94,9 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
     open fun back(): Boolean = false
     open fun shown() {}
 
+    /** Android or another app was in front and may have changed something. */
+    open fun resumed() {}
+
     /** Hidden while Control Center shows its own clock in the same corner. */
     open val pill: View? = null
     protected var veiled = false
@@ -133,6 +136,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     val scene = GlassScene(ctx).apply { live = true }
     private val pages = ArrayList<Page>()
     private val overlays = ArrayList<Overlay>()
+    private val lip = tv.gen.os.glass.Lip(ctx, scene)
     private var note: View? = null
     private var lastInput = SystemClock.uptimeMillis()
     var active = false
@@ -144,6 +148,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         setBackgroundColor(0xff000000.toInt())
         clipChildren = false
         fill(scene)
+        fill(lip)
         val at = LayoutParams(76.ui, 76.ui, Gravity.TOP or if (Ui.rtl) Gravity.RIGHT else Gravity.LEFT)
         at.topMargin = 12.ui
         at.leftMargin = (Ui.ox + 14).ui
@@ -197,7 +202,10 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             val x = tx.coerceIn(0f, 1f)
             val y = ty.coerceIn(0f, 1f)
             hole.set(lerp(r.left, full.left, x).toInt(), lerp(r.top, full.top, y).toInt(), lerp(r.right, full.right, x).toInt(), lerp(r.bottom, full.bottom, y).toInt())
-            p.window(hole, lerp(r.height() * 0.17f, 0f, minOf(x, y) * minOf(x, y)) + 90.u * 4 * y * (1 - y))
+            val corner = lerp(r.height() * 0.17f, 0f, minOf(x, y) * minOf(x, y)) + 90.u * 4 * y * (1 - y)
+            p.window(hole, corner)
+            val k = minOf(x, y)
+            lip.around(hole, corner, (1f - k * k * k) * (ty * 4f).coerceIn(0f, 1f))
             p.alpha = (ty * 4f).coerceIn(0f, 1f)
         }
         across.snap(from)
@@ -205,6 +213,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         across.to(1f - from)
         down.to(1f - from) {
             p.window(null)
+            lip.around(hole, 0f, 0f)
             done()
         }
     }
@@ -318,20 +327,30 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         overlays += o
         if (o is ControlCenter) pages.lastOrNull()?.veil(true)
         o.close = { dismiss(o) }
+        if (o is Dialog && o.origin == null) o.origin = focusedRect()
         addView(o, LayoutParams(-1, -1))
         o.enter()
         refreshBack()
     }
 
+    /** Where the control in focus is, so that what it opens can grow out of it. */
+    fun focusedRect(): android.graphics.RectF? {
+        val v = (overlays.lastOrNull()?.takeIf { !it.leaving } ?: pages.lastOrNull())?.findFocus() ?: return null
+        return v.screenRect().takeIf { it.width() > 4f && it.width() < width * 0.7f && it.height() < height * 0.5f }
+    }
+
     fun dismiss(o: Overlay) {
         if (!overlays.remove(o)) return
-        if (o is ControlCenter) pages.forEach { it.veil(false) }
         // Hand focus back first so the closing overlay cannot swallow the next key press.
         o.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         val under = overlays.lastOrNull()
         if (under != null) under.enter() else pages.lastOrNull()?.restoreFocus()
         o.leaving = true
-        o.leave { removeView(o) }
+        o.leave {
+            removeView(o)
+            // Its glass has run back into the pill by now.
+            if (o is ControlCenter && overlays.none { it is ControlCenter }) pages.forEach { it.veil(false) }
+        }
         refreshBack()
     }
 
@@ -353,7 +372,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         addView(p, LayoutParams(-2, 88.ui, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         note = p
         val s = Spring(0f, 0.5f, 0.66f) {
-            p.alpha = it.coerceIn(0f, 1f)
+            p.emerge(it)
             p.translationY = lerpY(it)
             // Falls out of the top edge as a narrow drop and widens when it lands.
             p.scaleX = if (Motion.reduced) 1f else lerp(0.55f, 1f, it)
@@ -385,7 +404,10 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
 
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
-        if (has) postDelayed({ checkHome() }, 400) // Android applies the choice a moment later.
+        if (has) postDelayed({ // Android applies the choice a moment later.
+            checkHome()
+            if (overlays.isEmpty()) pages.lastOrNull()?.resumed()
+        }, 400)
     }
 
     private fun lerpY(t: Float) = (-100 + 156 * t).u
@@ -634,6 +656,7 @@ class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel
         tint = 0x33000000
         blur = 12.u
         depth = 16.u
+        chill = 0.4f
         focusable(focus, open)
         contentDescription = ctx.getString(R.string.control_center)
         place(clock, 28, 0, null, 60)

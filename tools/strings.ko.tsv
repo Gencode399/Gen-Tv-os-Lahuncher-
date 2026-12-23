@@ -83,7 +83,7 @@ folder_name	폴더 이름
 from_folder	폴더에서 꺼내기
 glass_default	tvOS 모습으로 되돌리기
 glass_edge	가장자리 빛
-glass_frost	서리
+glass_frost	흐림
 glass_opacity	투명에서 불투명까지
 home	홈
 icon_color	컬러
@@ -121,3 +121,21 @@ wall_jelly	해파리
 wall_liquid	리퀴드
 wall_silk	실크
 when_focused	포커스될 때
+glass_ice	얼음 결정
+keyboard	키보드
+keyboard_on	Gen 키보드 켜기
+keyboard_pick	사용 중인 키보드
+keyboard_try	키보드 사용해 보기
+keyboard_layout	배열
+keyboard_place	위치
+layout_grid	격자
+layout_line	일렬
+left	왼쪽
+center	가운데
+right	오른쪽
+try_email	이메일
+try_password	비밀번호
+try_text	텍스트
+keyboard_name	Gen 키보드
+caret_left	왼쪽으로 이동
+caret_right	오른쪽으로 이동

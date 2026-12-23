@@ -121,3 +121,21 @@ wall_jelly	水母
 wall_liquid	液体
 wall_silk	丝绸
 when_focused	获得焦点时
+glass_ice	冰晶
+keyboard	键盘
+keyboard_on	开启 Gen 键盘
+keyboard_pick	当前键盘
+keyboard_try	试用键盘
+keyboard_layout	布局
+keyboard_place	位置
+layout_grid	网格
+layout_line	线性
+left	左
+center	中
+right	右
+try_email	电子邮件
+try_password	密码
+try_text	文本
+keyboard_name	Gen 键盘
+caret_left	左移
+caret_right	右移

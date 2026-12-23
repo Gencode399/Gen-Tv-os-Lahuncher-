@@ -62,6 +62,12 @@ JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_refract(JNIEnv* env, jclass, j
     if (s && d) gen::refract(s.image, d.image, {x, y, scale, radius, depth, refraction, dispersion, saturation, brightness});
 }
 
+JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_frost(JNIEnv* env, jclass, jobject ice, jobject dst, jfloat x, jfloat y, jfloat scale,
+                                                       jfloat unit, jfloat radius, jfloat amount) {
+    Pixels s(env, ice), d(env, dst);
+    if (s && d) gen::frost(s.image, d.image, {x, y, scale, unit, radius, amount});
+}
+
 JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_mesh(JNIEnv* env, jclass, jobject dst, jintArray colors, jint seed) {
     Pixels d(env, dst);
     const jsize n = env->GetArrayLength(colors);

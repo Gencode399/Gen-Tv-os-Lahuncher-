@@ -65,4 +65,8 @@
     <string name="update_install">Përditëso</string>
     <string name="volume">Volumi</string>
     <string name="wallpaper">Imazhi i sfondit</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Shko</string>
+    <string name="key_next">Para</string>
+    <string name="key_send">Dërgo</string>
 </resources>

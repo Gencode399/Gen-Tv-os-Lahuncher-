@@ -65,4 +65,8 @@
     <string name="update_install">Шинэчлэх</string>
     <string name="volume">Дууны түвшин</string>
     <string name="wallpaper">Дэлгэцийн зураг</string>
+    <string name="key_enter">Оруулах</string>
+    <string name="key_go">Очих</string>
+    <string name="key_next">Дараах</string>
+    <string name="key_send">Илгээх</string>
 </resources>

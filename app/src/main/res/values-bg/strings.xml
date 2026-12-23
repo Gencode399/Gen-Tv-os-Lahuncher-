@@ -65,4 +65,8 @@
     <string name="update_install">Актуализиране</string>
     <string name="volume">Сила на звука</string>
     <string name="wallpaper">Тапет</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">Старт</string>
+    <string name="key_next">Напред</string>
+    <string name="key_send">Изпращане</string>
 </resources>

@@ -65,6 +65,10 @@
     <string name="update_install">Aktualisieren</string>
     <string name="volume">Lautstärke</string>
     <string name="wallpaper">Hintergrund</string>
+    <string name="key_enter">Eingabetaste</string>
+    <string name="key_go">Los</string>
+    <string name="key_next">Weiter</string>
+    <string name="key_send">Senden</string>
     <string name="profiles">Profile</string>
     <string name="profile_name">Profilname</string>
     <string name="add_profile">Profil hinzufügen</string>
@@ -188,4 +192,22 @@
     <string name="wall_liquid">Flüssig</string>
     <string name="wall_silk">Seide</string>
     <string name="when_focused">Bei Fokus</string>
+    <string name="glass_ice">Eiskristalle</string>
+    <string name="keyboard">Tastatur</string>
+    <string name="keyboard_on">Gen Tastatur einschalten</string>
+    <string name="keyboard_pick">Verwendete Tastatur</string>
+    <string name="keyboard_try">Tastatur ausprobieren</string>
+    <string name="keyboard_layout">Anordnung</string>
+    <string name="keyboard_place">Position</string>
+    <string name="layout_grid">Raster</string>
+    <string name="layout_line">Linear</string>
+    <string name="left">Links</string>
+    <string name="center">Mitte</string>
+    <string name="right">Rechts</string>
+    <string name="try_email">E-Mail</string>
+    <string name="try_password">Passwort</string>
+    <string name="try_text">Text</string>
+    <string name="keyboard_name">Gen Tastatur</string>
+    <string name="caret_left">Nach links</string>
+    <string name="caret_right">Nach rechts</string>
 </resources>

@@ -65,4 +65,8 @@
     <string name="update_install">Zaktualizuj</string>
     <string name="volume">Głośność</string>
     <string name="wallpaper">Tapeta</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_go">OK</string>
+    <string name="key_next">Dalej</string>
+    <string name="key_send">Wyślij</string>
 </resources>
