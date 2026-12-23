@@ -5,11 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
 import android.view.View
 import tv.gen.os.core.Native
 import tv.gen.os.R
@@ -20,6 +18,7 @@ import tv.gen.os.core.white
 import java.util.Calendar
 import tv.gen.os.core.Spring
 import tv.gen.os.core.black
+import tv.gen.os.core.Ramp
 import tv.gen.os.glass.Glass
 import tv.gen.os.glass.GlassScene
 import tv.gen.os.glass.Tier
@@ -119,7 +118,8 @@ class Backdrop(ctx: Context) : View(ctx) {
     private var now: Art? = null
     private var before: Art? = null
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val shade = Paint()
+    private val shade = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val dusk = Ramp(black(0.28f), 0, 0, black(0.42f), stops = floatArrayOf(0f, 0.2f, 0.5f, 1f))
     private val box = RectF()
     private var wanted = ""
 
@@ -185,7 +185,7 @@ class Backdrop(ctx: Context) : View(ctx) {
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
-        shade.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), intArrayOf(black(0.28f), 0, 0, black(0.42f)), floatArrayOf(0f, 0.2f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        shade.shader = dusk.between(0f, 0f, 0f, h.toFloat())
     }
 
     private fun draw(c: Canvas, a: Art, alpha: Float, zoom: Float, x: Float, y: Float) {

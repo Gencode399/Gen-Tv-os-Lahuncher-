@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
@@ -15,6 +14,7 @@ import android.widget.FrameLayout
 import tv.gen.os.core.Motion
 import tv.gen.os.core.Native
 import tv.gen.os.core.Os
+import tv.gen.os.core.Ramp
 import tv.gen.os.core.Ui
 import tv.gen.os.core.black
 import tv.gen.os.core.mix
@@ -129,7 +129,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     var floats = false
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { style = Paint.Style.STROKE }
     private val image = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val box = RectF()
     private var lens: Any? = null
@@ -161,10 +161,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
-        line.shader = LinearGradient(
-            0f, 0f, w * 0.75f + h * 0.25f, h.toFloat(),
-            intArrayOf(white(0.78f), white(0.26f), white(0.14f), white(0.50f)), floatArrayOf(0f, 0.32f, 0.68f, 1f), Shader.TileMode.CLAMP,
-        )
+        line.shader = RIM.between(0f, 0f, w * 0.75f + h * 0.25f, h.toFloat())
         stale()
     }
 
@@ -361,5 +358,10 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         // Snapshots are throttled; catch up once the animation that outran them has ended.
         if (scene.snapshotIsStale) postInvalidateDelayed(scene.pause + 10)
         return true
+    }
+
+    private companion object {
+        /** Light along the edge: bright at the top left, weaker again at the bottom right. */
+        val RIM = Ramp(white(0.78f), white(0.26f), white(0.14f), white(0.50f), stops = floatArrayOf(0f, 0.32f, 0.68f, 1f))
     }
 }
