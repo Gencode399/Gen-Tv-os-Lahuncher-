@@ -61,6 +61,7 @@ jobs:
         run: tools/return.sh build build.log native/rust/test.log app/build/reports/lint-results-debug.txt app/build/reports/lint-results-debug.xml
 
   tour:
+    if: false
     needs: build
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -112,12 +113,17 @@ jobs:
   touch:
     needs: build
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    strategy:
+      fail-fast: false
+      matrix: { v: [old, new], n: [1, 2, 3, 4] }
+    permissions: { contents: write, actions: read }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v6
         with: { name: gen-tv-os-debug }
+      - if: matrix.v == 'old'
+        run: rm app-debug.apk && gh run download 51410749290 -n gen-tv-os-debug && ls -l app-debug.apk
       - name: Start Android phone
         run: |
           exec > setup.log 2>&1; set -x +o pipefail
@@ -135,7 +141,7 @@ jobs:
         run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/touch.sh app-debug.apk shots > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: screens-touch, path: shots }
+        with: { name: "screens-touch-${{ matrix.v }}${{ matrix.n }}", path: shots }
       - name: Return screenshots
         if: always() && github.event_name == 'push'
         run: |
@@ -146,7 +152,7 @@ jobs:
           for f in glob.glob('shots/*.png'):
               try: i = Image.open(f).convert('RGB'); i.thumbnail((1400, 1400)); i.save(f[:-3] + 'jpg', quality=85)
               except OSError as e: print(f, e)" || true
-          rm -f shots/*.png; tools/return.sh touch tour.log shots emulator.log setup.log
+          rm -f shots/*.png; tools/return.sh v${{ matrix.v }}${{ matrix.n }} tour.log shots emulator.log setup.log
 
   # Tags such as v0.1.0-beta.1: the tested build as a pre-release. The in-app updater ignores these.
   preview:
