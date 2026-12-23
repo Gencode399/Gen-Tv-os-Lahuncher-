@@ -68,9 +68,9 @@ tap 400 600; sleep 1
 hold Settings; shot t12-menu 1
 tapon Move; sleep 1
 A=$(find_ Settings); adb shell input swipe $A $(px 215 906) 900; shot t13-moved 3
+tap 960 300; sleep 1
 # Settings now comes first.
 [ "$(find_ Settings | cut -d' ' -f1)" -lt 600 ] || { echo "MISSING: Settings in first place"; MISSING=1; }
-tap 960 300; sleep 1
 tapon Settings; shot t14-settings
 tapon General; shot t15-general
 swipe 1400 900 1400 400; shot t16-general-scrolled 1
