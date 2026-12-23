@@ -54,7 +54,7 @@ shot t01-hello 8
 tap 960 500; shot t02-language
 tapon English; shot t03-name
 tapon "Continue on this screen"; shot t04-keyboard
-for k in g e n; do tapon $k; done; shot t05-typed 1
+for k in G E N; do tapon $k; done; shot t05-typed 1
 tapon Done; shot t06-network
 tapon Continue; shot t07-homeapp
 tapon Continue; shot t08-finish
@@ -77,7 +77,7 @@ seen Accessibility
 tapon Back; shot t17-back-home
 seen Search
 tapon Search; shot t18-search
-tapon s; tapon e; shot t19-found 1
+tapon S; tapon E; shot t19-found 1
 tapon Back; sleep 1
 tapon "Gen Cinema"; shot t20-cinema 14
 swipe 1400 700 500 700; shot t21-cinema-across
