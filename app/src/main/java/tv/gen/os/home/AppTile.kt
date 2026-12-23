@@ -109,6 +109,14 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
         pivotY = h / 2
     }
 
+    /** In the dock the Top Shelf already names the app in focus. */
+    var docked = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
     /** -1 / 1 when focus arrives from the left / right. */
     fun arrive(dx: Int) {
         if (dx == 0 || Motion.reduced) return
@@ -177,6 +185,7 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
         val label = when {
             names == "never" -> 0f
             names == "always" || Touch.active -> maxOf(f, 0.9f)
+            docked && !moving -> 0f
             else -> f
         }
         if (label > 0.02f) {
@@ -188,7 +197,7 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
     }
 
     companion object {
-        const val LIFT = 0.16f
+        const val LIFT = 0.1f
         val TINTS = intArrayOf(
             0xff6fc3ff.toInt(), 0xff7ee0c0.toInt(), 0xffb7e36a.toInt(), 0xffffd76a.toInt(),
             0xffffa36a.toInt(), 0xffff8fa8.toInt(), 0xffc9a2ff.toInt(), 0xffe8ebf0.toInt(),

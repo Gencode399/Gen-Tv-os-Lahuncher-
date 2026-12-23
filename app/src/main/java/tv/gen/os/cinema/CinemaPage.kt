@@ -181,7 +181,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
 
     /** The collapsed sidebar: a small piece of glass with an arrow and the name of this place. */
     private class Capsule(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel(ctx, scene, 32) {
-        private val t = ctx.label("", 28, 650, fixed = true).paint
+        private val t = ctx.label("", 28, 650, fixed = true).paint.apply { color = -1 }
         private val arrow = ctx.glyph(R.drawable.ic_caret_right)
         private var icon = ctx.glyph(R.drawable.ic_house_simple_fill)
         var text = ctx.getString(R.string.home)
@@ -251,9 +251,12 @@ class CinemaPage(stage: Stage) : Page(stage) {
             body.alpha = 1f - 0.45f * push.coerceIn(0f, 1f)
         }
 
+        /** On touchscreens the round back button comes first. */
+        private val lead = if (Touch.active) 62 else 0
+
         fun attach() {
-            place(capsule, 48, 34, capsule.wide / Ui.scale, 64)
-            place(card, 40, 28, WIDE, TALL + Ui.below)
+            place(capsule, 48 + lead, 34, capsule.wide / Ui.scale, 64)
+            place(card, 40 + lead, 28, WIDE, TALL + Ui.below)
             card.pivotX = if (Ui.rtl) WIDE.u else 0f
             card.pivotY = 0f
             val p = Os.profiles.current
@@ -321,7 +324,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             down.to(0f)
         }
 
-        fun covers(e: MotionEvent) = shown && if (Ui.rtl) e.x > width - (WIDE + 40 + Ui.ox).u else e.x < (WIDE + 40 + Ui.ox).u
+        fun covers(e: MotionEvent) = shown && if (Ui.rtl) e.x > width - (WIDE + 40 + lead + Ui.ox).u else e.x < (WIDE + 40 + lead + Ui.ox).u
     }
 
     init {

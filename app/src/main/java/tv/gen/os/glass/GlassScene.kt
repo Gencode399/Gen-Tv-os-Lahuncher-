@@ -57,7 +57,7 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
         val h = height / SHRINK
         val old = snapshot
         val now = SystemClock.uptimeMillis()
-        if (old != null && old.width == w && (snapshotVersion == version || now - snapshotAt < 90)) return old
+        if (old != null && old.width == w && (snapshotVersion == version || now - snapshotAt < if (Glass.tier == Tier.LOW) 250 else 90)) return old
         val b = if (old != null && old.width == w && old.height == h) old.apply { eraseColor(0xff000000.toInt()) }
         else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff000000.toInt()) }
         val c = Canvas(b)
@@ -68,7 +68,7 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
         } finally {
             snapshotting = false
         }
-        Native.blur(b, 2)
+        Native.blur(b, if (Glass.tier == Tier.LOW) 4 else 2)
         snapshot = b
         snapshotVersion = version
         snapshotAt = now

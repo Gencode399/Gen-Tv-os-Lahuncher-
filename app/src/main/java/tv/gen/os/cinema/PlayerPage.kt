@@ -169,8 +169,10 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         if (v.width == 0 || v.height == 0 || width == 0) return
         val ratio = v.width * v.pixelWidthHeightRatio / v.height
         val screen = width.toFloat() / height
-        surface.layoutParams = if (ratio > screen) LayoutParams(-1, (width / ratio).toInt(), Gravity.CENTER)
+        val fit = if (ratio > screen) LayoutParams(-1, (width / ratio).toInt(), Gravity.CENTER)
         else LayoutParams((height * ratio).toInt(), -1, Gravity.CENTER)
+        // Streams change resolution while they play; the surface only moves when the shape changes.
+        if (fit.width != surface.layoutParams.width || fit.height != surface.layoutParams.height) surface.layoutParams = fit
     }
 
     override fun onCues(group: CueGroup) {

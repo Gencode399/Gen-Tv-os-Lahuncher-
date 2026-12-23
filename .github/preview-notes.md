@@ -1,5 +1,11 @@
 Deneme sürümü. Android 9 ve üstü Android TV cihazları ve dokunmatik tabletler için tek APK.
 
+**Yenilikler**
+- tvOS 27 düzeni: üç sekmeli Denetim Merkezi, uygulama değiştirici, klasörler, açık tema, yazı boyutu ekranı, sinema kenar çubuğu ve Top 10.
+- Damla gibi birleşip ayrılan cam, esneyen düğmeler, simgesinden açılan sayfalar.
+- 8K'ya büyütülmüş 12 duvar kâğıdı ve resmin içinde uçan ekran koruyucu.
+- Cam, simge, odak, hareket, duvar kâğıdı ve ekran koruyucu için yeni ayarlar.
+
 **Kurulum**
 1. Aşağıdaki `.apk` dosyasını televizyona indir ve aç. Android sorarsa "bilinmeyen uygulamaları yükle" iznini ver.
 2. Gen TV OS'i aç ve kurulumu tamamla.

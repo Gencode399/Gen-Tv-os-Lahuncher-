@@ -65,6 +65,10 @@ class HomePage(stage: Stage) : Page(stage) {
     private var focusId: String? = null
     private var moving: AppTile? = null
     private var columns = 6
+
+    /** Room for names under the icons in the dock. Normally the Top Shelf already says what is in focus. */
+    private val below = if (Os.store[Prefs.iconNames] == "always" || (Touch.active && Os.store[Prefs.iconNames] != "never")) 30f else 0f
+    private val dockH = DOCK_H + below
     private var tileW = 0f
     private var tileH = 0f
 
@@ -107,10 +111,10 @@ class HomePage(stage: Stage) : Page(stage) {
         ground.fill(backdrop)
         fill(ground)
         shelf.fill(Shade(context, 0.45f, 0f, 0.45f))
-        shelf.place(shelfTitle, 96, 560 + Ui.below, 1300, 100)
-        shelf.place(shelfNote, 98, 668 + Ui.below, 1000, 84)
+        shelf.place(shelfTitle, 76, 560 + Ui.below, 1300, 100)
+        shelf.place(shelfNote, 78, 668 + Ui.below, 1000, 84)
         fill(shelf)
-        place(dock, 64, DOCK_Y + Ui.below, 1792, DOCK_H)
+        place(dock, 45, DOCK_Y + Ui.below, 1830, dockH)
         fill(grid)
         val clock = Os.store[Prefs.showClock]
         place(pill, if (clock) 1640 else 1760, 56, if (clock) 224 else 104, 60)
@@ -162,8 +166,8 @@ class HomePage(stage: Stage) : Page(stage) {
         val cols = Os.store[Prefs.columns]
         val resized = cols != columns || tileW == 0f
         columns = cols
-        val gap = if (columns == 5) 54f else if (columns == 7) 40f else 47f
-        tileW = (1736 - (columns - 1) * gap) / columns
+        val gap = if (columns == 5) 34f else if (columns == 7) 25f else 29f
+        tileW = (ROW - (columns - 1) * gap) / columns
         tileH = tileW * 0.6f
 
         val old = tiles.associateBy { it.app.id }
@@ -210,13 +214,14 @@ class HomePage(stage: Stage) : Page(stage) {
         return t
     }
 
-    private fun rowTop(row: Int): Float = Ui.below + if (row == 0) DOCK_Y + (DOCK_H - tileH) / 2 else GRID_Y + (row - 1) * (tileH + 74)
+    private fun rowTop(row: Int): Float = Ui.below + if (row == 0) DOCK_Y + (dockH - below - tileH) / 2 else GRID_Y + below + (row - 1) * (tileH + 74)
 
-    private val pitch get() = (1736 - tileW) / (columns - 1)
+    private val pitch get() = (ROW - tileW) / (columns - 1)
 
     private fun layoutTiles() {
         tiles.forEachIndexed { i, t ->
-            val x = 92 + (i % columns) * pitch
+            val x = LEFT + (i % columns) * pitch
+            t.docked = i < columns && Os.store[Prefs.topShelf] == "app"
             if (t !== held) t.moveTo((Ui.ox + if (Ui.rtl) 1920 - x - tileW else x).u, rowTop(i / columns).u)
         }
         // Scrolled tiles only receive touches inside the grid's own bounds.
@@ -365,7 +370,7 @@ class HomePage(stage: Stage) : Page(stage) {
         val y = e.y + scroll.value - gripY
         t.hold(x, y)
         val left = x / Ui.scale - Ui.ox
-        val col = (((if (Ui.rtl) 1920 - left - tileW else left) - 92) / pitch).roundToInt().coerceIn(0, columns - 1)
+        val col = (((if (Ui.rtl) 1920 - left - tileW else left) - LEFT) / pitch).roundToInt().coerceIn(0, columns - 1)
         val row = (0..(tiles.size - 1) / columns).minByOrNull { abs(rowTop(it) - y / Ui.scale) } ?: 0
         val to = (row * columns + col).coerceAtMost(tiles.size - 1)
         val from = tiles.indexOf(t)
@@ -490,7 +495,11 @@ class HomePage(stage: Stage) : Page(stage) {
 
     companion object {
         const val DOCK_Y = 790f
-        const val DOCK_H = 232f
-        const val GRID_Y = 1064f
+        const val DOCK_H = 211f
+        const val GRID_Y = 1060f
+
+        /** Icons run from [LEFT] over [ROW], as on tvOS. */
+        const val LEFT = 74f
+        const val ROW = 1772f
     }
 }

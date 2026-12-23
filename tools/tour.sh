@@ -100,7 +100,8 @@ key $L; shot 35e-arabic-home-left 1
 go cinema; shot 35f-arabic-cinema 8
 key $BACK
 # The look: folders, the app switcher, every new settings screen, the saver, and other styles.
-DONE='<boolean name="setup.done" value="true" />' M='<string name="main/'
+# Software emulators are slow enough to lower the glass quality, so it is fixed here.
+DONE='<boolean name="setup.done" value="true" /><string name="glass.quality">high</string>' M='<string name="main/'
 prefs "$DONE${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">aurora</string>"
 shot 50-folder-home 6
 key $OK; shot 51-folder 2
@@ -123,6 +124,10 @@ go settings/glass; shot 61b-light-glass 3
 go control; shot 62-light-control 3
 prefs "$DONE${M}icon.style\">tinted</string><int name=\"main/icon.tint\" value=\"3\" /><int name=\"main/icon.corner\" value=\"50\" />${M}focus.style\">ring</string>${M}home.wallpaper\">liquid</string>"
 shot 63-tinted-home 6
+prefs "${DONE/high/low}${M}home.wallpaper\">reef</string>"
+shot 64-low-home 6
+go settings/glass; shot 65-low-glass 3
+go control; shot 66-low-control 3
 prefs "$DONE"
 sleep 4
 # Control Center over another app, through the accessibility service, with a real key hold.

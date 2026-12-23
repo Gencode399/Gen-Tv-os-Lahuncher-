@@ -2,8 +2,10 @@ package tv.gen.os.glass
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -94,14 +96,14 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     internal fun sync() {
         val s = source ?: return
-        if (Glass.tier == Tier.LOW) return
+        if (Glass.solid) return
         pool?.let {
             it.invalidate()
             if (it.works) return
         }
         getLocationInWindow(here)
         if (s.version != seenVersion || here[0] != seenX || here[1] != seenY ||
-            (Glass.tier == Tier.MEDIUM && s.snapshotIsStale)
+            (Glass.tier <= Tier.MEDIUM && s.snapshotIsStale)
         ) invalidate()
     }
 
@@ -125,7 +127,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
         var color = shade()
         if (finished) color = color and 0xffffff
-        else if (!drewLens) color = if (Glass.tier == Tier.LOW) (if (light) 0xf2e4e7ec.toInt() else 0xf22a2c31.toInt()) else mix(color, 0x99505560.toInt(), 0.5f)
+        else if (!drewLens) color = if (Glass.solid) (if (light) 0xf2e4e7ec.toInt() else 0xf22a2c31.toInt()) else mix(color, 0x99505560.toInt(), 0.5f)
         color = mix(color, -1, lit)
         fill.color = color
         if (color ushr 24 > 0) canvas.drawRoundRect(box, r, r, fill)
@@ -158,7 +160,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     private fun drawLens(canvas: Canvas, r: Float): Boolean {
         val scene = source ?: return false
         val tier = Glass.tier
-        if (tier == Tier.LOW || GlassScene.snapshotting) return false
+        if (Glass.solid || GlassScene.snapshotting) return false
         getLocationInWindow(here)
         scene.getLocationInWindow(there)
         seenX = here[0]
@@ -173,7 +175,28 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
             l.draw(canvas, node, x, y, spec, if (tier == Tier.ULTRA) 1 else 2)
             return true
         }
-        return drawNative(canvas, scene, x, y, spec)
+        return if (tier == Tier.LOW) drawFrost(canvas, scene, x, y, r) else drawNative(canvas, scene, x, y, spec)
+    }
+
+    private var frost: BitmapShader? = null
+    private var frosted: Bitmap? = null
+    private val place = Matrix()
+
+    /** Frosted glass without a lens: one textured rounded rectangle, cheap on any TV. */
+    private fun drawFrost(canvas: Canvas, scene: GlassScene, x: Float, y: Float, r: Float): Boolean {
+        val snap = scene.snapshot() ?: return false
+        if (frosted !== snap) {
+            frosted = snap
+            frost = BitmapShader(snap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
+        place.setScale(GlassScene.SHRINK.toFloat(), GlassScene.SHRINK.toFloat())
+        place.postTranslate(-x, -y)
+        frost!!.setLocalMatrix(place)
+        image.shader = frost
+        canvas.drawRoundRect(box, r, r, image)
+        image.shader = null
+        if (scene.snapshotIsStale) postInvalidateDelayed(260)
+        return true
     }
 
     private fun drawNative(canvas: Canvas, scene: GlassScene, x: Float, y: Float, s: LensSpec): Boolean {

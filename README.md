@@ -1,6 +1,6 @@
 # Gen TV OS
 
-Android TV (Android 9 ve üstü) için tvOS 26 tarzında bir ana ekran: Sıvı Cam arayüz, Denetim Merkezi, ayarlar, profiller, telefonla kurulum ve **Gen Sinema**.
+Android TV (Android 9 ve üstü) için tvOS 27 tarzında bir ana ekran: Sıvı Cam arayüz, akışkan animasyonlar, Denetim Merkezi, klasörler, uygulama değiştirici, profiller, telefonla kurulum ve **Gen Sinema**.
 
 ## Yapı
 
@@ -26,6 +26,23 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde kumandayla, Android 14 telefon emülatöründe parmakla ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).
+
+## Özelleştirme
+
+| Yer | Seçenekler |
+| --- | --- |
+| Görünüm | Açık, koyu veya otomatik tema; yazı boyutu; hareket tarzı (sakin, akışkan, oyuncu) |
+| Sıvı Cam | Opaklık, buzlanma, kırılma, kenar ışığı, kalite |
+| Simgeler | Renkli, koyu, saydam, tek renk; köşe yuvarlaklığı, adlar, odak efekti ve boyutu |
+| Duvar kâğıdı | 12 manzara; saatlik, günlük veya günün ışığına göre değişim; bulanıklık, karartma |
+| Ana Ekran | Klasörler, sütun sayısı, Dock camı, saat, gizli uygulamalar |
+| Ekran koruyucu | Manzara seçimi, karışık sıra, saat ve yer adı |
+
+En sık kullanılanlar Denetim Merkezi'nin **Görünüm** sekmesindedir. Ana Ekran tuşuna iki kez basmak uygulama değiştiriciyi açar. Android, uygulamaların ekran görüntüsünü ana ekranlara vermediği için kartlarda uygulamanın kendi görseli kullanılır.
+
+## Duvar kâğıtları
+
+Resimler bu proje için yapay zekâ ile üretildi, sonra Real-ESRGAN ile 7680 x 4320'ye büyütüldü (`tools/upscale.py`, `wallpapers.yml`). Ana ekran 4K kopyayı kullanır. Ekran koruyucu, arayüzü 4K çizen cihazlarda 8K resmin içine doğru uçar. Kaynaklar `design/wallpapers`, sonuçlar `app/src/main/assets/wallpapers` klasöründedir.
 
 ## Dokunmatik ekran
 
@@ -76,6 +93,6 @@ Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içe
 
 ## Teşekkür
 
-Inter (SIL OFL 1.1), Phosphor Icons (MIT), Android Open Source Project çevirileri, LineageOS üzerinden (Apache 2.0), AndroidX Media3 (Apache 2.0). Lisans metinleri: `third_party`.
+Inter (SIL OFL 1.1), Phosphor Icons (MIT), Android Open Source Project çevirileri, LineageOS üzerinden (Apache 2.0), AndroidX Media3 (Apache 2.0). Duvar kâğıtlarını büyütmek için Real-ESRGAN (BSD 3-Clause) ve ncnn (BSD 3-Clause) kullanıldı. Lisans metinleri: `third_party`.
 
 Apple ile bağlantılı değildir. tvOS, Apple Inc. şirketinin ticari markasıdır.

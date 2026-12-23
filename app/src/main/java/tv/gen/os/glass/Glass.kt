@@ -15,7 +15,7 @@ enum class Tier { LOW, MEDIUM, HIGH, ULTRA }
  * Chooses the render path for every glass surface:
  *  - HIGH / ULTRA: AGSL lens on the GPU, live every frame (Android 13+)
  *  - MEDIUM: C++ lens on a quarter-resolution snapshot (every supported version)
- *  - LOW: tint and rim only
+ *  - LOW: a still, blurred picture of what lies behind, tint and rim
  */
 object Glass {
     var tier = Tier.MEDIUM
@@ -31,6 +31,9 @@ object Glass {
     var strength = 1f
         private set
     var contrast = false
+
+    /** Reduce Transparency: panels in one plain colour. */
+    var solid = false
         private set
     val gpuCapable = Build.VERSION.SDK_INT >= 33
 
@@ -50,6 +53,7 @@ object Glass {
             else -> automatic()
         }
         tier = if (s[Prefs.reduceTransparency]) Tier.LOW else minOf(wanted, best)
+        solid = s[Prefs.reduceTransparency]
         opacity = s[Prefs.glassOpacity] / 100f
         frost = s[Prefs.glassFrost] / 100f
         edge = s[Prefs.glassEdge] / 100f
