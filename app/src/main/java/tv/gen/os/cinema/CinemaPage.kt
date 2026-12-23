@@ -26,6 +26,9 @@ import android.view.View
 import android.widget.FrameLayout
 import tv.gen.os.core.Ui
 import tv.gen.os.R
+import tv.gen.os.core.Jelly
+import tv.gen.os.core.Motion
+import tv.gen.os.core.lerp
 import tv.gen.os.core.Os
 import tv.gen.os.core.Spring
 import tv.gen.os.core.fill
@@ -34,7 +37,12 @@ import tv.gen.os.core.place
 import tv.gen.os.core.u
 import tv.gen.os.core.ui
 import tv.gen.os.core.white
+import tv.gen.os.glass.GlassPanel
 import tv.gen.os.glass.GlassScene
+import tv.gen.os.ui.Avatar
+import tv.gen.os.ui.Clock
+import tv.gen.os.ui.drawIn
+import tv.gen.os.ui.glyph
 import tv.gen.os.home.Art
 import tv.gen.os.home.Backdrop
 import tv.gen.os.system.PairServer
@@ -45,21 +53,24 @@ import tv.gen.os.ui.QrView
 import tv.gen.os.ui.Shade
 import tv.gen.os.ui.Stage
 import tv.gen.os.ui.StatusPill
+import tv.gen.os.core.jelly
+import tv.gen.os.ui.catchTaps
 import tv.gen.os.ui.focusable
 import tv.gen.os.ui.lines
 
 /** Vertical poster in the tvOS 26 style. */
 @SuppressLint("ViewConstructor")
-private class Poster(ctx: Context, val title: Title, open: () -> Unit) : View(ctx) {
+private class Poster(ctx: Context, val title: Title, private val rank: Int = 0, open: () -> Unit) : View(ctx) {
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff24272d.toInt() }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val text = ctx.label("", 24, 600).paint
     private val box = RectF()
     private var ready = false
-    private val focus = Spring(0f, 0.32f, 0.74f) {
-        scaleX = 1f + 0.1f * it
-        scaleY = 1f + 0.1f * it
+    private val jelly = Jelly(this)
+    private val number = if (rank > 0) ctx.label("", 150, 850).paint else null
+    private val focus = Spring(0f, 0.32f, 0.72f) {
+        jelly.lift(1f + 0.1f * it, 1f + 0.1f * it)
         translationZ = it
         invalidate()
     }
@@ -94,6 +105,14 @@ private class Poster(ctx: Context, val title: Title, open: () -> Unit) : View(ct
         c.drawRoundRect(box, 24.u, 24.u, base)
         if (ready) c.drawRoundRect(box, 24.u, 24.u, art)
         else c.drawText(TextUtils.ellipsize(title.name, text, width - 32.u, TextUtils.TruncateAt.END).toString(), 16.u, height - 24.u, text)
+        number?.let { n ->
+            // Top 10: a large numeral stands in the lower corner of the poster.
+            n.textSize = 150.u
+            n.shader = LinearGradient(0f, height - 130.u, 0f, height.toFloat(), -1, white(0.55f), Shader.TileMode.CLAMP)
+            n.setShadowLayer(18.u, 0f, 4.u, 0xcc000000.toInt())
+            val s = rank.toString()
+            c.drawText(s, if (Ui.rtl) width - n.measureText(s) - 14.u else 14.u, height - 20.u, n)
+        }
         edge.strokeWidth = 1.6f.u
         edge.shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(), white(0.24f + 0.5f * f), white(0.05f + 0.2f * f), Shader.TileMode.CLAMP)
         box.inset(edge.strokeWidth / 2, edge.strokeWidth / 2)
@@ -147,6 +166,164 @@ class CinemaPage(stage: Stage) : Page(stage) {
         if (t.background.isNotEmpty()) backdrop.show(t.id) { Art.of(t.id, Images.load(t.background, 1280)) }
     }
 
+    // Sidebar ------------------------------------------------------------------------------------
+
+    private var refs: List<CatalogRef> = emptyList()
+    private var results: Array<List<Title>?> = emptyArray()
+
+    /** What the sidebar narrows the shelves to: "" = everything, a type, or an add-on's address. */
+    private var part = ""
+
+    private fun shows(c: CatalogRef) = part.isEmpty() || c.type == part || c.addon.url == part
+
+    private val side: Side = Side()
+    private val capsule: Capsule = Capsule(context, ground) { side.open() }
+
+    /** The collapsed sidebar: a small piece of glass with an arrow and the name of this place. */
+    private class Capsule(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel(ctx, scene, 32) {
+        private val t = ctx.label("", 28, 650, fixed = true).paint
+        private val arrow = ctx.glyph(R.drawable.ic_caret_right)
+        private var icon = ctx.glyph(R.drawable.ic_house_simple_fill)
+        var text = ctx.getString(R.string.home)
+            private set
+        val wide get() = (112.u + t.measureText(text) + 30.u).coerceAtMost(520.u)
+
+        init {
+            tint = 0x33000000
+            blur = 12.u
+            depth = 16.u
+            isSoundEffectsEnabled = false
+            setOnClickListener { open() }
+            isFocusable = false
+            contentDescription = ctx.getString(R.string.sidebar)
+        }
+
+        fun name(text: String, icon: Int) {
+            this.text = text
+            this.icon = context.glyph(icon)
+            layoutParams = layoutParams?.also { it.width = wide.roundToInt() }
+            invalidate()
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val mid = height / 2f
+            canvas.save()
+            if (!Ui.rtl) canvas.scale(-1f, 1f, 30.u, 0f)
+            arrow.setTint(white(0.6f))
+            arrow.drawIn(canvas, if (Ui.rtl) width - 42.u else 18.u, mid - 12.u, 24.u)
+            canvas.restore()
+            icon.drawIn(canvas, if (Ui.rtl) width - 88.u else 54.u, mid - 17.u, 34.u)
+            canvas.drawText(text, if (Ui.rtl) width - 102.u - t.measureText(text) else 102.u, mid - (t.ascent() + t.descent()) / 2, t)
+        }
+    }
+
+    /** Places of the cinema on a floating sheet of dark glass that swells out of the capsule. */
+    private inner class Side {
+        private val card = GlassPanel(context, ground, 56).apply {
+            tint = 0x8c14161a.toInt()
+            blur = 30.u
+            depth = 40.u
+            floats = true
+            visibility = INVISIBLE
+        }
+        private val time = context.label("", 27, 600, white(0.6f), fixed = true)
+        private val list = PillList(context)
+        private var chosen: PillRow? = null
+        private val fluid = !Motion.reduced && Motion.stretch > 0f
+        var shown = false
+            private set
+        private var tx = 0f
+        private val across = Spring(0f, 0.36f, if (fluid) 0.72f else 1f) { tx = it }
+        private val down = Spring(0f, 0.5f, if (fluid) 0.7f else 1f) { t ->
+            card.scaleX = lerp(capsule.width / WIDE.u, 1f, tx).coerceAtLeast(0.05f)
+            card.scaleY = lerp(64f / TALL, 1f, t).coerceAtLeast(0.03f)
+            card.alpha = (t * 5f).coerceIn(0f, 1f)
+            capsule.alpha = 1f - (t * 4f).coerceIn(0f, 1f)
+            card.visibility = if (t > 0.01f || shown) VISIBLE else INVISIBLE
+            for (i in 0 until card.childCount) card.getChildAt(i).alpha = ((t - 0.4f) * 2.2f).coerceIn(0f, 1f)
+            // The shelves step aside a little.
+            val push = t.coerceIn(0f, 1.1f)
+            for (v in listOf(body, name, facts, story)) {
+                v.translationX = push * 130.u * Ui.dir
+                if (v !== body) v.alpha = 1f - 0.75f * push.coerceIn(0f, 1f)
+            }
+            body.alpha = 1f - 0.45f * push.coerceIn(0f, 1f)
+        }
+
+        fun attach() {
+            place(capsule, 48, 34, capsule.wide / Ui.scale, 64)
+            place(card, 40, 28, WIDE, TALL + Ui.below)
+            card.pivotX = if (Ui.rtl) WIDE.u else 0f
+            card.pivotY = 0f
+            val p = Os.profiles.current
+            card.place(Avatar(context, p.initial, p.color), 34, 30, 60, 60)
+            card.place(context.label(p.name, 29, 650).lines(1), 110, 42, 190, 40)
+            card.place(time, 312, 44, 100, 40).gravity = Gravity.END
+            card.place(list, 6, 112, WIDE - 12, TALL - 130 + Ui.below)
+            card.catchTaps()
+        }
+
+        private fun row(name: String, icon: Int, key: String) {
+            val r = PillRow(context, name, icon = context.glyph(icon)) {
+                part = key
+                capsule.name(name, icon)
+                close()
+                row = 0
+                if (refs.isNotEmpty()) show(refs, results)
+            }
+            if (key == part) {
+                r.checked = true
+                chosen = r
+            }
+            list.row(r, 64, 8)
+        }
+
+        private fun fill() {
+            list.body.removeAllViews()
+            chosen = null
+            row(context.getString(R.string.home), R.drawable.ic_house_simple_fill, "")
+            row(context.getString(R.string.movies), R.drawable.ic_film_slate_fill, "movie")
+            row(context.getString(R.string.series), R.drawable.ic_television_simple_fill, "series")
+            val from = refs.map { it.addon }.distinctBy { it.url }
+            if (from.isNotEmpty()) list.header(context.getString(R.string.channels))
+            from.forEach { row(it.name, R.drawable.ic_puzzle_piece_fill, it.url) }
+            list.row(PillRow(context, context.getString(R.string.add_addon), icon = context.glyph(R.drawable.ic_plus)) {
+                close()
+                stage.push(LinkPage(stage, LinkPage.Mode.ADDON))
+            }, 64, 8)
+            list.row(PillRow(context, context.getString(R.string.settings), icon = context.glyph(R.drawable.ic_gear_six_fill)) {
+                close()
+                stage.openSettings("cinema")
+            }, 64, 8)
+        }
+
+        fun open() {
+            if (shown) return
+            shown = true
+            time.text = Clock.now(context)
+            fill()
+            body.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+            this@CinemaPage.open.isFocusable = false
+            across.to(1f)
+            down.to(1f)
+            Os.sounds.move()
+            chosen?.requestFocus()
+        }
+
+        fun close() {
+            if (!shown) return
+            shown = false
+            body.descendantFocusability = FOCUS_AFTER_DESCENDANTS
+            this@CinemaPage.open.isFocusable = true
+            this@CinemaPage.focusFirst()
+            across.to(0f)
+            down.to(0f)
+        }
+
+        fun covers(e: MotionEvent) = shown && if (Ui.rtl) e.x > width - (WIDE + 40 + Ui.ox).u else e.x < (WIDE + 40 + Ui.ox).u
+    }
+
     init {
         clipChildren = false
         ground.fill(backdrop)
@@ -160,6 +337,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         place(open, 730, 760, 460, 72)
         place(pill, 1640, 56, 224, 60)
         open.visibility = INVISIBLE
+        side.attach()
         load()
     }
 
@@ -167,6 +345,8 @@ class CinemaPage(stage: Stage) : Page(stage) {
         Cinema.prepare { r ->
             if (r.isFailure) return@prepare problem()
             loadedFor = r.getOrThrow().joinToString { it.url }
+            part = ""
+            capsule.name(context.getString(R.string.home), R.drawable.ic_house_simple_fill)
             val refs = r.getOrThrow().flatMap { it.catalogs }.filter { it.browsable }.take(16)
             if (refs.isEmpty()) return@prepare problem(R.string.cinema_empty)
             var left = refs.size
@@ -189,11 +369,14 @@ class CinemaPage(stage: Stage) : Page(stage) {
     }
 
     private fun show(refs: List<CatalogRef>, results: Array<List<Title>?>) {
+        this.refs = refs
+        this.results = results
         val keepRow = row
         val keepAt = shelves.map { it.at }
         shelves.clear()
         body.removeAllViews()
         refs.forEachIndexed { i, c ->
+            if (!shows(c)) return@forEachIndexed
             val titles = results[i]?.takeIf { it.isNotEmpty() } ?: return@forEachIndexed
             val kind = when (c.type) {
                 "movie" -> context.getString(R.string.movies)
@@ -208,7 +391,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             body.addView(strip, LayoutParams(maxOf(Ui.width, Ui.ox + 192 + titles.size * STEP).ui, Poster.H.ui, if (Ui.rtl) Gravity.RIGHT else Gravity.LEFT).apply { topMargin = (y + 56).ui })
             val index = shelves.size
             val posters = titles.mapIndexed { k, t ->
-                Poster(context, t) {
+                Poster(context, t, if (c.id == "top" && k < 10) k + 1 else 0) {
                     row = index
                     shelves.getOrNull(index)?.at = k
                     stage.push(DetailPage(stage, t))
@@ -217,7 +400,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             posters.forEachIndexed { k, p -> strip.place(p, 96 + k * STEP, 0, Poster.W, Poster.H) }
             shelves += Shelf(c.name, head, strip, posters).apply { at = keepAt.getOrElse(shelves.size) { 0 }.coerceIn(posters.indices) }
         }
-        if (shelves.isEmpty()) return problem()
+        if (shelves.isEmpty()) return problem(if (part.isEmpty()) R.string.cinema_offline else R.string.cinema_empty)
         body.layoutParams = body.layoutParams.apply { height = maxOf(shelves.size * PITCH, Ui.height.toInt()).ui }
         status.visibility = INVISIBLE
         open.visibility = INVISIBLE
@@ -252,6 +435,11 @@ class CinemaPage(stage: Stage) : Page(stage) {
     }
 
     private fun drag(e: MotionEvent): Boolean {
+        if (side.shown) {
+            if (side.covers(e)) return false
+            if (e.actionMasked == MotionEvent.ACTION_DOWN) side.close()
+            return true
+        }
         if (shelves.isEmpty()) return false
         if (e.actionMasked == MotionEvent.ACTION_DOWN) {
             val y = (e.y - TOP.u + scroll.value) / PITCH.u
@@ -262,7 +450,8 @@ class CinemaPage(stage: Stage) : Page(stage) {
         val b = !rows.dragging && across.feed(e)
         // Rows that faded out behind the title are still there, but must not be tapped.
         val faded = e.actionMasked == MotionEvent.ACTION_DOWN && e.y < (TOP + 30).u &&
-            !(e.y < pill.bottom && e.x >= pill.left && e.x <= pill.right)
+            !(e.y < pill.bottom && e.x >= pill.left && e.x <= pill.right) &&
+            !(e.y < capsule.bottom && e.x >= capsule.left && e.x <= capsule.right)
         return a || b || faded
     }
 
@@ -311,6 +500,20 @@ class CinemaPage(stage: Stage) : Page(stage) {
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val inward = if (Ui.rtl) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        val outward = if (Ui.rtl) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT
+        if (side.shown) {
+            if (e.keyCode == inward) {
+                if (e.action == KeyEvent.ACTION_DOWN) side.close()
+                return true
+            }
+            return super.dispatchKeyEvent(e)
+        }
+        // Left of the first poster lies the sidebar.
+        if (e.keyCode == outward && e.repeatCount == 0 && (shelves.isEmpty() || shelves[row].at == 0)) {
+            if (e.action == KeyEvent.ACTION_DOWN) side.open()
+            return true
+        }
         if (shelves.isEmpty()) return super.dispatchKeyEvent(e)
         val s = shelves[row]
         val moved = when (e.keyCode) {
@@ -323,11 +526,15 @@ class CinemaPage(stage: Stage) : Page(stage) {
         if (e.action == KeyEvent.ACTION_DOWN && moved != null) {
             moved()
             select()
-        }
+        } else if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) findFocus()?.jelly?.bump(Motion.towardsX, Motion.towardsY)
         return true
     }
 
     override fun back(): Boolean {
+        if (side.shown) {
+            side.close()
+            return true
+        }
         val s = shelves.getOrNull(row) ?: return false
         if (Touch.active) return false // The finger scrolls back by itself.
         if (row == 0 && s.at == 0) return false
@@ -340,6 +547,8 @@ class CinemaPage(stage: Stage) : Page(stage) {
         const val TOP = 452
         const val PITCH = 436
         const val STEP = 246
+        const val WIDE = 440
+        const val TALL = 1024
     }
 }
 

@@ -27,7 +27,6 @@ start	Los
 start_after	Starten nach
 minutes	%1$d Minuten
 scenes	Szenen
-all	Alle
 sleep_timer	Sleep-Timer
 software	Software
 restart_ui	Oberfläche neu starten
@@ -59,3 +58,66 @@ network_settings	Netzwerkeinstellungen
 tap_start	Zum Starten tippen oder OK drücken
 move_hint_touch	Apps an ihren Platz ziehen, dann auf eine leere Stelle tippen
 open_here	Auf diesem Gerät öffnen
+always	Immer
+blur	Unschärfe
+caption_classic	Klassisch
+caption_clear	Transparenter Hintergrund
+caption_large	Großer Text
+caption_outline	Kontur
+caption_style	Untertitelstil
+change_wallpaper	Automatisch wechseln
+channels	Kanäle & Apps
+corners	Ecken
+dim	Abdunkeln
+dock_glass	Dock-Glas
+every_day	Täglich
+every_hour	Stündlich
+focus	Fokus
+focus_glow	Leuchten
+focus_lift	Anheben und neigen
+focus_ring	Ring
+focus_size	Größe im Fokus
+focus_style	Fokuseffekt
+folder	Ordner
+folder_name	Ordnername
+from_folder	Aus Ordner entfernen
+glass_default	Zurück zum tvOS-Aussehen
+glass_edge	Kantenlicht
+glass_frost	Mattierung
+glass_opacity	Klar bis deckend
+home	Start
+icon_color	Farbe
+icon_names	App-Namen
+icon_style	Symbolstil
+icons	Symbole
+look_note	Glas, Farben, Text und Bewegung.
+more_looks	Weitere Optionen
+motion	Bewegung
+motion_calm	Ruhig
+motion_fluid	Fließend
+motion_playful	Verspielt
+new_folder	Neuer Ordner
+no_recent	Noch keine zuletzt benutzten Apps
+rename	Umbenennen
+show_place	Ort anzeigen
+shuffle	Zufällig
+sidebar	Seitenleiste
+switcher	App-Umschalter
+text_size	Textgröße
+text_size_note	Wähle die Größe, die du von deinem Platz aus am besten lesen kannst.
+text_size_sample	So sehen Texte in Menüs, Einstellungen und Beschreibungen aus.
+theme	Design
+theme_dark	Dunkel
+theme_light	Hell
+time_of_day	Tageszeit
+to_folder	In Ordner verschieben
+ungroup	Gruppierung aufheben
+wall_aurora	Nordlichter
+wall_cappadocia	Kappadokien
+wall_city	Stadt bei Nacht
+wall_earth	Erde
+wall_forest	Wald
+wall_jelly	Quallen
+wall_liquid	Flüssig
+wall_silk	Seide
+when_focused	Bei Fokus

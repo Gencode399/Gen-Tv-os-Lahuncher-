@@ -32,8 +32,14 @@ class Catalog(private val stage: Stage) {
         "accessibility" -> accessibility()
         "control" -> control()
         "glass" -> glass()
+        "look" -> look()
+        "home" -> home()
+        "saver" -> saver()
+        "icons" -> icons()
+        "wallpaper" -> wallpapers()
         "profiles" -> profiles()
         "general" -> general()
+        "cinema" -> cinema()
         else -> null
     }
 
@@ -41,8 +47,8 @@ class Catalog(private val stage: Stage) {
         buildList {
             add(Row.Link(s(R.string.general)) { general() })
             add(Row.Link(s(R.string.profiles)) { profiles() })
+            add(Row.Link(s(R.string.appearance)) { look() })
             add(Row.Link(s(R.string.home_screen)) { home() })
-            add(Row.Link(s(R.string.glass)) { glass() })
             add(Row.Link(s(R.string.control_center)) { control() })
             add(Row.Link(s(R.string.video_audio)) { media() })
             add(Row.Link(s(R.string.screen_saver)) { saver() })
@@ -59,9 +65,9 @@ class Catalog(private val stage: Stage) {
         if (!opened) stage.toast(s(R.string.not_supported))
     }
 
-    private fun <T : Any> choice(title: Int, pref: Pref<T>, note: String = "", options: List<Pair<T, String>>, preview: Boolean = false, icon: Int = 0, then: () -> Unit = {}) =
+    private fun <T : Any> choice(title: Int, pref: Pref<T>, note: String = "", options: List<Pair<T, String>>, show: Show = Show.ICON, icon: Int = 0, then: () -> Unit = {}) =
         Row.Link(s(title), options.firstOrNull { it.first == store[pref] }?.second.orEmpty(), note) {
-            Screen(s(title), icon, note, preview) {
+            Screen(s(title), icon, note, show) {
                 options.map { (v, name) ->
                     Row.Pick(name, store[pref] == v) {
                         store[pref] = v
@@ -234,29 +240,70 @@ class Catalog(private val stage: Stage) {
 
     // Look and feel ------------------------------------------------------------------------------
 
+    /** Everything about how the system looks and moves, in one place. */
+    private fun look() = Screen(s(R.string.appearance), R.drawable.ic_paint_brush_fill, s(R.string.look_note)) {
+        listOf(
+            choice(R.string.theme, Prefs.theme, s(R.string.theme_note), listOf("dark", "light", "auto").map { it to s(Looks.theme(it)) }, icon = R.drawable.ic_moon_stars_fill) { Os.applyProfile() },
+            Row.Act(s(R.string.text_size), "${store[Prefs.textSize] + 1}", s(R.string.text_size_note), chevron = true) { stage.push(TextSizePage(stage)) },
+            Row.Toggle(s(R.string.bold_text), Prefs.boldText) { Os.applyProfile() },
+            Row.Link(s(R.string.glass)) { glass() },
+            choice(R.string.motion, Prefs.motion, s(R.string.motion_note), listOf("calm", "fluid", "playful").map { it to s(Looks.motion(it)) }, icon = R.drawable.ic_waves_fill) { Os.applyProfile() },
+            Row.Header(s(R.string.home_screen)),
+            Row.Link(s(R.string.wallpaper), Art.nameOf(ctx, Art.current())) { wallpapers() },
+            Row.Link(s(R.string.icons)) { icons() },
+            Row.Toggle(s(R.string.dock_glass), Prefs.dockGlass),
+            Row.Toggle(s(R.string.show_clock), Prefs.showClock),
+        )
+    }
+
     private fun home() = Screen(s(R.string.home_screen), R.drawable.ic_house_simple_fill) {
         listOf(
-            choice(R.string.wallpaper, Prefs.wallpaper, options = Art.WALLPAPERS.map { it to wallpaperName(it) }, icon = R.drawable.ic_image_fill),
-            choice(R.string.top_shelf, Prefs.topShelf, s(R.string.top_shelf_note), listOf("app" to s(R.string.shelf_app), "wallpaper" to s(R.string.wallpaper))),
+            Row.Link(s(R.string.wallpaper), Art.nameOf(ctx, Art.current())) { wallpapers() },
+            Row.Link(s(R.string.icons)) { icons() },
             choice(R.string.icons_per_row, Prefs.columns, options = listOf(5 to "5", 6 to "6", 7 to "7")),
+            choice(R.string.top_shelf, Prefs.topShelf, s(R.string.top_shelf_note), listOf("app" to s(R.string.shelf_app), "wallpaper" to s(R.string.wallpaper))),
+            Row.Toggle(s(R.string.dock_glass), Prefs.dockGlass),
+            Row.Toggle(s(R.string.show_clock), Prefs.showClock),
+            Row.Act(s(R.string.switcher), note = s(R.string.switcher_note)) { stage.openSwitcher() },
             Row.Link(s(R.string.hidden_apps), Os.apps.hiddenIds().size.toString()) { hiddenApps() },
-            Row.Act(s(R.string.reset_layout)) {
+            Row.Act(s(R.string.reset_layout), destructive = true) {
                 store[Prefs.order] = ""
                 store[Prefs.hidden] = ""
+                store[Prefs.folders] = ""
                 Os.apps.changed()
                 stage.toast(s(R.string.done))
             },
         )
     }
 
-    private fun wallpaperName(id: String) = s(
-        when (id) {
-            "bosphorus" -> R.string.wall_bosphorus
-            "dunes" -> R.string.wall_dunes
-            "reef" -> R.string.wall_reef
-            else -> R.string.wall_alpine
+    private fun wallpapers() = Screen(s(R.string.wallpaper), show = Show.WALLPAPER) {
+        listOf(
+            choice(R.string.change_wallpaper, Prefs.wallShuffle, s(R.string.change_wallpaper_note), listOf(
+                "off" to s(R.string.never), "hour" to s(R.string.every_hour), "day" to s(R.string.every_day), "light" to s(R.string.time_of_day),
+            ), Show.WALLPAPER),
+            Row.Slide(s(R.string.blur), Prefs.wallBlur, 0..100, 10),
+            Row.Slide(s(R.string.dim), Prefs.wallDim, 0..100, 10),
+            Row.Header(s(R.string.scenes)),
+        ) + Art.WALLPAPERS.map { id ->
+            Row.Pick(Art.nameOf(ctx, id), Art.current() == id, shows = id) {
+                store[Prefs.wallShuffle] = "off"
+                store[Prefs.wallpaper] = id
+            }
         }
-    )
+    }
+
+    private fun icons() = Screen(s(R.string.icons), show = Show.ICONS) {
+        fun tint(i: Int) = s(R.string.color) + " ${i + 1}"
+        buildList {
+            add(choice(R.string.icon_style, Prefs.iconStyle, options = listOf("color", "dark", "clear", "tinted").map { it to s(Looks.icon(it)) }, show = Show.ICONS))
+            if (store[Prefs.iconStyle] == "tinted") add(Row.Slide(s(R.string.color), Prefs.iconTint, 0..tv.gen.os.home.AppTile.TINTS.size - 1, 1, name = { "${it + 1}" }))
+            add(Row.Slide(s(R.string.corners), Prefs.iconCorner, 5..50, 3))
+            add(choice(R.string.icon_names, Prefs.iconNames, options = listOf("focus" to s(R.string.when_focused), "always" to s(R.string.always), "never" to s(R.string.never)), show = Show.ICONS))
+            add(Row.Header(s(R.string.focus)))
+            add(choice(R.string.focus_style, Prefs.focusStyle, options = listOf("lift" to s(R.string.focus_lift), "glow" to s(R.string.focus_glow), "ring" to s(R.string.focus_ring)), show = Show.ICONS))
+            add(Row.Slide(s(R.string.focus_size), Prefs.focusLift, 0..200, 20))
+        }
+    }
 
     private fun hiddenApps() = Screen(s(R.string.hidden_apps), R.drawable.ic_eye_slash) {
         Os.apps.all().map { a ->
@@ -265,7 +312,7 @@ class Catalog(private val stage: Stage) {
         }
     }
 
-    private fun glass() = Screen(s(R.string.glass), R.drawable.ic_drop_half_fill, s(R.string.glass_note)) {
+    private fun glass() = Screen(s(R.string.glass), R.drawable.ic_drop_half_fill, s(R.string.glass_note), Show.GLASS) {
         val names = buildList {
             add("auto" to s(R.string.automatic))
             add("low" to s(R.string.q_low))
@@ -276,12 +323,19 @@ class Catalog(private val stage: Stage) {
             }
         }
         listOf(
-            choice(R.string.quality, Prefs.quality, s(if (Glass.gpuCapable) R.string.quality_note else R.string.quality_note_old), names, preview = true) {
+            choice(R.string.quality, Prefs.quality, s(if (Glass.gpuCapable) R.string.quality_note else R.string.quality_note_old), names, Show.GLASS) {
                 if (store[Prefs.quality] == "auto") store[Prefs.autoTier] = -1
                 Glass.configure()
             },
-            choice(R.string.appearance, Prefs.glassTint, options = listOf("clear" to s(R.string.glass_clear), "tinted" to s(R.string.glass_tinted)), preview = true) { Glass.configure() },
-            choice(R.string.refraction, Prefs.refraction, options = listOf(40, 70, 100, 140, 180).map { it to "$it%" }, preview = true) { Glass.configure() },
+            Row.Slide(s(R.string.glass_opacity), Prefs.glassOpacity, 0..100, 5, s(R.string.glass_opacity_note)) { Glass.configure() },
+            Row.Slide(s(R.string.glass_frost), Prefs.glassFrost, 0..300, 25) { Glass.configure() },
+            Row.Slide(s(R.string.refraction), Prefs.refraction, 0..200, 20) { Glass.configure() },
+            Row.Slide(s(R.string.glass_edge), Prefs.glassEdge, 0..200, 20) { Glass.configure() },
+            Row.Act(s(R.string.glass_default)) {
+                listOf(Prefs.glassOpacity, Prefs.glassFrost, Prefs.refraction, Prefs.glassEdge).forEach { store[it] = it.def }
+                Glass.configure()
+                stage.renew(true)
+            },
         )
     }
 
@@ -300,18 +354,28 @@ class Catalog(private val stage: Stage) {
             Row.Toggle(s(R.string.reduce_motion), Prefs.reduceMotion, s(R.string.reduce_motion_note)) { Os.applyProfile() },
             Row.Toggle(s(R.string.reduce_transparency), Prefs.reduceTransparency, s(R.string.reduce_transparency_note)) { Os.applyProfile() },
             Row.Toggle(s(R.string.contrast), Prefs.contrast) { Os.applyProfile() },
-            Row.Toggle(s(R.string.bold_text), Prefs.boldText) { stage.recreate() },
+            Row.Act(s(R.string.text_size), "${store[Prefs.textSize] + 1}", s(R.string.text_size_note), chevron = true) { stage.push(TextSizePage(stage)) },
+            Row.Toggle(s(R.string.bold_text), Prefs.boldText) { Os.applyProfile() },
             Row.Act(s(R.string.system_accessibility), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openAccessibility(ctx)) },
         )
     }
 
-    private fun saver() = Screen(s(R.string.screen_saver), R.drawable.ic_mountains_fill, s(R.string.saver_note)) {
+    private fun saver() = Screen(s(R.string.screen_saver), note = s(R.string.saver_note), show = Show.SAVER) {
         listOf(
             Row.Act(s(R.string.start_now)) { stage.show(Saver(ctx)) },
             choice(R.string.start_after, Prefs.saverAfter, options = listOf(0 to s(R.string.never), 2 to s(R.string.minutes, 2), 5 to s(R.string.minutes, 5), 10 to s(R.string.minutes, 10), 30 to s(R.string.minutes, 30))),
-            choice(R.string.scenes, Prefs.saverScene, options = listOf("all" to s(R.string.all)) + Art.WALLPAPERS.map { it to wallpaperName(it) }),
             Row.Toggle(s(R.string.show_clock), Prefs.saverClock),
-        )
+            Row.Toggle(s(R.string.show_place), Prefs.saverPlace),
+            Row.Toggle(s(R.string.shuffle), Prefs.saverShuffle, s(R.string.shuffle_note)),
+            Row.Header(s(R.string.scenes)),
+        ) + Art.WALLPAPERS.map { id ->
+            val on = store[Prefs.saverScenes].split(',').filter { it in Art.WALLPAPERS }.ifEmpty { Art.WALLPAPERS }
+            Row.Pick(Art.nameOf(ctx, id), id in on) {
+                val now = if (id in on) on - id else on + id
+                // At least one scene stays; all of them is stored as nothing.
+                if (now.isNotEmpty()) store[Prefs.saverScenes] = if (now.size == Art.WALLPAPERS.size) "" else Art.WALLPAPERS.filter { it in now }.joinToString(",")
+            }
+        }
     }
 
     private fun media() = Screen(s(R.string.video_audio), R.drawable.ic_television_simple_fill, s(R.string.opens_system)) {
@@ -350,6 +414,9 @@ class Catalog(private val stage: Stage) {
             })
             add(Row.Act(s(R.string.add_addon), chevron = true, note = s(R.string.add_addon_note)) { stage.push(LinkPage(stage, LinkPage.Mode.ADDON)) })
             add(Row.Toggle(s(R.string.resume), Prefs.resume, s(R.string.resume_note)))
+            add(choice(R.string.caption_style, Prefs.captions, options = listOf(
+                "outline" to s(R.string.caption_outline), "classic" to s(R.string.caption_classic), "large" to s(R.string.caption_large), "clear" to s(R.string.caption_clear),
+            )))
             add(Row.Header(s(R.string.addons)))
             Cinema.addons().forEach { a ->
                 add(Row.Act(a.name, a.version, a.description) {

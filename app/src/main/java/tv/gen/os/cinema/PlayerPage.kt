@@ -26,6 +26,8 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import tv.gen.os.R
+import tv.gen.os.core.Os
+import tv.gen.os.core.Prefs
 import tv.gen.os.core.Spring
 import tv.gen.os.core.label
 import tv.gen.os.core.place
@@ -50,9 +52,10 @@ fun play(stage: Stage, id: String, title: String, url: String, headers: Map<Stri
 private class PlayerPage(stage: Stage, private val id: String, title: String, url: String, headers: Map<String, String>) : Page(stage), Player.Listener {
     private val surface = SurfaceView(context)
     private val player: ExoPlayer
-    private val captions = context.label("", 44, 600).apply {
+    private val captionStyle = Os.store[Prefs.captions]
+    private val captions = context.label("", if (captionStyle == "large") 62 else 44, if (captionStyle == "large") 700 else 600).apply {
         gravity = Gravity.CENTER
-        setShadowLayer(6.u, 0f, 2.u, 0xff000000.toInt())
+        if (captionStyle == "outline" || captionStyle == "large") setShadowLayer(6.u, 0f, 2.u, 0xff000000.toInt())
     }
     private var released = false
     private val bar = Bar()
@@ -171,7 +174,16 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
     }
 
     override fun onCues(group: CueGroup) {
-        captions.text = group.cues.mapNotNull { it.text }.joinToString("\n")
+        val text = group.cues.mapNotNull { it.text }.joinToString("\n")
+        val back = when (captionStyle) {
+            "classic" -> 0xd9000000.toInt()
+            "clear" -> 0x66000000
+            else -> 0
+        }
+        // The box follows the lines instead of filling the width of the picture.
+        captions.text = if (back == 0) text else android.text.SpannableString(text).apply {
+            setSpan(android.text.style.BackgroundColorSpan(back), 0, length, 0)
+        }
     }
 
     override fun onPlaybackStateChanged(state: Int) {

@@ -27,7 +27,6 @@ start	ابدأ
 start_after	البدء بعد
 minutes	%1$d دقيقة
 scenes	المشاهد
-all	الكل
 sleep_timer	مؤقت النوم
 software	البرنامج
 restart_ui	إعادة تشغيل الواجهة
@@ -59,3 +58,66 @@ network_settings	إعدادات الشبكة
 tap_start	المس الشاشة أو اضغط على OK للبدء
 move_hint_touch	اسحب التطبيقات إلى مكانها ثم المس مساحة فارغة
 open_here	فتح على هذا الجهاز
+always	دائمًا
+blur	الضبابية
+caption_classic	كلاسيكي
+caption_clear	خلفية شفافة
+caption_large	نص كبير
+caption_outline	محدد
+caption_style	نمط الترجمة
+change_wallpaper	تغيير تلقائي
+channels	القنوات والتطبيقات
+corners	الزوايا
+dim	تعتيم
+dock_glass	زجاج Dock
+every_day	كل يوم
+every_hour	كل ساعة
+focus	التركيز
+focus_glow	توهج
+focus_lift	رفع وإمالة
+focus_ring	حلقة
+focus_size	الحجم عند التركيز
+focus_style	تأثير التركيز
+folder	مجلد
+folder_name	اسم المجلد
+from_folder	إخراج من المجلد
+glass_default	العودة إلى مظهر tvOS
+glass_edge	ضوء الحافة
+glass_frost	التجميد
+glass_opacity	من الشفاف إلى المعتم
+home	الرئيسية
+icon_color	ملون
+icon_names	أسماء التطبيقات
+icon_style	نمط الأيقونات
+icons	الأيقونات
+look_note	الزجاج والألوان والنص والحركة.
+more_looks	خيارات أخرى
+motion	الحركة
+motion_calm	هادئة
+motion_fluid	انسيابية
+motion_playful	مرحة
+new_folder	مجلد جديد
+no_recent	لا توجد تطبيقات حديثة بعد
+rename	إعادة تسمية
+show_place	إظهار المكان
+shuffle	عشوائي
+sidebar	الشريط الجانبي
+switcher	مبدّل التطبيقات
+text_size	حجم النص
+text_size_note	اختر الحجم الأسهل للقراءة من مكان جلوسك.
+text_size_sample	هكذا سيظهر النص في القوائم والإعدادات والأوصاف.
+theme	السمة
+theme_dark	داكن
+theme_light	فاتح
+time_of_day	وقت اليوم
+to_folder	نقل إلى مجلد
+ungroup	فك التجميع
+wall_aurora	الشفق القطبي
+wall_cappadocia	كابادوكيا
+wall_city	المدينة ليلًا
+wall_earth	الأرض
+wall_forest	غابة
+wall_jelly	قناديل البحر
+wall_liquid	سائل
+wall_silk	حرير
+when_focused	عند التركيز

@@ -42,8 +42,32 @@ object Os {
 
     fun applyProfile() {
         Motion.reduced = store[Prefs.reduceMotion]
+        Motion.stretch = when (store[Prefs.motion]) {
+            "calm" -> 0f
+            "playful" -> 1.7f
+            else -> 1f
+        }
+        Ui.text = Ui.TEXT[store[Prefs.textSize].coerceIn(Ui.TEXT.indices)]
+        applyTheme()
         Glass.configure()
     }
+
+    /** Automatic follows the clock. Returns true when it changed. */
+    fun applyTheme(): Boolean {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val light = when (store[Prefs.theme]) {
+            "light" -> true
+            "auto" -> hour in 7..18
+            else -> false
+        }
+        return (light != Ui.light).also { Ui.light = light }
+    }
+
+    /** Changes with everything the Home Screen draws once and keeps. */
+    fun homeLook(): Int = listOf(
+        Ui.look, store[Prefs.dockGlass], store[Prefs.showClock], store[Prefs.iconStyle], store[Prefs.iconTint], store[Prefs.iconCorner],
+        store[Prefs.iconNames], store[Prefs.focusStyle], store[Prefs.focusLift], store[Prefs.wallBlur], store[Prefs.wallDim],
+    ).hashCode()
 
     /** Runs [work] off the main thread and delivers its result back on it. */
     fun <T> async(work: () -> T, done: (Result<T>) -> Unit) {

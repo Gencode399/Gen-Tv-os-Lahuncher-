@@ -48,6 +48,18 @@ object Ui {
         return (now != pixels).also { pixels = now }
     }
 
+    /** The user's text size. Headlines grow only half as much, so they keep their place. */
+    var text = 1f
+    val TEXT = floatArrayOf(0.88f, 0.94f, 1f, 1.08f, 1.16f, 1.24f, 1.32f)
+
+    /** Settings, dialogs and menus on light instead of dark glass. */
+    var light = false
+
+    fun ink(alpha: Float = 1f, light: Boolean = this.light) = if (light) (white(alpha * 0.9f + if (alpha > 0.9f) 0.1f else 0f) and 0xff000000.toInt()) or 0x101216 else white(alpha)
+
+    /** Changes when text size, weight or colours do, so open screens know that they must be drawn again. */
+    val look get() = (Os.store[Prefs.textSize] * 2 + (if (light) 1 else 0)) * 2 + if (Os.store[Prefs.boldText]) 1 else 0
+
     /** Arabic, Persian, Hebrew and Urdu read from the right, so [place] mirrors the whole layout. */
     var rtl = false
 
@@ -83,6 +95,21 @@ interface Wide {
     val lift: Float get() = 0f
 }
 
+/** A part of the interface that follows the light or dark appearance. Everything else is always dark. */
+interface Toned {
+    val light: Boolean
+}
+
+val View.onLight: Boolean
+    get() {
+        var p: android.view.ViewParent? = parent
+        while (p != null) {
+            if (p is Toned) return p.light
+            p = p.parent
+        }
+        return false
+    }
+
 /** Full-screen group for content that moves together. */
 @SuppressLint("ViewConstructor")
 class Layer(ctx: Context, override val lift: Float = 0f) : FrameLayout(ctx), Wide {
@@ -107,12 +134,12 @@ fun <V : View> ViewGroup.place(view: V, x: Number, y: Number, w: Number? = null,
 
 fun ViewGroup.fill(view: View) = addView(view, FrameLayout.LayoutParams(-1, -1))
 
-fun Context.label(text: CharSequence, size: Number, weight: Int = 500, color: Int = -1): TextView {
+fun Context.label(text: CharSequence, size: Number, weight: Int = 500, color: Int = -1, fixed: Boolean = false): TextView {
     val base = this
     return TextView(this).apply {
         this.text = text
         typeface = Ui.face(base, if (Os.booted && Os.store[Prefs.boldText]) weight + 150 else weight)
-        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size.u)
+        setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size.u * if (fixed) 1f else 1f + (Ui.text - 1f) * if (size.toFloat() > 34f) 0.5f else 1f)
         setTextColor(color)
         includeFontPadding = false
         if (Ui.rtl) gravity = Gravity.TOP or Gravity.RIGHT

@@ -22,7 +22,11 @@ import tv.gen.os.core.place
 import tv.gen.os.R
 import tv.gen.os.cinema.CinemaPage
 import tv.gen.os.control.ControlCenter
+import tv.gen.os.core.Jelly
+import tv.gen.os.core.Motion
 import tv.gen.os.core.Os
+import tv.gen.os.core.jelly
+import tv.gen.os.core.lerp
 import tv.gen.os.core.Prefs
 import tv.gen.os.core.Spring
 import tv.gen.os.core.fill
@@ -54,6 +58,38 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
 
     private var last: View? = null
 
+    /** Appearance this page was built with. */
+    var look = Ui.look
+
+    /** The same page in the current appearance, or null when it does not depend on it. */
+    open fun fresh(): Page? = null
+
+    /** Where on the screen it came from, in pixels. It opens out of this shape and returns into it. */
+    var origin: android.graphics.RectF? = null
+    private var hole: android.graphics.Rect? = null
+    private var holeRadius = 0f
+
+    /** Shows only this part of the page; null shows everything. */
+    fun window(r: android.graphics.Rect?, radius: Float = 0f) {
+        hole = r
+        holeRadius = radius
+        if (r == null) {
+            clipToOutline = false
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            return
+        }
+        if (!clipToOutline) {
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) {
+                    hole?.let { o.setRoundRect(it, holeRadius) }
+                    o.alpha = 0f
+                }
+            }
+            clipToOutline = true
+        }
+        invalidateOutline()
+    }
+
     abstract fun focusFirst()
     open fun back(): Boolean = false
     open fun shown() {}
@@ -72,6 +108,9 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
     open fun gone() {}
     open fun focusables(): List<View> = emptyList()
 
+    /** The appearance this page should have now. */
+    open fun wanted() = Ui.look
+
     fun rememberFocus() {
         last = findFocus()
     }
@@ -82,7 +121,9 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
     }
 
     override fun focusSearch(focused: View?, direction: Int): View? =
-        FocusFinder.getInstance().findNextFocus(this, focused, direction)
+        FocusFinder.getInstance().findNextFocus(this, focused, direction) ?: null.also {
+            if (!Touch.active) focused?.jelly?.bump(Motion.towardsX, Motion.towardsY)
+        }
 }
 
 /** Owns the page stack, the overlays above it and everything they need to feel like one system. */
@@ -144,7 +185,56 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
 
     fun isTop(p: Page) = pages.lastOrNull() === p
 
-    fun push(p: Page) {
+    /** Grows out of [r] like a drop, or shrinks back into it. The width runs ahead of the height. */
+    private fun pour(p: Page, r: android.graphics.RectF, open: Boolean, done: () -> Unit) {
+        val hole = android.graphics.Rect()
+        val full = android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat())
+        val from = if (open) 0f else 1f
+        val fluid = Motion.stretch > 0f
+        var tx = from
+        val across = Spring(from, if (open) 0.42f else 0.36f, if (fluid) 0.8f else 1f) { tx = it }
+        val down = Spring(from, if (open) 0.54f else 0.4f, if (fluid && open) 0.84f else 1f) { ty ->
+            val x = tx.coerceIn(0f, 1f)
+            val y = ty.coerceIn(0f, 1f)
+            hole.set(lerp(r.left, full.left, x).toInt(), lerp(r.top, full.top, y).toInt(), lerp(r.right, full.right, x).toInt(), lerp(r.bottom, full.bottom, y).toInt())
+            p.window(hole, lerp(r.height() * 0.17f, 0f, minOf(x, y) * minOf(x, y)) + 90.u * 4 * y * (1 - y))
+            p.alpha = (ty * 4f).coerceIn(0f, 1f)
+        }
+        across.snap(from)
+        down.snap(from)
+        across.to(1f - from)
+        down.to(1f - from) {
+            p.window(null)
+            done()
+        }
+    }
+
+    /** Swaps a page for a new one that looks the same apart from the changed appearance. */
+    private fun renew(p: Page, always: Boolean = false): Page {
+        val i = pages.indexOf(p)
+        val n = if (i >= 0 && (always || p.look != p.wanted())) p.fresh() else null
+        if (n == null) return p
+        val focused = pages.lastOrNull() === p && overlays.isEmpty()
+        n.origin = p.origin
+        pages[i] = n
+        scene.addView(n, scene.indexOfChild(p) + 1, LayoutParams(-1, -1))
+        n.visibility = p.visibility
+        n.veil(overlays.any { it is ControlCenter })
+        p.leaving = true
+        p.gone()
+        n.shown()
+        if (focused) n.focusFirst()
+        Spring(0f, 0.3f, 1f) { n.alpha = it.coerceIn(0f, 1f) }.also { it.snap(0f) }.to(1f) { scene.removeView(p) }
+        return n
+    }
+
+    /** Applies a changed text size, colour or icon style to the page in view. */
+    fun renew(always: Boolean = false) {
+        pages.lastOrNull()?.let { renew(it, always) }
+    }
+
+    fun push(p: Page, from: android.graphics.RectF? = null) {
+        p.origin = from
         val below = pages.lastOrNull()
         below?.rememberFocus()
         pages += p
@@ -153,6 +243,11 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         p.shown()
         p.focusFirst()
         refreshBack()
+        if (from != null && !Motion.reduced && width > 0) {
+            val b = below
+            pour(p, from, true) { if (b != null && pages.lastOrNull() !== b) b.visibility = View.INVISIBLE }
+            return
+        }
         Spring(0f, 0.42f, 0.95f) {
             p.alpha = it.coerceIn(0f, 1f)
             p.scaleX = 0.94f + 0.06f * it
@@ -169,14 +264,20 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     fun pop() {
         if (pages.size < 2) return
         val top = pages.removeAt(pages.size - 1)
-        val below = pages.last()
-        below.visibility = View.VISIBLE
+        pages.last().visibility = View.VISIBLE
+        val below = renew(pages.last())
         top.leaving = true
         top.gone()
         below.shown()
         below.restoreFocus()
         refreshBack()
         Os.sounds.back()
+        val into = top.origin
+        if (into != null && !Motion.reduced) {
+            below.scaleX = 1f
+            below.scaleY = 1f
+            return pour(top, into, false) { scene.removeView(top) }
+        }
         Spring(1f, 0.36f, 1f) {
             top.alpha = it.coerceIn(0f, 1f)
             top.scaleX = 0.94f + 0.06f * it
@@ -251,9 +352,11 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         p.addView(l, LayoutParams(-2, -1))
         addView(p, LayoutParams(-2, 88.ui, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
         note = p
-        val s = Spring(0f, 0.45f, 0.75f) {
+        val s = Spring(0f, 0.5f, 0.66f) {
             p.alpha = it.coerceIn(0f, 1f)
             p.translationY = lerpY(it)
+            // Falls out of the top edge as a narrow drop and widens when it lands.
+            p.scaleX = if (Motion.reduced) 1f else lerp(0.55f, 1f, it)
         }
         s.to(1f)
         Os.main.postDelayed({
@@ -296,17 +399,21 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             override fun profiles() = push(ProfilePage(this@Stage))
             override fun settings(section: String) = openSettings(section)
             override fun message(text: String) = toast(text)
+            override fun choose(p: tv.gen.os.core.Profile) = this@Stage.choose(p)
+            override fun addProfile() = this@Stage.addProfile()
+            override fun changed() = renew()
         }))
     }
 
-    fun openSettings(section: String = "") {
+    fun openSettings(section: String = "", from: android.graphics.RectF? = null) {
+        Os.applyTheme()
         val c = Catalog(this)
-        push(SettingsPage(this, c.root()))
+        push(SettingsPage(this, c.root()), if (section.isEmpty()) from else null)
         if (section.isNotEmpty()) c.section(section)?.let { push(SettingsPage(this, it)) }
     }
 
-    fun openCinema() {
-        if (Os.profiles.current.cinema) push(CinemaPage(this))
+    fun openCinema(from: android.graphics.RectF? = null) {
+        if (Os.profiles.current.cinema) push(CinemaPage(this), from)
     }
 
     fun openHome() {
@@ -314,6 +421,37 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         reset(first)
         if (needsPicker()) push(ProfilePage(this))
     }
+
+    fun openSwitcher() {
+        if (guarded || pages.firstOrNull() !is HomePage || overlays.any { it is tv.gen.os.home.Switcher }) return
+        overlays.toList().forEach { dismiss(it) }
+        val apps = Os.apps.recent()
+        if (apps.isEmpty()) return toast(context.getString(R.string.no_recent))
+        show(tv.gen.os.home.Switcher(context, apps) { a -> open(a) })
+    }
+
+    /** Opens an app or one of the built-in places. [from] is where its icon is on the screen. */
+    fun open(a: tv.gen.os.home.AppEntry, from: android.graphics.RectF? = null) {
+        Os.apps.opened(a.id)
+        when (a.id) {
+            tv.gen.os.home.Apps.CINEMA -> openCinema(from)
+            tv.gen.os.home.Apps.SETTINGS -> openSettings(from = from)
+            tv.gen.os.home.Apps.SEARCH -> push(tv.gen.os.home.SearchPage(this), from)
+            else -> if (!Os.apps.launch(context, a, from)) toast(context.getString(R.string.app_failed))
+        }
+    }
+
+    fun choose(p: tv.gen.os.core.Profile) {
+        if (p.locked) push(PinPage(this, context.getString(R.string.enter_pin)) { pin ->
+            p.unlocks(pin).also { ok -> if (ok) switchProfile(p.id) }
+        }) else switchProfile(p.id)
+    }
+
+    fun addProfile() = push(TextPage(this, context.getString(R.string.profile_name), "") { name ->
+        val p = Os.profiles.create(name)
+        Os.profiles.put(p)
+        switchProfile(p.id)
+    })
 
     fun switchProfile(id: String) {
         Os.profiles.activate(id)
@@ -411,6 +549,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         lastInput = SystemClock.uptimeMillis()
         // Volume keys and the navigation bar's Back also exist on tablets.
         if (e.keyCode != KeyEvent.KEYCODE_BACK && !e.isSystem) finger(false)
+        Motion.towards(e)
         val top = overlays.lastOrNull()
         if (top is Saver) {
             if (e.action == KeyEvent.ACTION_UP) dismiss(top)
@@ -420,6 +559,10 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
                 // Android's own back gesture may recognise the swipe that already went back here.
                 if (e.action == KeyEvent.ACTION_UP && SystemClock.uptimeMillis() - sideBack > 500) back()
+                return true
+            }
+            KeyEvent.KEYCODE_APP_SWITCH -> {
+                if (e.action == KeyEvent.ACTION_UP) openSwitcher()
                 return true
             }
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS -> {
@@ -443,7 +586,9 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             else -> return false
         }
         if (e.action == KeyEvent.ACTION_DOWN) {
-            FocusFinder.getInstance().findNextFocus(o, o.findFocus(), dir)?.requestFocus(dir)
+            val now = o.findFocus()
+            val next = FocusFinder.getInstance().findNextFocus(o, now, dir)
+            if (next != null) next.requestFocus(dir) else if (e.repeatCount == 0) now?.jelly?.bump(Motion.towardsX, Motion.towardsY)
         }
         return true
     }
@@ -465,13 +610,14 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
 /** Clock, Do Not Disturb mark and profile picture in the top corner; opens Control Center. */
 @SuppressLint("ViewConstructor")
 class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel(ctx, scene, 30) {
-    private val clock = ctx.label("", 27, 600).apply { gravity = Gravity.CENTER_VERTICAL }
+    private val roomy = Os.store[Prefs.showClock]
+    private val clock = ctx.label("", 27, 600, fixed = true).apply { gravity = Gravity.CENTER_VERTICAL }
     private val moon = View(ctx).apply { background = ctx.glyph(R.drawable.ic_moon_fill) }
     private var face: Avatar? = null
-    private val focus = Spring(0f, 0.3f, 0.8f) {
+    private val jelly = Jelly(this)
+    private val focus = Spring(0f, 0.3f, 0.7f) {
         lit = it.coerceIn(0f, 1f)
-        scaleX = 1f + 0.08f * it
-        scaleY = 1f + 0.08f * it
+        jelly.lift(1f + 0.08f * it, 1f + 0.08f * it)
         val ink = tv.gen.os.core.mix(-1, 0xff0b0c0e.toInt(), it)
         clock.setTextColor(ink)
         moon.background.setTint(ink)
@@ -491,14 +637,15 @@ class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel
         contentDescription = ctx.getString(R.string.control_center)
         place(clock, 28, 0, null, 60)
         clock.gravity = Gravity.CENTER_VERTICAL
-        place(moon, 136, 17, 26, 26)
+        place(moon, if (roomy) 136 else 16, 17, 26, 26)
+        if (!roomy) clock.visibility = View.INVISIBLE
         refresh()
     }
 
     fun refresh() {
         face?.let { removeView(it) }
         val p = Os.profiles.current
-        face = place(Avatar(context, p.initial, p.color), 172, 8, 44, 44)
+        face = place(Avatar(context, p.initial, p.color), if (roomy) 172 else 52, 8, 44, 44)
         moon.visibility = if (Os.store[Prefs.doNotDisturb]) View.VISIBLE else View.INVISIBLE
         clock.text = Clock.now(context)
     }

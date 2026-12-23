@@ -19,7 +19,14 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import tv.gen.os.R
+import tv.gen.os.core.Jelly
+import tv.gen.os.core.Motion
 import tv.gen.os.core.Os
+import tv.gen.os.core.Toned
+import tv.gen.os.core.black
+import tv.gen.os.core.jelly
+import tv.gen.os.core.lerp
+import tv.gen.os.core.onLight
 import tv.gen.os.core.Spring
 import tv.gen.os.core.Ui
 import tv.gen.os.core.fill
@@ -51,10 +58,14 @@ fun View.focusable(focus: Spring, onClick: () -> Unit, onLong: (() -> Unit)? = n
     tag = focus
     setOnFocusChangeListener { _, has ->
         focus.to(if (has && !Touch.active) 1f else 0f)
-        if (has && !Touch.active) Os.sounds.move()
+        if (has && !Touch.active) {
+            Os.sounds.move()
+            jelly?.kick(Motion.towardsX, Motion.towardsY)
+        }
     }
     setOnClickListener {
         Os.sounds.select()
+        if (!Touch.active) jelly?.poke()
         onClick()
     }
     var held = false
@@ -67,8 +78,14 @@ fun View.focusable(focus: Spring, onClick: () -> Unit, onLong: (() -> Unit)? = n
         onLong()
         true
     }
-    val press = Runnable { focus.to(1f) }
-    val release = Runnable { if (Touch.active || !isFocused) focus.to(0f) }
+    val press = Runnable {
+        focus.to(1f)
+        jelly?.hold(true)
+    }
+    val release = Runnable {
+        if (Touch.active || !isFocused) focus.to(0f)
+        jelly?.hold(false)
+    }
     setOnTouchListener { v, e ->
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -124,11 +141,18 @@ class PillRow(
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val t = ctx.label("", 29, 500).paint
     private val box = RectF()
-    private val focus = Spring(0f, 0.28f, 0.8f) {
-        scaleX = 1f + 0.022f * it
-        scaleY = 1f + 0.06f * it
+    private val jelly = Jelly(this, 0.45f)
+    private val focus = Spring(0f, 0.28f, 0.72f) {
+        jelly.lift(1f + 0.022f * it, 1f + 0.06f * it)
         invalidate()
     }
+    private var light = false
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        light = onLight
+    }
+
     private val chevronIcon = ctx.glyph(R.drawable.ic_caret_right)
     private val checkIcon = ctx.glyph(R.drawable.ic_check)
 
@@ -158,12 +182,12 @@ class PillRow(
     override fun onDraw(c: Canvas) {
         val f = focus.value.coerceIn(0f, 1f)
         box.set(0f, 0f, width.toFloat(), height.toFloat())
-        p.color = mix(white(0.10f), -1, f)
+        p.color = mix(if (light) white(0.5f) else white(0.10f), -1, f)
         if (f > 0.01f) p.setShadowLayer(22.u * f, 0f, 10.u * f, 0x55000000) else p.clearShadowLayer()
         c.drawRoundRect(box, height / 2f, height / 2f, p)
 
-        val ink = mix(if (destructive) 0xffff6b62.toInt() else -1, if (destructive) 0xffd3261d.toInt() else 0xff0b0c0e.toInt(), f)
-        val soft = mix(white(0.5f), 0x99000000.toInt(), f)
+        val ink = mix(if (destructive) (if (light) 0xffd3261d.toInt() else 0xffff6b62.toInt()) else Ui.ink(1f, light), if (destructive) 0xffd3261d.toInt() else 0xff0b0c0e.toInt(), f)
+        val soft = mix(Ui.ink(0.5f, light), 0x99000000.toInt(), f)
         val mid = height / 2f - (t.ascent() + t.descent()) / 2
         val w = width.toFloat()
         // Laid out from the reading edge; mirrored when the language reads from the right.
@@ -204,8 +228,132 @@ class PillRow(
     }
 }
 
+/** A capsule with a track. Left and right change the value; a finger can drag the thumb. */
+@SuppressLint("ViewConstructor", "ClickableViewAccessibility")
+class SlideRow(
+    ctx: Context, private val title: String, private val range: IntRange, private val step: Int, value: Int,
+    private val name: (Int) -> String, private val icon: Drawable? = null, private val changed: (Int) -> Unit,
+) : View(ctx) {
+    var onFocus: (() -> Unit)? = null
+    private var value = value.coerceIn(range)
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val t = ctx.label("", 28, 500).paint
+    private val box = RectF()
+    private val jelly = Jelly(this, 0.45f)
+    private val focus = Spring(0f, 0.28f, 0.72f) {
+        jelly.lift(1f + 0.022f * it, 1f + 0.04f * it)
+        invalidate()
+    }
+    private val at = Spring(part(), 0.3f, 0.62f) { invalidate() }
+    private var light = false
+
+    init {
+        focusable(focus, {})
+        val base = onFocusChangeListener
+        setOnFocusChangeListener { v, has ->
+            base.onFocusChange(v, has)
+            if (has) onFocus?.invoke()
+        }
+        describe()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        light = onLight
+    }
+
+    private fun part() = (value - range.first) / (range.last - range.first).toFloat()
+
+    private fun describe() {
+        contentDescription = "$title, ${name(value)}"
+    }
+
+    private fun set(v: Int, sound: Boolean = true) {
+        val n = v.coerceIn(range)
+        if (n == value) return
+        value = n
+        at.to(part())
+        if (sound) Os.sounds.move()
+        describe()
+        invalidate()
+        changed(n)
+    }
+
+    override fun onKeyDown(code: Int, e: android.view.KeyEvent): Boolean {
+        val by = when (code) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> -Ui.dir
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> Ui.dir
+            else -> return super.onKeyDown(code, e)
+        }
+        // Past the end the thumb strains against the edge.
+        if (value + by * step !in range) at.push(by * 1.6f) else set(value + by * step)
+        return true
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        val x = (if (Ui.rtl) width - e.x else e.x) - PAD.u
+        if (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE) {
+            parent.requestDisallowInterceptTouchEvent(true)
+            val f = (x / (width - 2 * PAD.u)).coerceIn(0f, 1f)
+            set(range.first + ((f * (range.last - range.first)) / step).let { Math.round(it) } * step, false)
+        }
+        return super.onTouchEvent(e)
+    }
+
+    override fun onDraw(c: Canvas) {
+        val f = focus.value.coerceIn(0f, 1f)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        box.set(0f, 0f, w, h)
+        val r = minOf(h / 2, 40.u)
+        p.color = mix(if (light) white(0.5f) else white(0.10f), -1, f)
+        if (f > 0.01f) p.setShadowLayer(22.u * f, 0f, 10.u * f, 0x55000000) else p.clearShadowLayer()
+        c.drawRoundRect(box, r, r, p)
+        p.clearShadowLayer()
+
+        val ink = mix(Ui.ink(1f, light), 0xff0b0c0e.toInt(), f)
+        val soft = mix(Ui.ink(0.5f, light), 0x99000000.toInt(), f)
+        val y = h * 0.36f - (t.ascent() + t.descent()) / 2
+        var left = PAD.u
+        if (icon != null) {
+            icon.setTint(ink)
+            icon.drawIn(c, if (Ui.rtl) w - left - 32.u else left, h * 0.36f - 16.u, 32.u)
+            left += 44.u
+        }
+        val v = name(value)
+        val vw = t.measureText(v)
+        t.color = soft
+        c.drawText(v, if (Ui.rtl) PAD.u else w - PAD.u - vw, y, t)
+        t.color = ink
+        val shown = TextUtils.ellipsize(title, t, w - left - PAD.u - vw - 16.u, TextUtils.TruncateAt.END).toString()
+        c.drawText(shown, if (Ui.rtl) w - left - t.measureText(shown) else left, y, t)
+
+        // Track, filled part and a thumb that stretches with its speed.
+        val ty = h * 0.72f
+        val th = 5.u
+        val x0 = PAD.u
+        val x1 = w - PAD.u
+        fun x(k: Float) = if (Ui.rtl) x1 - (x1 - x0) * k else x0 + (x1 - x0) * k
+        val here = x(at.value.coerceIn(-0.02f, 1.02f))
+        p.color = mix(Ui.ink(0.18f, light), black(0.16f), f)
+        c.drawRoundRect(x0, ty - th, x1, ty + th, th, th, p)
+        p.color = mix(Ui.ink(0.75f, light), 0xff2f7bf6.toInt(), f)
+        c.drawRoundRect(minOf(x(0f), here), ty - th, maxOf(x(0f), here), ty + th, th, th, p)
+        val stretch = (kotlin.math.abs(at.velocity) * 5.u).coerceAtMost(16.u)
+        p.color = -1
+        p.setShadowLayer(8.u, 0f, 2.u, 0x66000000)
+        c.drawRoundRect(here - 17.u - stretch, ty - 12.u + stretch * 0.18f, here + 17.u + stretch, ty + 12.u - stretch * 0.18f, 12.u, 12.u, p)
+        p.clearShadowLayer()
+    }
+
+    private companion object {
+        const val PAD = 32
+    }
+}
+
 /** Vertical list that keeps the focused row clear of the fading edges. */
 class PillList(ctx: Context) : ScrollView(ctx) {
+    var light = false
     val body = android.widget.LinearLayout(ctx).apply { orientation = android.widget.LinearLayout.VERTICAL }
 
     init {
@@ -231,7 +379,7 @@ class PillList(ctx: Context) : ScrollView(ctx) {
     fun row(v: View, height: Number = 66, gap: Number = 14) = add(v, height.ui, gap.ui)
 
     fun header(text: String) {
-        val l = context.label(text.uppercase(resources.configuration.locales[0]), 22, 600, white(0.42f))
+        val l = context.label(text.uppercase(resources.configuration.locales[0]), 22, 600, Ui.ink(if (light) 0.6f else 0.42f, light))
         l.setPadding(30.ui, 22.ui, 30.ui, 0)
         add(l, 60.ui, 6.ui)
     }
@@ -274,18 +422,20 @@ abstract class Overlay(ctx: Context) : FrameLayout(ctx), Wide {
 class Dialog(
     ctx: Context, scene: GlassScene, title: String, message: String, private val buttons: List<Pair<String, () -> Unit>>,
     private val custom: View? = null, customHeight: Number = 0,
-) : Overlay(ctx) {
+) : Overlay(ctx), Toned {
+    override val light = Ui.light
     private val card = GlassPanel(ctx, scene, 52).apply {
         blur = 26.u
-        tint = 0x8016181c.toInt()
+        tint = if (light) 0xb0f0f2f6.toInt() else 0x8016181c.toInt()
+        floats = true
     }
     private val veil = View(ctx).apply { setBackgroundColor(0x66000000) }
-    private val show = Spring(0f, 0.34f, 0.8f) {
+    private val jelly = Jelly(card)
+    private val show = Spring(0f, 0.38f, 0.74f) {
         val a = it.coerceIn(0f, 1f)
         veil.alpha = a
-        card.alpha = a
-        card.scaleX = 0.9f + 0.1f * it
-        card.scaleY = 0.9f + 0.1f * it
+        card.alpha = (a * 1.6f).coerceAtMost(1f)
+        jelly.lift(0.82f + 0.18f * it, 0.82f + 0.18f * it)
     }
     private val rows = ArrayList<View>()
 
@@ -297,8 +447,8 @@ class Dialog(
             clipChildren = false
             clipToPadding = false
         }
-        col.addView(ctx.label(title, 34, 700))
-        if (message.isNotEmpty()) col.addView(ctx.label(message, 27, 450, white(0.82f)).apply {
+        col.addView(ctx.label(title, 34, 700, Ui.ink(1f, light)))
+        if (message.isNotEmpty()) col.addView(ctx.label(message, 27, 450, Ui.ink(0.82f, light)).apply {
             setPadding(0, 18.ui, 0, 0)
             setLineSpacing(6.u, 1f)
         })
@@ -319,6 +469,8 @@ class Dialog(
 
     override fun enter() {
         show.to(1f)
+        Motion.towards(0, 0)
+        jelly.kick(0, 1)
         rows.firstOrNull()?.requestFocus()
     }
 
@@ -329,16 +481,24 @@ class Dialog(
 @SuppressLint("ViewConstructor")
 class ContextMenu(
     ctx: Context, scene: GlassScene, anchor: RectF, items: List<Triple<Int, String, () -> Unit>>,
-) : Overlay(ctx) {
+) : Overlay(ctx), Toned {
+    override val light = Ui.light
     private val card = GlassPanel(ctx, scene, 40).apply {
         blur = 22.u
-        tint = 0x70181a1f
+        tint = if (light) 0xa0f0f2f6.toInt() else 0x70181a1f
+        floats = true
     }
     private val rows = ArrayList<PillRow>()
-    private val show = Spring(0f, 0.32f, 0.78f) {
-        card.alpha = it.coerceIn(0f, 1f)
-        card.scaleX = 0.8f + 0.2f * it
-        card.scaleY = 0.8f + 0.2f * it
+    private val fluid = !Motion.reduced && Motion.stretch > 0f
+
+    /** The menu is pulled out of its item like a drop: first long and flat, then it fills up. */
+    private val wide = Spring(0f, 0.3f, if (fluid) 0.68f else 1f) {
+        card.scaleX = lerp(0.18f, 1f, it).coerceAtLeast(0.05f)
+        card.alpha = (it * 2.2f).coerceIn(0f, 1f)
+    }
+    private val show = Spring(0f, 0.42f, if (fluid) 0.64f else 1f) {
+        card.scaleY = lerp(0.14f, 1f, it).coerceAtLeast(0.05f)
+        rows.forEach { r -> r.alpha = ((it - 0.45f) * 2.4f).coerceIn(0f, 1f) }
     }
 
     init {
@@ -359,16 +519,21 @@ class ContextMenu(
         }
         card.catchTaps()
         card.pivotX = if (toRight) 0f else w.u
-        card.pivotY = h.u / 2
+        card.pivotY = (anchor.centerY() - y.u).coerceIn(0f, h.u)
+        wide.snap(0f)
         show.snap(0f)
     }
 
     override fun enter() {
+        wide.to(1f)
         show.to(1f)
         rows.first().requestFocus()
     }
 
-    override fun leave(done: () -> Unit) = show.to(0f, done)
+    override fun leave(done: () -> Unit) {
+        wide.to(0f)
+        show.to(0f, done)
+    }
 }
 
 /** Round profile picture: the initial on a two-tone disc. */

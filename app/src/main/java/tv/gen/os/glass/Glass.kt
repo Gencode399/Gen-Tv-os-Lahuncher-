@@ -20,7 +20,13 @@ enum class Tier { LOW, MEDIUM, HIGH, ULTRA }
 object Glass {
     var tier = Tier.MEDIUM
         private set
-    var tinted = false
+
+    /** The user's glass: 0 = invisible, 0.25 = like tvOS, 1 = solid. */
+    var opacity = 0.25f
+        private set
+    var frost = 1f
+        private set
+    var edge = 1f
         private set
     var strength = 1f
         private set
@@ -44,7 +50,9 @@ object Glass {
             else -> automatic()
         }
         tier = if (s[Prefs.reduceTransparency]) Tier.LOW else minOf(wanted, best)
-        tinted = s[Prefs.glassTint] == "tinted"
+        opacity = s[Prefs.glassOpacity] / 100f
+        frost = s[Prefs.glassFrost] / 100f
+        edge = s[Prefs.glassEdge] / 100f
         contrast = s[Prefs.contrast]
         strength = s[Prefs.refraction] / 100f
         resetPacing()

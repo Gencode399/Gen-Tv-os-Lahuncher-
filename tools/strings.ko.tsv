@@ -27,7 +27,6 @@ start	시작
 start_after	시작 대기 시간
 minutes	%1$d분
 scenes	장면
-all	모두
 sleep_timer	잠자기 타이머
 software	소프트웨어
 restart_ui	인터페이스 재시작
@@ -59,3 +58,66 @@ network_settings	네트워크 설정
 tap_start	화면을 탭하거나 OK를 눌러 시작
 move_hint_touch	앱을 원하는 위치로 드래그한 다음 빈 곳을 탭하세요
 open_here	이 기기에서 열기
+always	항상
+blur	흐림
+caption_classic	클래식
+caption_clear	투명 배경
+caption_large	큰 텍스트
+caption_outline	윤곽선
+caption_style	자막 스타일
+change_wallpaper	자동으로 변경
+channels	채널 및 앱
+corners	모서리
+dim	어둡게
+dock_glass	Dock 유리
+every_day	매일
+every_hour	매시간
+focus	포커스
+focus_glow	빛남
+focus_lift	떠오르며 기울기
+focus_ring	고리
+focus_size	포커스 크기
+focus_style	포커스 효과
+folder	폴더
+folder_name	폴더 이름
+from_folder	폴더에서 꺼내기
+glass_default	tvOS 모습으로 되돌리기
+glass_edge	가장자리 빛
+glass_frost	서리
+glass_opacity	투명에서 불투명까지
+home	홈
+icon_color	컬러
+icon_names	앱 이름
+icon_style	아이콘 스타일
+icons	아이콘
+look_note	유리, 색상, 텍스트, 움직임.
+more_looks	추가 옵션
+motion	움직임
+motion_calm	차분하게
+motion_fluid	유연하게
+motion_playful	경쾌하게
+new_folder	새 폴더
+no_recent	최근 사용한 앱이 아직 없음
+rename	이름 변경
+show_place	장소 표시
+shuffle	임의 순서
+sidebar	사이드바
+switcher	앱 전환기
+text_size	텍스트 크기
+text_size_note	앉은 자리에서 가장 잘 읽히는 크기를 선택하세요.
+text_size_sample	메뉴, 설정, 설명의 텍스트가 이렇게 표시됩니다.
+theme	테마
+theme_dark	다크
+theme_light	라이트
+time_of_day	시간대
+to_folder	폴더로 이동
+ungroup	그룹 해제
+wall_aurora	오로라
+wall_cappadocia	카파도키아
+wall_city	도시의 밤
+wall_earth	지구
+wall_forest	숲
+wall_jelly	해파리
+wall_liquid	리퀴드
+wall_silk	실크
+when_focused	포커스될 때

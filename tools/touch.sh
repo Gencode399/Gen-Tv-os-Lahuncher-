@@ -64,6 +64,10 @@ swipe 1060 900 1060 400; shot t10-scrolled
 swipe 960 300 960 1000; shot t10b-top 1
 swipe 960 10 960 500; shot t11-control 3
 seen Audio
+tapon Appearance; shot t11b-control-look 2
+swipe 1500 480 1800 480; shot t11c-control-glass 1
+tapon Profiles; shot t11d-control-profiles 2
+seen "Add profile"
 tap 400 600; sleep 1
 hold Settings; shot t12-menu 1
 tapon Move; sleep 1
@@ -82,6 +86,9 @@ tapon Search; shot t18-search
 tapon S; tapon E; shot t19-found 1
 tapon Back; sleep 1
 tapon "Gen Cinema"; shot t20-cinema 14
+tapon Sidebar; shot t20b-cinema-sidebar 2
+seen Settings
+tap 1500 700; sleep 1
 swipe 1400 700 500 700; shot t21-cinema-across
 swipe 960 900 960 480; shot t22-cinema-down 3
 tap 900 700; shot t23-detail 8

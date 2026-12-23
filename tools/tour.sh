@@ -60,12 +60,15 @@ key $D; shot 12-home-row2
 key $U $U; shot 13-pill
 go control; shot 14-control 3
 key $R; shot 15-control-focus 1
-key $D $OK; shot 16-control-detail 2
+key $L $D $OK; sleep 0.1; shot 16-control-detail 1
+key $BACK; key $U $U $U $R; shot 16b-control-look 2
+key $R; shot 16c-control-profiles 2
 key $BACK $BACK
 go settings; shot 17-settings 3
-key $D $D $D; shot 18-settings-focus 1
-key $OK; shot 19-glass
-key $OK; shot 20-quality
+key $D $D; shot 18-settings-focus 1
+key $OK; shot 18b-look
+go settings/glass; shot 19-glass 3
+key $D $R $R $R $R; shot 20-glass-slider 1
 go settings/general; shot 21-general 3
 go settings/accessibility; shot 22-access 3
 go search; shot 23-search 3
@@ -75,6 +78,9 @@ go cinema; shot 25-cinema 12
 key $R $R; shot 26-cinema-focus 4
 key $D; shot 27-cinema-row2 4
 key $OK; shot 28-detail 7
+key $BACK $BACK $BACK; go cinema; sleep 8
+key $L; shot 28b-cinema-sidebar 2
+key $D $OK; shot 28c-cinema-movies 3
 key $BACK $BACK $BACK $BACK
 press 28 2; shot 29-menu 2
 key $BACK
@@ -93,6 +99,32 @@ key $BACK; shot 35d-arabic-home 3
 key $L; shot 35e-arabic-home-left 1
 go cinema; shot 35f-arabic-cinema 8
 key $BACK
+# The look: folders, the app switcher, every new settings screen, the saver, and other styles.
+DONE='<boolean name="setup.done" value="true" />' M='<string name="main/'
+prefs "$DONE${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">aurora</string>"
+shot 50-folder-home 6
+key $OK; shot 51-folder 2
+key $BACK; go switcher; shot 52-switcher 2
+key $L; shot 53-switcher-left 1
+key $BACK; go settings/icons; shot 54-icons 3
+go settings/wallpaper; shot 55-wallpaper 3
+key $D $D $D $D; shot 55b-wallpaper-pick 2
+go settings/home; shot 56-home-settings 3
+go settings/accessibility; sleep 2; key $D $D $D $OK; shot 57-text-size 2
+go settings/saver; shot 58-saver-settings 3
+key $OK; shot 59-saver 7
+shot 59b-saver-later 15
+key $BACK
+prefs "$DONE${M}theme\">light</string>${M}icon.style\">clear</string>${M}icon.names\">always</string>${M}home.wallpaper\">cappadocia</string>"
+shot 60-light-home 6
+key $D; shot 60b-light-grid 1
+go settings; shot 61-light-settings 3
+go settings/glass; shot 61b-light-glass 3
+go control; shot 62-light-control 3
+prefs "$DONE${M}icon.style\">tinted</string><int name=\"main/icon.tint\" value=\"3\" /><int name=\"main/icon.corner\" value=\"50\" />${M}focus.style\">ring</string>${M}home.wallpaper\">liquid</string>"
+shot 63-tinted-home 6
+prefs "$DONE"
+sleep 4
 # Control Center over another app, through the accessibility service, with a real key hold.
 adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAccessibilityService
 adb shell settings put secure accessibility_enabled 1

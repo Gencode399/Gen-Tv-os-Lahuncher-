@@ -35,7 +35,7 @@ class SearchPage(stage: Stage) : Page(stage) {
             melt = 1f
             dim = 0.55f
         }
-        back.show("w") { Art.wallpaper(context, Os.store[Prefs.wallpaper]) }
+        back.show("w") { Art.wallpaper(context, Art.current()) }
         ground.fill(back)
         fill(ground)
         val bar = GlassPanel(context, ground, 44).apply {
@@ -55,21 +55,12 @@ class SearchPage(stage: Stage) : Page(stage) {
         field.text = q
         hint.visibility = if (q.isEmpty()) VISIBLE else INVISIBLE
         results.removeAllViews()
-        val found = if (q.isBlank()) Os.apps.visible().take(8) else Os.apps.search(q).take(8)
+        val found = if (q.isBlank()) Os.apps.all().filter { it.id !in Os.apps.hiddenIds() }.take(8) else Os.apps.search(q).take(8)
         none.visibility = if (found.isEmpty()) VISIBLE else INVISIBLE
         found.forEachIndexed { i, a ->
-            val t = AppTile(context, a, 310.u, 186.u, { stage.pop(); openLater(a) }, {})
-            results.addView(t, FrameLayout.LayoutParams(310.ui, 240.ui))
-            t.moveTo((((if (Ui.rtl) 1 - i % 2 else i % 2)) * 356).u, ((i / 2) * 236).u)
-        }
-    }
-
-    private fun openLater(a: AppEntry) {
-        when (a.id) {
-            Apps.CINEMA -> stage.openCinema()
-            Apps.SETTINGS -> stage.openSettings()
-            Apps.SEARCH -> Unit
-            else -> Os.apps.launch(context, a)
+            val t = AppTile(context, a, 310.u, 186.u, { stage.pop(); if (a.id != Apps.SEARCH) stage.open(a) }, {})
+            // Laid out rather than moved, so the arrow keys find their neighbours.
+            results.place(t, i % 2 * 356, i / 2 * 236, 310, 240)
         }
     }
 

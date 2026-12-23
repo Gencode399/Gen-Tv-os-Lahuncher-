@@ -27,7 +27,6 @@ start	Empezar
 start_after	Iniciar tras
 minutes	%1$d minutos
 scenes	Escenas
-all	Todas
 sleep_timer	Temporizador
 software	Software
 restart_ui	Reiniciar la interfaz
@@ -59,3 +58,66 @@ network_settings	Ajustes de red
 tap_start	Toca la pantalla o pulsa OK para empezar
 move_hint_touch	Arrastra las apps a su sitio y toca un espacio vacío
 open_here	Abrir en este dispositivo
+always	Siempre
+blur	Desenfoque
+caption_classic	Clásico
+caption_clear	Fondo transparente
+caption_large	Texto grande
+caption_outline	Contorno
+caption_style	Estilo de subtítulos
+change_wallpaper	Cambiar automáticamente
+channels	Canales y apps
+corners	Esquinas
+dim	Atenuar
+dock_glass	Cristal del Dock
+every_day	Cada día
+every_hour	Cada hora
+focus	Foco
+focus_glow	Brillo
+focus_lift	Elevar e inclinar
+focus_ring	Anillo
+focus_size	Tamaño con foco
+focus_style	Efecto de foco
+folder	Carpeta
+folder_name	Nombre de la carpeta
+from_folder	Sacar de la carpeta
+glass_default	Volver al aspecto de tvOS
+glass_edge	Luz del borde
+glass_frost	Esmerilado
+glass_opacity	De claro a sólido
+home	Inicio
+icon_color	Color
+icon_names	Nombres de apps
+icon_style	Estilo de iconos
+icons	Iconos
+look_note	Cristal, colores, texto y movimiento.
+more_looks	Más opciones
+motion	Movimiento
+motion_calm	Tranquilo
+motion_fluid	Fluido
+motion_playful	Juguetón
+new_folder	Nueva carpeta
+no_recent	Aún no hay apps recientes
+rename	Renombrar
+show_place	Mostrar lugar
+shuffle	Aleatorio
+sidebar	Barra lateral
+switcher	Selector de apps
+text_size	Tamaño del texto
+text_size_note	Elige el tamaño que mejor se lea desde tu sitio.
+text_size_sample	Así se verá el texto de los menús, los ajustes y las descripciones.
+theme	Tema
+theme_dark	Oscuro
+theme_light	Claro
+time_of_day	Hora del día
+to_folder	Mover a carpeta
+ungroup	Desagrupar
+wall_aurora	Aurora boreal
+wall_cappadocia	Capadocia
+wall_city	Ciudad de noche
+wall_earth	Tierra
+wall_forest	Bosque
+wall_jelly	Medusas
+wall_liquid	Líquido
+wall_silk	Seda
+when_focused	Con foco

@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import tv.gen.os.R
+import tv.gen.os.core.Jelly
 import tv.gen.os.core.Os
 import tv.gen.os.core.Prefs
 import tv.gen.os.core.Profile
@@ -21,9 +22,7 @@ import tv.gen.os.core.white
 import tv.gen.os.glass.GlassScene
 import tv.gen.os.ui.Avatar
 import tv.gen.os.ui.Page
-import tv.gen.os.ui.PinPage
 import tv.gen.os.ui.Stage
-import tv.gen.os.ui.TextPage
 import tv.gen.os.ui.focusable
 import tv.gen.os.ui.glyph
 import tv.gen.os.ui.lines
@@ -43,7 +42,7 @@ class ProfilePage(stage: Stage) : Page(stage) {
             melt = 1f
             dim = 0.5f
         }
-        back.show("w") { Art.wallpaper(context, Os.store[Prefs.wallpaper]) }
+        back.show("w") { Art.wallpaper(context, Art.current()) }
         ground.fill(back)
         fill(ground)
         place(context.label(context.getString(R.string.who), 60, 700).apply { gravity = Gravity.CENTER_HORIZONTAL }, 260, 250, 1400, 90)
@@ -71,16 +70,10 @@ class ProfilePage(stage: Stage) : Page(stage) {
 
     private fun choose(p: Profile) {
         if (p.id == Os.profiles.current.id && !p.locked) return stage.pop()
-        if (p.locked) stage.push(PinPage(stage, context.getString(R.string.enter_pin)) { pin ->
-            p.unlocks(pin).also { ok -> if (ok) stage.switchProfile(p.id) }
-        }) else stage.switchProfile(p.id)
+        stage.choose(p)
     }
 
-    private fun add() = stage.push(TextPage(stage, context.getString(R.string.profile_name), "") { name ->
-        val p = Os.profiles.create(name)
-        Os.profiles.put(p)
-        stage.switchProfile(p.id)
-    })
+    private fun add() = stage.addProfile()
 
     override fun focusFirst() {
         val i = Os.profiles.all.indexOfFirst { it.id == Os.profiles.current.id }
@@ -94,9 +87,9 @@ class ProfilePage(stage: Stage) : Page(stage) {
 @SuppressLint("ViewConstructor")
 private class Face(ctx: Context, name: String, avatar: View, locked: Boolean, onClick: () -> Unit) : FrameLayout(ctx) {
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = -1 }
+    private val jelly = Jelly(this)
     private val focus = Spring(0f, 0.32f, 0.72f) {
-        scaleX = 1f + 0.12f * it
-        scaleY = 1f + 0.12f * it
+        jelly.lift(1f + 0.12f * it, 1f + 0.12f * it)
         invalidate()
     }
 

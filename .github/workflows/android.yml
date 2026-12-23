@@ -74,7 +74,7 @@ jobs:
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
       - name: Tour
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()

@@ -27,7 +27,6 @@ start	Начать
 start_after	Запускать через
 minutes	%1$d мин
 scenes	Сцены
-all	Все
 sleep_timer	Таймер сна
 software	Программное обеспечение
 restart_ui	Перезапустить интерфейс
@@ -59,3 +58,66 @@ network_settings	Настройки сети
 tap_start	Коснитесь экрана или нажмите OK, чтобы начать
 move_hint_touch	Перетащите приложения и коснитесь пустого места
 open_here	Открыть на этом устройстве
+always	Всегда
+blur	Размытие
+caption_classic	Классический
+caption_clear	Прозрачный фон
+caption_large	Крупный текст
+caption_outline	Контур
+caption_style	Стиль субтитров
+change_wallpaper	Менять автоматически
+channels	Каналы и приложения
+corners	Углы
+dim	Затемнение
+dock_glass	Стекло панели Dock
+every_day	Каждый день
+every_hour	Каждый час
+focus	Фокус
+focus_glow	Свечение
+focus_lift	Подъём и наклон
+focus_ring	Кольцо
+focus_size	Размер в фокусе
+focus_style	Эффект фокуса
+folder	Папка
+folder_name	Имя папки
+from_folder	Убрать из папки
+glass_default	Вернуть вид tvOS
+glass_edge	Свет по краю
+glass_frost	Матовость
+glass_opacity	От прозрачного к плотному
+home	Главная
+icon_color	Цветной
+icon_names	Названия приложений
+icon_style	Стиль значков
+icons	Значки
+look_note	Стекло, цвета, текст и движение.
+more_looks	Другие параметры
+motion	Движение
+motion_calm	Спокойное
+motion_fluid	Плавное
+motion_playful	Игривое
+new_folder	Новая папка
+no_recent	Недавних приложений пока нет
+rename	Переименовать
+show_place	Показывать место
+shuffle	Вперемешку
+sidebar	Боковая панель
+switcher	Переключатель приложений
+text_size	Размер текста
+text_size_note	Выберите размер, который удобно читать с вашего места.
+text_size_sample	Так будет выглядеть текст в меню, настройках и описаниях.
+theme	Тема
+theme_dark	Тёмная
+theme_light	Светлая
+time_of_day	Время суток
+to_folder	В папку
+ungroup	Разгруппировать
+wall_aurora	Северное сияние
+wall_cappadocia	Каппадокия
+wall_city	Ночной город
+wall_earth	Земля
+wall_forest	Лес
+wall_jelly	Медузы
+wall_liquid	Жидкость
+wall_silk	Шёлк
+when_focused	В фокусе

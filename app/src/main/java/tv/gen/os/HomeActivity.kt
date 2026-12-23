@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
 import tv.gen.os.core.Os
@@ -66,9 +67,19 @@ class HomeActivity : Activity() {
         super.onNewIntent(i)
         setIntent(i)
         if (!Os.store[Prefs.setupDone]) return
+        // Twice in a row, like the double press on Apple's remote.
+        val plain = !i.hasExtra(GO) || i.getStringExtra(GO).isNullOrEmpty()
+        val now = SystemClock.uptimeMillis()
+        if (plain && now - homeAt < 600) {
+            homeAt = 0L
+            return stage.openSwitcher()
+        }
+        homeAt = if (plain) now else 0L
         stage.home()
         route(i)
     }
+
+    private var homeAt = 0L
 
     /** Requests from the global Control Center. */
     private fun route(i: Intent?) {
@@ -78,6 +89,8 @@ class HomeActivity : Activity() {
         when {
             go == "search" -> stage.push(SearchPage(stage))
             go == "profiles" -> stage.push(ProfilePage(stage))
+            go == "switcher" -> stage.openSwitcher()
+            go.startsWith("profile:") -> Os.profiles.all.firstOrNull { it.id == go.substringAfter(':') }?.let { stage.choose(it) }
             go == "control" -> stage.openControl()
             go == "cinema" -> stage.openCinema()
             // Test hook for tools/tour.sh; absent from release builds.
@@ -114,6 +127,11 @@ class HomeActivity : Activity() {
             val a = current ?: return false
             a.stage.openControl()
             return true
+        }
+
+        /** The look was changed from the panel above another app. */
+        fun changed() {
+            current?.stage?.renew()
         }
 
         fun open(ctx: Context, go: String) = ctx.startActivity(

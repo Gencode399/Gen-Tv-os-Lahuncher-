@@ -1,6 +1,10 @@
 package tv.gen.os.home
 
+import android.app.ActivityOptions
 import android.content.ComponentName
+import android.graphics.RectF
+import tv.gen.os.core.Motion
+import tv.gen.os.settings.activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
@@ -22,10 +26,14 @@ import tv.gen.os.core.mix
 import tv.gen.os.ui.drawIn
 import tv.gen.os.ui.glyph
 
-class AppEntry(val id: String, val label: String, val component: ComponentName?, val card: Bitmap, val palette: IntArray) {
+class AppEntry(val id: String, val label: String, val component: ComponentName?, val card: Bitmap, val palette: IntArray, val members: List<AppEntry> = emptyList()) {
+    val folder get() = id.startsWith("folder:")
     val builtin get() = component == null
     val packageName get() = component?.packageName
 }
+
+/** A named group of apps on the Home Screen. */
+data class Folder(val id: String, val name: String, val apps: List<String>)
 
 /** Installed apps plus the built-in ones, in the order chosen by the active profile. */
 class Apps(private val ctx: Context) {
@@ -77,9 +85,77 @@ class Apps(private val ctx: Context) {
 
     fun hiddenIds() = Os.store[Prefs.hidden].split('\n').filter { it.isNotEmpty() }.toSet()
 
+    /** What the Home Screen shows: apps and folders, in order. */
     fun visible(): List<AppEntry> {
         val hidden = hiddenIds()
-        return all().filter { it.id !in hidden }
+        val apps = all().filter { it.id !in hidden }
+        val folders = folders().map { f -> entry(f, f.apps.mapNotNull { id -> apps.firstOrNull { it.id == id } }) }.filter { it.members.isNotEmpty() }
+        if (folders.isEmpty()) return apps
+        val inside = folders.flatMap { f -> f.members.map { it.id } }.toSet()
+        val order = Os.store[Prefs.order].split('\n').withIndex().associate { (i, id) -> id to i }
+        return (apps.filter { it.id !in inside } + folders).sortedBy { order[it.id] ?: Int.MAX_VALUE }
+    }
+
+    // Folders ------------------------------------------------------------------------------------
+
+    fun folders(): List<Folder> = Os.store[Prefs.folders].split('\n').mapNotNull { line ->
+        val p = line.split('\t')
+        if (p.size == 3) Folder(p[0], p[1], p[2].split(',').filter { it.isNotEmpty() }) else null
+    }
+
+    private fun save(list: List<Folder>) {
+        Os.store[Prefs.folders] = list.filter { it.apps.isNotEmpty() }.joinToString("\n") { "${it.id}\t${it.name}\t${it.apps.joinToString(",")}" }
+        changed()
+    }
+
+    fun newFolder(name: String, app: String) {
+        val f = Folder("folder:" + System.currentTimeMillis().toString(36), name, listOf(app))
+        // The folder takes the place of its first app.
+        saveOrder(visible().map { if (it.id == app) f.id else it.id })
+        save(folders() + f)
+    }
+
+    fun addToFolder(id: String, app: String) = save(folders().map { if (it.id == id) it.copy(apps = it.apps + app) else it })
+    fun takeOut(app: String) = save(folders().map { it.copy(apps = it.apps - app) })
+    fun rename(id: String, name: String) = save(folders().map { if (it.id == id) it.copy(name = name.replace('\t', ' ').replace('\n', ' ')) else it })
+    fun dissolve(id: String) = save(folders().filter { it.id != id })
+
+    private val folderEntries = HashMap<String, AppEntry>()
+
+    /** Drawn once and kept until its name or content changes. */
+    private fun entry(f: Folder, members: List<AppEntry>): AppEntry {
+        folderEntries[f.id]?.let { if (it.label == f.name && it.members == members) return it }
+        val b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        c.drawColor(0x66a4abb6)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        members.take(6).forEachIndexed { i, a ->
+            val x = 38f + (i % 3) * 114
+            val y = 44f + (i / 3) * 80
+            p.shader = android.graphics.BitmapShader(a.card, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+                setLocalMatrix(android.graphics.Matrix().apply {
+                    setScale(96f / a.card.width, 58f / a.card.height)
+                    postTranslate(x, y)
+                })
+            }
+            c.drawRoundRect(x, y, x + 96, y + 58, 12f, 12f, p)
+        }
+        return AppEntry(f.id, f.name, null, b, members.flatMap { it.palette.take(1) }.take(4).toIntArray(), members).also { folderEntries[f.id] = it }
+    }
+
+    // Recently used ------------------------------------------------------------------------------
+
+    fun opened(id: String) {
+        Os.store[Prefs.recent] = (listOf(id) + Os.store[Prefs.recent].split('\n').filter { it.isNotEmpty() && it != id }).take(10).joinToString("\n")
+    }
+
+    fun recent(): List<AppEntry> {
+        val apps = all().associateBy { it.id }
+        return Os.store[Prefs.recent].split('\n').mapNotNull { apps[it] }
+    }
+
+    fun forget(id: String) {
+        Os.store[Prefs.recent] = Os.store[Prefs.recent].split('\n').filter { it != id }.joinToString("\n")
     }
 
     fun setHidden(id: String, hide: Boolean) {
@@ -99,10 +175,15 @@ class Apps(private val ctx: Context) {
         .sortedByDescending { it.second }
         .map { it.first }
 
-    fun launch(from: Context, app: AppEntry): Boolean = try {
+    /** The app grows out of [at], the place of its icon on the screen. */
+    fun launch(from: Context, app: AppEntry, at: RectF? = null): Boolean = try {
+        val root = from.activity()?.window?.decorView
+        val zoom = if (at == null || root == null || Motion.reduced) null
+        else ActivityOptions.makeClipRevealAnimation(root, at.left.toInt(), at.top.toInt(), at.width().toInt(), at.height().toInt()).toBundle()
         from.startActivity(
             Intent(Intent.ACTION_MAIN).setComponent(app.component)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED),
+            zoom,
         )
         true
     } catch (e: RuntimeException) {

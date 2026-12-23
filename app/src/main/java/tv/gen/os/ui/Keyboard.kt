@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.FrameLayout
 import tv.gen.os.R
 import tv.gen.os.core.Prefs
+import tv.gen.os.core.Jelly
 import tv.gen.os.core.Os
 import tv.gen.os.core.Spring
 import tv.gen.os.core.label
@@ -24,9 +25,9 @@ private class Key(ctx: Context, private val text: String, icon: Int = 0, press: 
     private val t = ctx.label("", 34, 500).paint
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glyph = if (icon != 0) ctx.glyph(icon) else null
-    private val focus = Spring(0f, 0.24f, 0.8f) {
-        scaleX = 1f + 0.12f * it
-        scaleY = 1f + 0.12f * it
+    private val jelly = Jelly(this, 1.2f)
+    private val focus = Spring(0f, 0.24f, 0.7f) {
+        jelly.lift(1f + 0.12f * it, 1f + 0.12f * it)
         invalidate()
     }
 
