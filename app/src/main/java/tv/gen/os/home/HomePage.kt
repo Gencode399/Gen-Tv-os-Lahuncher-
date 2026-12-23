@@ -58,14 +58,15 @@ class HomePage(stage: Stage) : Page(stage) {
     private var tileW = 0f
     private var tileH = 0f
 
-    private val scroll = Spring(0f, 0.5f, 0.95f) {
+    private val scroll: Spring = Spring(0f, 0.5f, 0.95f) {
         grid.translationY = -it
         dock.translationY = -it
         backdrop.melt = it / 420.u
         shelf.alpha = (1f - it / 220.u).coerceIn(0f, 1f) * shelfIn
         shelf.translationY = -it * 0.6f
-        pill.alpha = (1f - it / 160.u).coerceIn(0f, 1f)
+        if (!veiled) pill.alpha = pillAlpha
     }
+    override val pillAlpha: Float get() = (1f - scroll.value / 160.u).coerceIn(0f, 1f)
     private var shelfIn = 0f
     private val shelfShow = Spring(0f, 0.45f, 1f) {
         shelfIn = it
@@ -362,7 +363,7 @@ class HomePage(stage: Stage) : Page(stage) {
         if (moving != null) endMove()
         focusId = tiles.firstOrNull()?.app?.id
         focusFirst()
-        scroll.to(0f)
+        if (scroll.target != 0f) scroll.to(0f)
     }
 
     override fun back(): Boolean {

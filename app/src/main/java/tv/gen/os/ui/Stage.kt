@@ -60,6 +60,15 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
 
     /** Hidden while Control Center shows its own clock in the same corner. */
     open val pill: View? = null
+    protected var veiled = false
+        private set
+
+    fun veil(on: Boolean) {
+        veiled = on
+        pill?.alpha = if (on) 0f else pillAlpha
+    }
+
+    protected open val pillAlpha: Float get() = 1f
     open fun gone() {}
     open fun focusables(): List<View> = emptyList()
 
@@ -84,7 +93,6 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     private val pages = ArrayList<Page>()
     private val overlays = ArrayList<Overlay>()
     private var note: View? = null
-    private var pillAlpha = 1f
     private var lastInput = SystemClock.uptimeMillis()
     var active = false
     val hasOverlay get() = overlays.isNotEmpty()
@@ -207,10 +215,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     fun show(o: Overlay) {
         if (overlays.isEmpty()) pages.lastOrNull()?.rememberFocus()
         overlays += o
-        if (o is ControlCenter) pages.lastOrNull()?.pill?.let {
-            pillAlpha = it.alpha
-            it.alpha = 0f
-        }
+        if (o is ControlCenter) pages.lastOrNull()?.veil(true)
         o.close = { dismiss(o) }
         addView(o, LayoutParams(-1, -1))
         o.enter()
@@ -219,7 +224,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
 
     fun dismiss(o: Overlay) {
         if (!overlays.remove(o)) return
-        if (o is ControlCenter) pages.lastOrNull()?.pill?.alpha = pillAlpha
+        if (o is ControlCenter) pages.forEach { it.veil(false) }
         // Hand focus back first so the closing overlay cannot swallow the next key press.
         o.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         val under = overlays.lastOrNull()
