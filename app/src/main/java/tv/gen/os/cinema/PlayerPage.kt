@@ -262,7 +262,7 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
 
     private inner class Bar : View(this@PlayerPage.context) {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val t = context.label("", 25, 600).paint
+        private val t = context.label("", 25, 600).paint.apply { color = -1 }
         private val play = context.glyph(R.drawable.ic_play_fill)
         private val pause = context.glyph(R.drawable.ic_pause_fill)
 

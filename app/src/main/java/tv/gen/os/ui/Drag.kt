@@ -36,7 +36,9 @@ class Drag(ctx: Context, private val vertical: Boolean, private val move: (Float
                 val across = abs(if (vertical) e.x - x0 else e.y - y0)
                 if (!dragging && along > slop && along > across) {
                     dragging = true
-                    last = at
+                    // On a busy device the first report may already be far away; that distance counts too.
+                    val from = if (vertical) y0 else x0
+                    last = if (at > from) from + slop else from - slop
                 }
                 if (dragging) {
                     move(last - at)

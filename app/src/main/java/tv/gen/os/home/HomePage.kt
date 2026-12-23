@@ -112,6 +112,7 @@ class HomePage(stage: Stage) : Page(stage) {
 
     /** Applies the active profile's layout. */
     fun profileChanged() {
+        moving = null
         focusId = null
         tiles.forEach { grid.removeView(it) }
         tiles.clear()
@@ -119,7 +120,15 @@ class HomePage(stage: Stage) : Page(stage) {
         rebuild()
     }
 
+    /** The app list changed while apps were being moved. */
+    private var stale = false
+
     private fun rebuild() {
+        // Replacing the tiles now would take the moved app out of the user's hand.
+        if (moving != null) {
+            stale = true
+            return
+        }
         // Without tiles the pill holds focus only because nothing else could.
         val hadFocus = tiles.isEmpty() || grid.hasFocus() || (hasWindowFocus() && findFocus() == null && stage.isTop(this))
         val cols = Os.store[Prefs.columns]
@@ -270,6 +279,10 @@ class HomePage(stage: Stage) : Page(stage) {
         moving?.moving = false
         moving = null
         Os.apps.saveOrder(tiles.map { it.app.id })
+        if (stale) {
+            stale = false
+            rebuild()
+        }
     }
 
     // Touch --------------------------------------------------------------------------------------
