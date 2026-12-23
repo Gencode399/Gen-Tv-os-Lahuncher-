@@ -383,7 +383,15 @@ class HomeServer(id: String, name: String, private val jellyfin: Boolean) : Medi
     }
 
     override fun tell(ref: String, ms: Long, duration: Long, done: Boolean) {
-        call("POST", "/Sessions/Playing/Stopped", JSONObject().put("ItemId", ref).put("MediaSourceId", ref).put("PositionTicks", ms * 10_000))
+        // No MediaSourceId: without it both take the film itself, and Emby's are not numbered like its films.
+        val what = JSONObject().put("ItemId", ref).put("PositionTicks", ms * 10_000)
+        if (!jellyfin) {
+            // Emby only keeps the place of something it saw begin, and tells one viewing from the next by this number.
+            what.put("PlaySessionId", UUID.randomUUID().toString().replace("-", "")).put("CanSeek", true).put("PlayMethod", "DirectStream")
+            call("POST", "/Sessions/Playing", what)
+            call("POST", "/Sessions/Playing/Progress", JSONObject(what.toString()).put("EventName", "TimeUpdate"))
+        }
+        call("POST", "/Sessions/Playing/Stopped", what)
     }
 
     override fun picture(path: String) = login().let { Http.bytes(it.getString("url") + path, mark(it.getString("token")) - "Accept") }

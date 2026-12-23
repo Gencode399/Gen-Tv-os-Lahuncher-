@@ -112,5 +112,6 @@ if __name__ == "__main__":
         token, user = login("jellyfin")
         print("approved:", call("jellyfin", f"/QuickConnect/Authorize?code={rest[0]}&userId={user}", {}, token))
     elif what == "resume":
-        ticks = films(rest[0])[0].get("UserData", {}).get("PlaybackPositionTicks", 0)
-        print(f"{rest[0]} remembers {ticks // 10_000_000} s" if ticks else f"MISSING: {rest[0]} does not know where the film was left")
+        data = films(rest[0])[0].get("UserData", {})
+        ticks = data.get("PlaybackPositionTicks", 0)
+        print(f"{rest[0]} remembers {ticks // 10_000_000} s" if ticks else f"MISSING: {rest[0]} does not know where the film was left: {data}")

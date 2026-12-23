@@ -19,6 +19,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
+import android.text.StaticLayout
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
@@ -66,7 +67,12 @@ internal class Poster(ctx: Context, val title: Title, private val rank: Int = 0,
     private val art = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff24272d.toInt() }
     private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val text = ctx.label("", 24, 600).paint
+    private val text = ctx.label("", 24, 600).paint.apply { color = white(0.85f) }
+
+    /** The name of a title whose picture is missing or still on its way. */
+    private val named by lazy(LazyThreadSafetyMode.NONE) {
+        StaticLayout.Builder.obtain(title.name, 0, title.name.length, text, (W.u - 36.u).toInt()).setMaxLines(4).setEllipsize(TextUtils.TruncateAt.END).build()
+    }
     private val box = RectF()
     private var ready = false
     private val jelly = Jelly(this)
@@ -115,7 +121,12 @@ internal class Poster(ctx: Context, val title: Title, private val rank: Int = 0,
         base.setShadowLayer((8 + 26 * f).u, 0f, (4 + 16 * f).u, 0x66000000)
         c.drawRoundRect(box, 24.u, 24.u, base)
         if (ready) c.drawRoundRect(box, 24.u, 24.u, art)
-        else c.drawText(TextUtils.ellipsize(title.name, text, width - 32.u, TextUtils.TruncateAt.END).toString(), 16.u, height - 24.u, text)
+        else {
+            c.save()
+            c.translate(18.u, 20.u)
+            named.draw(c)
+            c.restore()
+        }
         number?.let { n ->
             // Top 10: a large numeral stands in the lower corner of the poster.
             n.textSize = 150.u
