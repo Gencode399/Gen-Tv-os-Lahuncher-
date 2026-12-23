@@ -49,6 +49,7 @@ import tv.gen.os.system.PairServer
 import tv.gen.os.ui.Page
 import tv.gen.os.ui.PillList
 import tv.gen.os.ui.PillRow
+import tv.gen.os.ui.den
 import tv.gen.os.ui.QrView
 import tv.gen.os.ui.Shade
 import tv.gen.os.ui.Stage
@@ -599,7 +600,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
 class DetailPage(stage: Stage, private val title: Title, private val episode: Episode? = null) : Page(stage) {
     private val ground = GlassScene(context)
     private val list = PillList(context)
-    private val name = context.label(title.name, 62, 750).lines(2)
+    private val name = context.label(title.name, 62, 750).lines(2).apply { gravity = Gravity.BOTTOM }
     private val facts = context.label(title.facts, 27, 600, white(0.75f)).lines(2)
     private val story = context.label(episode?.overview ?: title.description, 27, 450, white(0.85f)).lines(9).apply { setLineSpacing(8.u, 1f) }
     private val rows = ArrayList<PillRow>()
@@ -612,13 +613,13 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         clipChildren = false
         val back = Backdrop(context).apply {
             scene = ground
-            dim = 0.55f
+            dim = 0.3f
         }
         if (title.background.isNotEmpty()) back.show(title.id) { Art.of(title.id, Images.load(title.background, 1280)) }
         ground.fill(back)
         fill(ground)
         fill(Shade(context, 0.75f, 0.8f, 0.5f))
-        place(name, 110, 190, 800, 160)
+        place(name, 110, 180, 800, 165)
         place(facts, 112, 360, 800, 80)
         place(story, 112, 440, 800, 420)
         place(state, 112, 900, 800, 80)
@@ -746,7 +747,8 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
     private var closed = false
 
     init {
-        setBackgroundColor(0xfa0c0d10.toInt())
+        val ground = den()
+        place(GlassPanel(context, ground, 64).apply { tint = 0x40101216 }, 160, 170, 1600, 740)
         isFocusableInTouchMode = true
         val (title, steps) = when (mode) {
             Mode.STREMIO -> R.string.link_stremio to R.string.link_stremio_steps
@@ -755,17 +757,17 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
             Mode.PLUGIN -> R.string.add_plugins to R.string.link_plugin_steps
         }
         place(qr, 250, 260, 520, 520)
-        place(context.label(context.getString(title), 60, 750).lines(2), 920, 270, 860, 150)
+        place(context.label(context.getString(title), 60, 750).lines(2).apply { gravity = Gravity.BOTTOM }, 920, 240, 800, 150)
         place(context.label(context.getString(steps), 30, 450, white(0.85f)).apply {
             setLineSpacing(12.u, 1f)
-        }, 922, 430, 820, 260)
+        }, 922, 420, 780, 260)
         place(code, 922, 700, 800, 60)
-        place(state, 922, 770, 820, 120)
+        place(state, 922, 766, 780, 110)
         // A tablet cannot scan its own screen.
         if (Touch.active) place(PillRow(context, context.getString(R.string.open_here), centered = true) {
             val open = Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (address.isNotEmpty() && runCatching { context.startActivity(open) }.isFailure) stage.toast(context.getString(R.string.not_supported))
-        }, 922, 900, 500, 74)
+        }, 922, 930, 500, 74)
         when (mode) {
             Mode.STREMIO -> startStremio()
             Mode.NUVIO -> startNuvio()

@@ -45,7 +45,13 @@ T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
 if adb root | grep -qv "cannot run as root"; then
   sleep 4; T=60 adb wait-for-device
-  DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
+  # Many TVs open this port with debugging; the emulator only when told to.
+  adb shell setprop service.adb.tcp.port 5555; adb shell "setsid sh -c 'stop adbd; start adbd' > /dev/null 2>&1 &"
+  sleep 5; T=60 adb wait-for-device
+  for i in 1 2 3; do
+    DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
+    [ -n "$DEV" ] && break; sleep 3
+  done
 fi
 adb shell am start -n $P/.HomeActivity
 shot 01-hello 2
@@ -58,7 +64,9 @@ key $D $D $D $D $OK; shot 07-network
 # Everything at once through the TV's own debugging, starting from nothing.
 adb shell pm revoke $P android.permission.WRITE_SECURE_SETTINGS
 key $OK; shot 08-access
-key $OK; shot 08b-access-working 1; shot 08c-access-done 8
+# Android asks once whether this key may debug: "always", then "allow".
+allow() { sleep 3; adb shell dumpsys window | grep mCurrentFocus | grep -qi usb && { shot 08b-access-asks 1; key $OK $D $OK; }; sleep ${1:-8}; }
+key $OK; shot 08b-access-working 1; allow; shot 08c-access-done
 rights() {
   echo "ACCESS $1"
   adb shell dumpsys package $P | grep -m1 'WRITE_SECURE_SETTINGS: granted'
@@ -153,6 +161,11 @@ prefs "${DONE/high/low}${M}home.wallpaper\">reef</string>"
 shot 64-low-home 6
 go settings/glass; shot 65-low-glass 3
 go control; shot 66-low-control 3
+# Ultra as a weak TV draws it: the same look, bent by a mesh (Android 10+) or the processor (9).
+prefs "${DONE/high/ultra}<string name=\"glass.engine\">mesh</string>"
+shot 67-mesh-home 7; bench home-mesh "" $R $R $L $D $U
+go control; shot 68-mesh-control 5; bench control-mesh "" $D $D $U $R
+go settings/glass; shot 69-mesh-glass 4
 # Ice: none, and a window in deep winter.
 prefs "$DONE<int name=\"main/glass.ice\" value=\"100\" />${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
 shot 70-ice-home 6
@@ -214,7 +227,7 @@ MANIFEST=$(tr -d '\n' < "$(dirname "$0")/plugin/manifest.json" | sed 's/"/\&quot
 PLUGIN="${M}cinema.plugins\">[{&quot;url&quot;:&quot;http://10.0.2.2:8099/manifest.json&quot;,&quot;manifest&quot;:$MANIFEST}]</string>"
 prefs "$DONE$PLUGIN"
 sleep 4; go cinema; sleep 10; key $OK; shot 76-plugin 12
-key $OK; shot 77-plugin-plays 12
+key $OK; sleep 10; key $R $R $R $R $R; shot 77-plugin-plays 6
 key $BACK; sleep 1; key $BACK; shot 78-continue 6
 go settings/cinema; key $U; shot 79-plugin-settings 2
 adb logcat -d | grep "plugin Gen Check" | tail -3
@@ -228,7 +241,7 @@ if [ -n "$3" ]; then
   key $OK; sleep 2; key $OK; sleep 2; key $OK; sleep 2
   adb shell input text Gen; sleep 1
   key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-access
-  key $OK; sleep 9; rights release; key $D $OK; shot 42-release-finish 3
+  key $OK; allow 9; shot 41b-release-access-done; rights release; key $D $OK; shot 42-release-finish 3
   key $OK; shot 43-release-home 4
   go control; shot 44-release-control 3
   key $BACK; go settings/general; shot 45-release-settings 3

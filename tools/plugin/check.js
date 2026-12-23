@@ -4,7 +4,7 @@ const CryptoJS = require("crypto-js");
 
 async function getStreams(tmdbId, mediaType, season, episode) {
   const page = await fetch("https://example.com/", { headers: { "User-Agent": "Mozilla/5.0" } });
-  const title = cheerio.load(await page.text())("h1").text();
+  const title = cheerio.load(await page.text())("title").text();
   await new Promise((done) => setTimeout(done, 200));
   let home = "open";
   try { await fetch("http://10.0.2.2:8099/manifest.json"); } catch (e) { home = "closed"; }

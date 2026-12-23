@@ -42,6 +42,19 @@ import tv.gen.os.home.Saver
 import tv.gen.os.settings.Catalog
 import tv.gen.os.settings.SettingsPage
 
+/** Quiet ground for pages that ask for something: the wallpaper, molten, with glass on top. */
+fun Page.den(dark: Float = 0.5f): GlassScene {
+    val ground = GlassScene(context)
+    ground.addView(tv.gen.os.home.Backdrop(context).apply {
+        scene = ground
+        melt = 1f
+        dim = dark
+        show("w") { tv.gen.os.home.Art.wallpaper(context, tv.gen.os.home.Art.current()) }
+    }, FrameLayout.LayoutParams(-1, -1))
+    addView(ground, 0, FrameLayout.LayoutParams(-1, -1))
+    return ground
+}
+
 /** One full-screen place in the interface. Focus never leaves it while it is on top. */
 abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
     /** Set while it fades out, so it cannot swallow or act on taps any more. */

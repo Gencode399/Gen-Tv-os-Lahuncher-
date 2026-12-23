@@ -17,6 +17,7 @@ import tv.gen.os.core.mix
 import tv.gen.os.core.place
 import tv.gen.os.core.u
 import tv.gen.os.core.white
+import tv.gen.os.glass.GlassPanel
 import tv.gen.os.system.PairServer
 
 /** One key: bare glyph at rest; the group's [Flow] brings a white drop to it in focus. */
@@ -247,14 +248,15 @@ class TextPage(stage: Stage, private val title: String, initial: String, private
     private var server: PairServer? = null
 
     init {
-        setBackgroundColor(0xf20c0d10.toInt())
+        val ground = den()
+        place(GlassPanel(context, ground, 56).apply { tint = 0x33101216 }, 110, 220, 1700, 740)
         place(context.label(title, 52, 700, white(0.9f)), 160, 110, 1600, 80)
         val line = View(context).apply { setBackgroundColor(white(0.25f)) }
-        place(field, 164, 250, 960, 70)
-        place(line, 160, 326, 964, 2)
-        place(keys, 160, 380, 984, 420)
+        place(field, 174, 250, 950, 70)
+        place(line, 170, 326, 954, 2)
+        place(keys, 170, 372, 984, 420)
         keys.text = initial
-        place(PillRow(context, context.getString(R.string.done), centered = true) { finish(keys.text) }, 160, 850, 420, 72)
+        place(PillRow(context, context.getString(R.string.done), centered = true) { finish(keys.text) }, 170, 850, 420, 72)
 
         val qr = QrView(context)
         val s = PairServer(context.getString(R.string.phone_type_title), listOf(PairServer.Field("text", title, initial))) { form ->
@@ -264,8 +266,8 @@ class TextPage(stage: Stage, private val title: String, initial: String, private
         if (url != null) {
             server = s
             qr.show(url)
-            place(qr, 1330, 380, 380, 380)
-            place(context.label(context.getString(R.string.phone_type_hint), 26, 500, white(0.65f)).apply { gravity = android.view.Gravity.CENTER }, 1270, 790, 500, 110)
+            place(qr, 1330, 350, 380, 380)
+            place(context.label(context.getString(R.string.phone_type_hint), 26, 500, white(0.65f)).apply { gravity = android.view.Gravity.CENTER }, 1270, 760, 500, 110)
         }
     }
 
@@ -301,7 +303,8 @@ class PinPage(stage: Stage, title: String, private val ask: (String, (Boolean) -
     private val shake = Spring(0f, 0.3f, 0.25f) { dots.translationX = it * 26.u }
 
     init {
-        setBackgroundColor(0xf20c0d10.toInt())
+        val ground = den()
+        place(GlassPanel(context, ground, 56).apply { tint = 0x33101216 }, 700, 250, 520, 660)
         dots = object : View(context) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(c: Canvas) {

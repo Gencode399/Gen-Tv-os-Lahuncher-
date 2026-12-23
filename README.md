@@ -9,11 +9,31 @@ Android TV (Android 9 ve üstü) için tvOS 27 tarzında bir ana ekran: Sıvı C
 | Arayüz, ayarlar, kurulum, sinema | Kotlin | `app/src/main/java/tv/gen/os` |
 | Erişilebilirlik hizmeti, eşleştirme sunucusu, PIN ve hesap şifreleme | Java | `.../os/system` |
 | QR kodu, renk çıkarma, yazım hatalarını hoş gören arama | Rust | `native/rust` |
-| Android 9-12 için cam çizimi | C++ | `native/cpp` |
-| Android 13 ve üstü için cam çizimi | AGSL | `.../os/glass/ShaderLens.kt` |
+| Cam çizimi (aşağıda) | C++, Kotlin, AGSL | `native/cpp`, `.../os/glass` |
+| Nuvio kaynak eklentileri için kapalı JavaScript odası | C++ (QuickJS-ng) | `native/cpp/script.cpp` |
 | Simge, ses ve dil üretimi | Python | `tools` |
 
 Arayüz Compose veya hazır bir cam kütüphanesi kullanmaz. Tek dış bağımlılık, video için AndroidX Media3'tür.
+
+## Sıvı Cam motoru
+
+Kalite yalnızca görünümü belirler ve her televizyonda dördü de seçilebilir. Camı kimin hesapladığı ayrı bir karardır:
+
+| Motor | Nasıl | Nerede |
+| --- | --- | --- |
+| Gölgelendirici | Her piksel, her karede (AGSL) | Android 13 ve üstü, grafik yongası yetişiyorsa |
+| Ağ | Küçük bir görüntü üzerinde bükülen noktalar | Android 10 ve üstü, zayıf yongalar |
+| İşlemci | Aynı optik, C++ | Android 9 |
+
+Kareler sürekli gecikirse önce daha hafif motora geçilir; seçtiğin görünüm değişmez. Yalnızca **Otomatik** kalitede, bu da yetmezse görünüm bir basamak sadeleşir.
+
+## İzinler tek seferde
+
+Kurulumda (sonradan **Ayarlar > İzinler**) kullanıcı geliştirici seçeneklerini ve hata ayıklamayı açar. Gen TV OS televizyonun kendi ADB hizmetine `127.0.0.1:5555` üzerinden bağlanır, televizyon bir kez sorar ve şunlar kendiliğinden ayarlanır: korumalı ayarlar, varsayılan ana ekran, erişilebilirlik hizmeti, klavye, Rahatsız Etmeyin, ekran koruyucu, güncelleme kurma. Sonunda hata ayıklamayı kapatmayı önerir. Hata ayıklamayı yalnızca kabloyla veya eşleştirmeyle ("kablosuz hata ayıklama") sunan televizyonlarda bu yol çalışmaz; adımlar elle yapılır.
+
+## Klavye
+
+Gen Klavye, bütün uygulamalarda kullanılabilen sıvı cam bir ekran klavyesidir (**Ayarlar > Genel > Klavye**). Yazılanları saklamaz.
 
 ## Derleme
 
@@ -89,10 +109,14 @@ Arapça, Farsça, İbranice ve Urducada düzen sağdan sola aynalanır. Ekran kl
 
 ## Gen Sinema
 
-Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içermez. Stremio hesabı QR ile Stremio'nun kendi sayfasından bağlanır. Stremio protokolünü konuşan eklentiler adresle eklenir. Yalnızca doğrudan bağlantılar oynatılır, torrent desteklenmez. Plex, Emby ve Jellyfin henüz yoktur.
+Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içermez. Stremio hesabı QR ile Stremio'nun kendi sayfasından bağlanır. Stremio protokolünü konuşan eklentiler adresle eklenir. Yalnızca doğrudan bağlantılar oynatılır, torrent desteklenmez.
+
+**Nuvio** hesabı QR ile Nuvio'nun kendi sayfasından bağlanır; resmî sunucunun açık protokolü kullanılır, kod kopyalanmamıştır. Hesaptaki profil seçilince eklentiler, kaynak eklentileri, kitaplık ve kalınan yerler gelir; burada izlenenler hesaba geri yazılır. Kaynak eklentileri (JavaScript) dosya sistemi ve sistem erişimi olmayan bir odada çalışır, ev ağındaki adreslere ulaşamaz. CloudStream (`.cs3`) depoları desteklenmez.
+
+Plex, Emby ve Jellyfin henüz yoktur.
 
 ## Teşekkür
 
-Inter (SIL OFL 1.1), Phosphor Icons (MIT), Android Open Source Project çevirileri, LineageOS üzerinden (Apache 2.0), AndroidX Media3 (Apache 2.0). Duvar kâğıtlarını büyütmek için Real-ESRGAN (BSD 3-Clause) ve ncnn (BSD 3-Clause) kullanıldı. Lisans metinleri: `third_party`.
+Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project çevirileri, LineageOS üzerinden (Apache 2.0), AndroidX Media3 (Apache 2.0). Duvar kâğıtlarını büyütmek için Real-ESRGAN (BSD 3-Clause) ve ncnn (BSD 3-Clause) kullanıldı. Lisans metinleri: `third_party`.
 
 Apple ile bağlantılı değildir. tvOS, Apple Inc. şirketinin ticari markasıdır.

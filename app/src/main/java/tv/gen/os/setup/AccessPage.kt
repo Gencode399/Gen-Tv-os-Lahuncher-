@@ -16,10 +16,9 @@ import tv.gen.os.core.u
 import tv.gen.os.core.white
 import tv.gen.os.glass.GlassPanel
 import tv.gen.os.glass.GlassScene
-import tv.gen.os.home.Art
-import tv.gen.os.home.Backdrop
 import tv.gen.os.ui.Page
 import tv.gen.os.ui.PillRow
+import tv.gen.os.ui.den
 import tv.gen.os.ui.Stage
 import tv.gen.os.ui.drawIn
 import tv.gen.os.ui.glyph
@@ -86,7 +85,7 @@ class AccessPanel(private val stage: Stage, private val ground: GlassScene, priv
         val phase = Access.phase
         val stand = Access.stand(c)
         val ready = phase == Access.Phase.DONE || Access.complete(c)
-        body.place(c.label(c.getString(R.string.access_title), 60, 750).lines(2), 200, 130, 760, 150)
+        body.place(c.label(c.getString(R.string.access_title), 60, 750).lines(2).apply { gravity = Gravity.BOTTOM }, 200, 120, 760, 150)
         body.place(c.label(c.getString(when {
             ready -> if (stand == Access.Stand.READY) R.string.access_done_open else R.string.access_done
             phase == Access.Phase.CONNECTING || phase == Access.Phase.WORKING -> R.string.access_working
@@ -152,19 +151,11 @@ class AccessPanel(private val stage: Stage, private val ground: GlassScene, priv
 /** The same guide outside setup, from Settings. */
 @SuppressLint("ViewConstructor")
 class AccessPage(stage: Stage) : Page(stage) {
-    private val ground = GlassScene(context)
     private val panel: AccessPanel
 
     init {
         clipChildren = false
-        ground.fill(Backdrop(context).apply {
-            scene = ground
-            melt = 1f
-            dim = 0.5f
-            show("w") { Art.wallpaper(context, Art.current()) }
-        })
-        fill(ground)
-        panel = AccessPanel(stage, ground, false) { if (stage.isTop(this)) stage.pop() }
+        panel = AccessPanel(stage, den(), false) { if (stage.isTop(this)) stage.pop() }
         fill(panel)
     }
 

@@ -6,18 +6,15 @@ import android.view.View
 import tv.gen.os.R
 import tv.gen.os.core.Os
 import tv.gen.os.core.Ui
-import tv.gen.os.core.fill
 import tv.gen.os.core.label
 import tv.gen.os.core.place
 import tv.gen.os.core.white
-import tv.gen.os.glass.GlassScene
-import tv.gen.os.home.Art
-import tv.gen.os.home.Backdrop
 import tv.gen.os.home.Face
 import tv.gen.os.ui.Avatar
 import tv.gen.os.ui.Page
 import tv.gen.os.ui.PinPage
 import tv.gen.os.ui.Stage
+import tv.gen.os.ui.den
 
 /** Whose Nuvio is it? The people of the account, as they stand in Nuvio itself. */
 @SuppressLint("ViewConstructor")
@@ -27,14 +24,7 @@ class PeoplePage(stage: Stage, private val people: List<Nuvio.Person>) : Page(st
 
     init {
         clipChildren = false
-        val ground = GlassScene(context)
-        ground.fill(Backdrop(context).apply {
-            scene = ground
-            melt = 1f
-            dim = 0.5f
-            show("w") { Art.wallpaper(context, Art.current()) }
-        })
-        fill(ground)
+        den()
         place(context.label(context.getString(R.string.nuvio_who), 60, 700).apply { gravity = Gravity.CENTER_HORIZONTAL }, 260, 200, 1400, 90)
         place(context.label(context.getString(R.string.nuvio_who_note), 28, 450, white(0.7f)).apply { gravity = Gravity.CENTER_HORIZONTAL }, 360, 300, 1200, 80)
         val shown = people.take(7)
