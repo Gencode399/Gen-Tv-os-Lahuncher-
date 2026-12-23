@@ -37,6 +37,9 @@ class GenKeyboard : InputMethodService(), Typist {
             // Not null: Android would take a window without a background for an opaque one.
             setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
             setFormat(android.graphics.PixelFormat.TRANSLUCENT)
+            // The strip with Android's own buttons below it on phones.
+            navigationBarColor = 0
+            if (Build.VERSION.SDK_INT >= 29) isNavigationBarContrastEnforced = false
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
     }
@@ -82,7 +85,12 @@ class GenKeyboard : InputMethodService(), Typist {
         refresh()
         val now = ++turn
         fun ready(b: Bitmap?) {
-            if (now == turn && deck === d) d.reveal(b)
+            if (now != turn || deck !== d) return
+            d.reveal(b)
+            if (Build.VERSION.SDK_INT >= 30) {
+                val dark = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.window?.insetsController?.setSystemBarsAppearance(if (d.bright > 0.55f) dark else 0, dark)
+            }
         }
         // Once it is on the screen the keyboard would only see itself, so one picture has to do.
         if (d.pictured) return d.reveal(null)

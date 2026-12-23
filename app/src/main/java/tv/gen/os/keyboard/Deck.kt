@@ -97,7 +97,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
             refraction = 64.u
             floats = true
             // Without a picture of the app behind it the glass is smoked instead of clear.
-            tint = if (source == null) 0xe61c1f25.toInt() else 0x8014161a.toInt()
+            tint = glass
             catchTaps()
         }
         strip.secret = secret
@@ -131,7 +131,8 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
             picture.translationY = -at[1].toFloat()
             scene.touch()
             panel?.source = scene
-            panel?.tint = 0x8014161a.toInt()
+            bright = light(behind)
+            panel?.tint = glass
             panel?.stale()
         }
         if (seen) return
@@ -145,6 +146,27 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
             panel?.freeze()
         }
         requestLayout() // Android asks for our part of the screen again.
+    }
+
+    /** How bright the app behind the keyboard is, 0 to 1. White letters need darker glass on a white page. */
+    var bright = 0f
+        private set
+
+    /** Without a picture of what lies behind it, the glass is smoked instead of clear. */
+    private val glass get() = if (!pictured) 0xe61c1f25.toInt() else ((128 + 68 * ((bright - 0.3f) / 0.5f).coerceIn(0f, 1f)).toInt() shl 24) or 0x14161a
+
+    private fun light(b: Bitmap): Float {
+        val p = panel ?: return 0f
+        val w = 8
+        val h = 6
+        // Only the part that will show through the glass.
+        val x = p.left.coerceIn(0, b.width - 2)
+        val y = (p.top + (b.height - height).coerceAtLeast(0)).coerceIn(0, b.height - 2)
+        val part = Bitmap.createBitmap(b, x, y, p.width.coerceIn(1, b.width - x), p.height.coerceIn(1, b.height - y))
+        val small = Bitmap.createScaledBitmap(part, w, h, true)
+        val px = IntArray(w * h)
+        small.getPixels(px, 0, w, 0, 0, w, h)
+        return px.sumOf { ((it shr 16 and 255) * 0.3 + (it shr 8 and 255) * 0.59 + (it and 255) * 0.11) / 255 }.toFloat() / px.size
     }
 
     val pictured get() = picture.drawable != null
@@ -226,7 +248,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
     fun more(key: View, choices: List<String>, pick: (String) -> Unit) {
         endBubble()
         val p = panel ?: return
-        val u = Bubble(context, p.source, choices) {
+        val u = Bubble(context, p.source, glass, choices) {
             endBubble()
             pick(it)
         }
@@ -253,7 +275,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** Other forms of a letter, in a drop of glass that swells out of its key. */
-    private class Bubble(ctx: Context, scene: GlassScene?, choices: List<String>, pick: (String) -> Unit) : GlassPanel(ctx, scene, 49) {
+    private class Bubble(ctx: Context, scene: GlassScene?, shade: Int, choices: List<String>, pick: (String) -> Unit) : GlassPanel(ctx, scene, 49) {
         var from: View? = null
         private val row = FrameLayout(ctx).apply {
             clipChildren = false
@@ -267,7 +289,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         }
 
         init {
-            tint = 0xe6262a31.toInt()
+            tint = maxOf(shade ushr 24, 0xc0) shl 24 or 0x262a31
             blur = 16.u
             floats = true
             var x = 14f
@@ -300,7 +322,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
 
     fun phone(hint: String) {
         if (card != null) return endCard()
-        val c = PhoneCard(context, panel?.source, hint) { text ->
+        val c = PhoneCard(context, panel?.source, glass, hint) { text ->
             endCard()
             typist?.type(text)
         }
@@ -325,7 +347,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         c.leave { removeView(c) }
     }
 
-    private class PhoneCard(ctx: Context, scene: GlassScene?, hint: String, done: (String) -> Unit) : GlassPanel(ctx, scene, 46) {
+    private class PhoneCard(ctx: Context, scene: GlassScene?, shade: Int, hint: String, done: (String) -> Unit) : GlassPanel(ctx, scene, 46) {
         private val server = PairServer(ctx.getString(R.string.phone_type_title), listOf(PairServer.Field("text", hint, ""))) { form ->
             form["text"]?.takeIf { it.isNotEmpty() }?.let(done)
         }
@@ -338,7 +360,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         }
 
         init {
-            tint = if (scene == null) 0xe61c1f25.toInt() else 0x8014161a.toInt()
+            tint = shade
             blur = 20.u
             floats = true
             catchTaps()

@@ -176,7 +176,7 @@ other() {
 other; shot 84-keyboard-other 4
 key $OK $R $OK; shot 85-keyboard-other-typed 1
 adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -io 'text="qw"' || echo "MISSING: typed text"
-key $R; adb shell input keyevent --longpress $OK; shot 86-keyboard-variants 2
+key $R; press 28 1; shot 86-keyboard-variants 2
 key $BACK $D $D $D $R $OK; shot 86b-keyboard-phone 3
 key $BACK; adb shell am force-stop com.android.tv.settings
 adb shell am force-stop $P; sleep 1
