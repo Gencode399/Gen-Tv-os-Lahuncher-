@@ -78,7 +78,7 @@ class Room(private val name: String, private val seconds: Int) {
         val m = JSONObject(String(message))
         val id = m.optLong("id")
         when (m.optString("kind")) {
-            "log" -> if (Log.isLoggable("GenPlugin", Log.DEBUG)) Log.d("GenPlugin", "$name: ${m.optString("text")}")
+            "log" -> if (talk) Log.i("Gen", "$name: ${m.optString("text")}")
             "forget" -> {
                 pending -= id
                 lines.remove(id)?.let { c -> net.execute { runCatching { c.disconnect() } } }
@@ -183,6 +183,8 @@ class Room(private val name: String, private val seconds: Int) {
     }
 
     companion object {
+        /** What plugins print, after `adb shell setprop log.tag.GenPlugin DEBUG`. */
+        private val talk = Log.isLoggable("GenPlugin", Log.DEBUG)
         private const val LARGEST = 4 * 1024 * 1024
         private const val AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
