@@ -240,6 +240,8 @@ if [ -n "$3" ]; then
   adb shell input text Gen; sleep 1
   key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-access
   key $OK; allow 9; shot 41b-release-access-done; rights release; key $D $OK; shot 42-release-finish 3
+  # Without the TV's own debugging the Home app and Control Center pages follow; both can be passed.
+  adb shell dumpsys package $P | grep -q 'WRITE_SECURE_SETTINGS: granted=true' || key $D $OK $D $OK
   key $OK; shot 43-release-home 4
   go control; shot 44-release-control 3
   key $BACK; go settings/general; shot 45-release-settings 3
