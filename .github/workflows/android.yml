@@ -17,6 +17,7 @@ jobs:
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - name: Rust core tests
         working-directory: native/rust
         run: |
@@ -38,6 +39,10 @@ jobs:
           export GEN_BUILD=$GITHUB_RUN_NUMBER GEN_KEYSTORE=$RUNNER_TEMP/test.jks GEN_KEYSTORE_PASSWORD=testtest GEN_KEY_ALIAS=test
           keytool -genkeypair -keystore $GEN_KEYSTORE -storepass testtest -alias test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Gen TV OS test"
           ./gradlew --stacktrace :app:assembleDebug :app:assembleRelease > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
+      - run: |
+          git worktree add /tmp/old d154904; cd /tmp/old; chmod +x gradlew; ./gradlew :app:assembleDebug > /tmp/old.log 2>&1 || { tail -40 /tmp/old.log; exit 1; }
+      - uses: actions/upload-artifact@v5
+        with: { name: old-debug, path: /tmp/old/app/build/outputs/apk/debug/app-debug.apk }
       - uses: actions/upload-artifact@v5
         with: { name: gen-tv-os-debug, path: app/build/outputs/apk/debug/app-debug.apk }
       - uses: actions/upload-artifact@v5
@@ -52,7 +57,7 @@ jobs:
     permissions: { contents: write }
     strategy:
       fail-fast: false
-      matrix: { api: [34], v: [0, 1, 2, 4, 7, 8], n: [a, b] }
+      matrix: { api: [34], v: [old, 0, 4], n: [a, b, c], gpu: [swiftshader_indirect], include: [{v: 0, n: l, gpu: lavapipe}, {v: 0, n: k, gpu: swangle_indirect}, {v: old, n: k, gpu: swangle_indirect}] }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5
@@ -60,6 +65,9 @@ jobs:
         with: { name: gen-tv-os-debug }
       - uses: actions/download-artifact@v6
         with: { name: gen-tv-os-test-release }
+      - uses: actions/download-artifact@v6
+        if: matrix.v == 'old'
+        with: { name: old-debug }
       - name: Start Android TV
         run: |
           exec > setup.log 2>&1; set -x +o pipefail
@@ -70,7 +78,7 @@ jobs:
           echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_1080p
           echo "hw.keyboard=yes" >> $ANDROID_AVD_HOME/tv.avd/config.ini
           mkdir -p ~/.android; $ANDROID_HOME/platform-tools/adb keygen ~/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
-          nohup $ANDROID_HOME/emulator/emulator -avd tv -verbose -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd tv -verbose -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 3072 > emulator.log 2>&1 &
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
       - name: Tour
@@ -91,7 +99,7 @@ jobs:
               try: Image.open(f).convert('RGB').resize((1920, 2160) if 'film' in f else (1280, 720)).save(f[:-3] + 'jpg', quality=85)
               except OSError as e: print(f, e)" || true
           rm -f shots/*.png shots/*.mp4
-          { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
+          { free -m; pgrep -af qemu; sudo dmesg | tail -40; sudo find / -xdev \( -name '*.dmp' -o -name 'emu-crash*' \) -not -path '/proc/*' 2>/dev/null; pip install -q minidump; for d in $(sudo find / -xdev -name '*.dmp' 2>/dev/null | head -2); do sudo cat $d > c.dmp; python3 -m minidump --exception --modules c.dmp; python3 tools/crash.py c.dmp; done; } > host.log 2>&1 || true
           tools/return.sh v${{ matrix.v }}${{ matrix.n }} tour.log shots emulator.log setup.log host.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.

@@ -59,7 +59,7 @@ prefs() {
 
 DONE='<boolean name="setup.done" value="true" /><string name="glass.quality">high</string>' M='<string name="main/'
 F="${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">aurora</string>"
-F="$F<int name=\"bug\" value=\"$V\" />"
+F="$F<int name=\"bug\" value=\"${V/old/0}\" />"
 alive() { adb shell echo ALIVE $V $1; }
 prefs "$DONE$F"
 shot 50 6; alive start
