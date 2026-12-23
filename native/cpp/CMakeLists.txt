@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.22)
+project(gen CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(TRIPLE_arm64-v8a aarch64-linux-android)
+set(TRIPLE_armeabi-v7a armv7-linux-androideabi)
+set(TRIPLE_x86 i686-linux-android)
+set(TRIPLE_x86_64 x86_64-linux-android)
+set(GENCORE ${CMAKE_CURRENT_SOURCE_DIR}/../rust/target/${TRIPLE_${ANDROID_ABI}}/release/libgencore.a)
+if(NOT EXISTS ${GENCORE})
+  message(FATAL_ERROR "Rust core missing: ${GENCORE}\nRun ./gradlew :app:buildRust (needs cargo and the Android targets).")
+endif()
+
+add_library(gen SHARED bridge.cpp glass.cpp frost.cpp)
+target_compile_options(gen PRIVATE -Wall -Wextra -O3 -ffast-math -fvisibility=hidden)
+target_link_options(gen PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections)
+target_link_libraries(gen PRIVATE ${GENCORE} jnigraphics log dl)

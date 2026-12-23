@@ -1,0 +1,141 @@
+profiles	Profili
+profile_name	Nome del profilo
+add_profile	Aggiungi profilo
+who	Chi sta guardando?
+current_profile	Profilo attuale
+other_profiles	Altri profili
+allowed	Consentito
+not_allowed	Non consentito
+delete_profile	Elimina profilo
+control_center	Centro di Controllo
+video_audio	Video e audio
+quality	Qualità
+appearance	Aspetto
+glass_clear	Trasparente
+glass_tinted	Colorato
+refraction	Rifrazione
+q_low	Bassa
+q_high	Alta
+reduce_motion	Riduci movimento
+reduce_transparency	Riduci trasparenza
+icons_per_row	Icone per riga
+hidden_apps	App nascoste
+hide_home	Nascondi dalla schermata Home
+show	Mostra
+show_clock	Mostra orologio
+start	Inizia
+start_after	Avvia dopo
+minutes	%1$d minuti
+scenes	Scene
+sleep_timer	Timer spegnimento
+software	Software
+restart_ui	Riavvia interfaccia
+default_home	Home predefinita
+movies	Film
+series	Serie
+season	Stagione %1$d
+specials	Speciali
+addons	Componenti aggiuntivi
+add_addon	Aggiungi componente
+resume	Riprendi da dove eri rimasto
+audio_subtitles	Audio e sottotitoli
+no_results	Nessun risultato
+search_hint	Cerca app
+setup_phone	Configura con il telefono
+setup_phone_note	Inquadra il codice con la fotocamera del telefono. Il telefono deve essere sulla stessa rete Wi-Fi.
+setup_manual	Usa il telecomando
+press_ok	Premi OK per iniziare
+waiting_phone	In attesa del telefono…
+setup_done	Benvenuto in Gen TV OS
+setup_done_note	Potrai cambiare tutto in seguito nelle Impostazioni.
+shelf_open	Premi OK per aprire
+color	Colore
+licenses	Licenze
+open_now	Apri ora
+hold_button	Tieni premuto per aprire
+version	Versione
+network_settings	Impostazioni di rete
+tap_start	Tocca lo schermo o premi OK per iniziare
+move_hint_touch	Trascina le app dove vuoi, poi tocca uno spazio vuoto
+open_here	Apri su questo dispositivo
+always	Sempre
+blur	Sfocatura
+caption_classic	Classico
+caption_clear	Sfondo trasparente
+caption_large	Testo grande
+caption_outline	Contorno
+caption_style	Stile sottotitoli
+change_wallpaper	Cambia automaticamente
+channels	Canali e app
+corners	Angoli
+dim	Oscura
+dock_glass	Vetro del Dock
+every_day	Ogni giorno
+every_hour	Ogni ora
+focus	Selezione
+focus_glow	Bagliore
+focus_lift	Solleva e inclina
+focus_ring	Anello
+focus_size	Dimensione selezionata
+focus_style	Effetto selezione
+folder	Cartella
+folder_name	Nome cartella
+from_folder	Togli dalla cartella
+glass_default	Torna all’aspetto tvOS
+glass_edge	Luce dei bordi
+glass_frost	Satinatura
+glass_opacity	Da chiaro a opaco
+home	Home
+icon_color	Colore
+icon_names	Nomi delle app
+icon_style	Stile icone
+icons	Icone
+look_note	Vetro, colori, testo e movimento.
+more_looks	Altre opzioni
+motion	Movimento
+motion_calm	Calmo
+motion_fluid	Fluido
+motion_playful	Giocoso
+new_folder	Nuova cartella
+no_recent	Nessuna app recente
+rename	Rinomina
+show_place	Mostra luogo
+shuffle	Casuale
+sidebar	Barra laterale
+switcher	Selettore app
+text_size	Dimensione testo
+text_size_note	Scegli la dimensione che leggi meglio dal tuo posto.
+text_size_sample	Ecco come apparirà il testo in menu, impostazioni e descrizioni.
+theme	Tema
+theme_dark	Scuro
+theme_light	Chiaro
+time_of_day	Ora del giorno
+to_folder	Sposta in cartella
+ungroup	Separa
+wall_aurora	Aurora boreale
+wall_cappadocia	Cappadocia
+wall_city	Città di notte
+wall_earth	Terra
+wall_forest	Foresta
+wall_jelly	Meduse
+wall_liquid	Liquido
+wall_silk	Seta
+when_focused	Se selezionata
+glass_ice	Cristalli di ghiaccio
+keyboard	Tastiera
+keyboard_on	Attiva Tastiera Gen
+keyboard_pick	Tastiera in uso
+keyboard_try	Prova la tastiera
+keyboard_layout	Disposizione
+keyboard_place	Posizione
+layout_grid	Griglia
+layout_line	Lineare
+left	Sinistra
+center	Centro
+right	Destra
+try_email	Email
+try_password	Password
+try_text	Testo
+keyboard_name	Tastiera Gen
+caret_left	Sposta a sinistra
+caret_right	Sposta a destra

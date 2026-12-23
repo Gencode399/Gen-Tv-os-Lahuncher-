@@ -1,0 +1,141 @@
+profiles	个人资料
+profile_name	个人资料名称
+add_profile	添加个人资料
+who	谁在观看？
+current_profile	当前个人资料
+other_profiles	其他个人资料
+allowed	已允许
+not_allowed	不允许
+delete_profile	删除个人资料
+control_center	控制中心
+video_audio	视频和音频
+quality	质量
+appearance	外观
+glass_clear	透明
+glass_tinted	着色
+refraction	折射
+q_low	低
+q_high	高
+reduce_motion	减弱动态效果
+reduce_transparency	降低透明度
+icons_per_row	每行图标数
+hidden_apps	隐藏的应用
+hide_home	从主屏幕隐藏
+show	显示
+show_clock	显示时钟
+start	开始
+start_after	启动等待时间
+minutes	%1$d 分钟
+scenes	场景
+sleep_timer	睡眠定时器
+software	软件
+restart_ui	重启界面
+default_home	默认主屏幕
+movies	电影
+series	剧集
+season	第 %1$d 季
+specials	特别篇
+addons	插件
+add_addon	添加插件
+resume	从上次停止处继续播放
+audio_subtitles	音频和字幕
+no_results	无结果
+search_hint	搜索应用
+setup_phone	使用手机设置
+setup_phone_note	将手机相机对准二维码。手机须连接同一 Wi-Fi。
+setup_manual	使用遥控器
+press_ok	按 OK 开始
+waiting_phone	正在等待手机…
+setup_done	欢迎使用 Gen TV OS
+setup_done_note	所有选项稍后都可以在设置中更改。
+shelf_open	按 OK 打开
+color	颜色
+licenses	许可
+open_now	立即打开
+hold_button	长按打开
+version	版本
+network_settings	网络设置
+tap_start	轻触屏幕或按 OK 开始
+move_hint_touch	将应用拖到想要的位置，然后轻触空白处
+open_here	在此设备上打开
+always	始终
+blur	模糊
+caption_classic	经典
+caption_clear	透明背景
+caption_large	大字体
+caption_outline	描边
+caption_style	字幕样式
+change_wallpaper	自动更换
+channels	频道与 App
+corners	圆角
+dim	调暗
+dock_glass	程序坞玻璃
+every_day	每天
+every_hour	每小时
+focus	焦点
+focus_glow	发光
+focus_lift	抬起并倾斜
+focus_ring	圆环
+focus_size	焦点大小
+focus_style	焦点效果
+folder	文件夹
+folder_name	文件夹名称
+from_folder	移出文件夹
+glass_default	恢复 tvOS 外观
+glass_edge	边缘光
+glass_frost	磨砂
+glass_opacity	从透明到不透明
+home	主页
+icon_color	彩色
+icon_names	App 名称
+icon_style	图标样式
+icons	图标
+look_note	玻璃、颜色、文字与动效。
+more_looks	更多选项
+motion	动效
+motion_calm	平静
+motion_fluid	流畅
+motion_playful	活泼
+new_folder	新建文件夹
+no_recent	还没有最近使用的 App
+rename	重命名
+show_place	显示地点
+shuffle	随机
+sidebar	边栏
+switcher	App 切换器
+text_size	文字大小
+text_size_note	选择从你的座位看最清楚的大小。
+text_size_sample	菜单、设置和说明中的文字将这样显示。
+theme	主题
+theme_dark	深色
+theme_light	浅色
+time_of_day	按时间
+to_folder	移到文件夹
+ungroup	取消分组
+wall_aurora	北极光
+wall_cappadocia	卡帕多西亚
+wall_city	城市夜景
+wall_earth	地球
+wall_forest	森林
+wall_jelly	水母
+wall_liquid	液体
+wall_silk	丝绸
+when_focused	获得焦点时
+glass_ice	冰晶
+keyboard	键盘
+keyboard_on	开启 Gen 键盘
+keyboard_pick	当前键盘
+keyboard_try	试用键盘
+keyboard_layout	布局
+keyboard_place	位置
+layout_grid	网格
+layout_line	线性
+left	左
+center	中
+right	右
+try_email	电子邮件
+try_password	密码
+try_text	文本
+keyboard_name	Gen 键盘
+caret_left	左移
+caret_right	右移

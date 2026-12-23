@@ -1,0 +1,222 @@
+#!/bin/bash
+# Walks through the launcher on a running emulator and saves screenshots: tools/tour.sh <debug apk> <folder> [release apk]
+APK=$1 OUT=$2 P=tv.gen.os
+mkdir -p "$OUT"
+set -x
+# A stuck device command must not stop the whole tour.
+adb() { timeout "${T:-15}" "$(type -P adb)" "$@" < /dev/null; }
+shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
+go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
+# Injected keys skip accessibility services and long presses, so hold a key on a real input device:
+# the emulator's keyboard where root allows it, otherwise a virtual one made with Android's uinput tool.
+press() {
+  if [ -n "$DEV" ]; then
+    adb shell "sendevent $DEV 1 $1 1; sendevent $DEV 0 0 0; sleep $2; sendevent $DEV 1 $1 0; sendevent $DEV 0 0 0"
+    return
+  fi
+  local J='{"id":1,"command":"register","name":"Tour remote","vid":6353,"pid":43981,"bus":"usb","configuration":[{"type":100,"data":[1]},{"type":101,"data":[28,172]}]}
+{"id":1,"command":"delay","duration":2000}
+{"id":1,"command":"inject","events":[1,'$1',1,0,0,0]}
+{"id":1,"command":"delay","duration":'$(($2 * 1000 + 80))'}
+{"id":1,"command":"inject","events":[1,'$1',0,0,0,0]}
+{"id":1,"command":"delay","duration":1000}'
+  adb shell "echo $(echo "$J" | base64 -w0) | base64 -d > /data/local/tmp/press.json; uinput /data/local/tmp/press.json"
+}
+# Films the screen while the given keys are pressed; tools/frames.py turns it into one sheet.
+film() {
+  local N=$1; shift
+  T=20 adb shell screenrecord --time-limit 6 --size 1280x720 /sdcard/$N.mp4 &
+  sleep 1.5; for k in "$@"; do adb shell input keyevent $k; sleep 1.4; done; wait $!
+  adb pull /sdcard/$N.mp4 "$OUT/$N.mp4"
+}
+# Frame times and, with a third argument, where the main thread spends its time while keys are pressed.
+bench() {
+  local N=$1 TR=$2; shift 2
+  [ "$TR" = trace ] && adb shell am profile start --sampling 1000 $P /data/local/tmp/$N.trace
+  adb shell dumpsys gfxinfo $P reset > /dev/null
+  key "$@"; sleep 2
+  adb shell dumpsys gfxinfo $P | head -24 > "$OUT/bench-$N.txt"
+  [ "$TR" = trace ] && adb shell am profile stop $P && sleep 3 && adb pull /data/local/tmp/$N.trace "$OUT/$N.trace"
+}
+U=19 D=20 L=21 R=22 OK=23 BACK=4
+
+T=120 adb install -r -g "$APK" || exit 1
+adb logcat -c
+if adb root | grep -qv "cannot run as root"; then
+  sleep 4; T=60 adb wait-for-device
+  DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
+fi
+adb shell cmd package set-home-activity $P/.HomeActivity
+adb shell am start -n $P/.HomeActivity
+shot 01-hello 2
+shot 02-hello-done 5
+key $OK; shot 03-language
+key $OK; shot 04-phone
+key $OK; shot 05-keyboard
+adb shell input text Gen; shot 06-typed 1
+key $D $D $D $D $OK; shot 07-network
+key $OK; shot 08-homeapp
+key $OK; shot 08b-homeapp-choice
+# Leave Android's own chooser if one opened, then continue.
+adb shell dumpsys window | grep -E 'mCurrentFocus' | grep -q $P || key $BACK
+sleep 1; key $D $OK; shot 09-control
+# The first run is covered; continue from a finished setup whatever happened above.
+prefs() {
+  local X=$(echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map>$1</map>" | base64 -w0)
+  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo $X | base64 -d > shared_prefs/gen.xml'"
+  adb shell am force-stop $P # After writing: Android restarts the home app at once.
+  sleep 1
+  adb shell am start -n $P/.HomeActivity
+}
+prefs '<boolean name="setup.done" value="true" />'
+shot 10-home 5
+key $R $R; shot 11-home-focus
+key $D; shot 12-home-row2
+key $U $U; shot 13-pill
+go control; shot 14-control 3
+key $R; shot 15-control-focus 1
+key $L $D $OK; sleep 0.1; shot 16-control-detail 1
+key $BACK; key $U $U $U $R; shot 16b-control-look 2
+key $R; shot 16c-control-profiles 2
+key $BACK $BACK
+go settings; shot 17-settings 3
+key $D $D; shot 18-settings-focus 1
+key $OK; shot 18b-look
+go settings/glass; shot 19-glass 3
+key $D $R $R $R $R; shot 20-glass-slider 1
+go settings/general; shot 21-general 3
+go settings/accessibility; shot 22-access 3
+go search; shot 23-search 3
+go profiles; shot 24-profiles 3
+key $BACK
+go cinema; shot 25-cinema 12
+key $R $R; shot 26-cinema-focus 4
+key $D; shot 27-cinema-row2 4
+key $OK; shot 28-detail 7
+key $BACK $BACK $BACK; go cinema; sleep 8
+key $L; shot 28b-cinema-sidebar 2
+key $D $OK; shot 28c-cinema-movies 3
+key $BACK $BACK $BACK $BACK
+press 28 2; shot 29-menu 2
+key $BACK
+go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"; shot 30-player 8
+key $D; shot 31-tracks 2
+key $BACK $BACK
+prefs '<boolean name="setup.done" value="true" /><string name="language">tr</string>'
+shot 32-turkish 5
+go settings/general; shot 33-turkish-settings 3
+go control; shot 34-turkish-control 3
+prefs '<boolean name="setup.done" value="true" /><string name="language">ar</string>'
+sleep 4; go settings; shot 35-arabic 3
+go control; shot 35b-arabic-control 3
+go search; shot 35c-arabic-search 3
+key $BACK; shot 35d-arabic-home 3
+key $L; shot 35e-arabic-home-left 1
+go cinema; shot 35f-arabic-cinema 8
+key $BACK
+# The look: folders, the app switcher, every new settings screen, the saver, and other styles.
+# Software emulators are slow enough to lower the glass quality, so it is fixed here.
+DONE='<boolean name="setup.done" value="true" /><string name="glass.quality">high</string>' M='<string name="main/'
+prefs "$DONE${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">aurora</string>"
+shot 50-folder-home 6
+key $OK; shot 51-folder 2
+key $BACK; go switcher; shot 52-switcher 2
+key $L; shot 53-switcher-left 1
+key $BACK; go settings/icons; shot 54-icons 3
+go settings/wallpaper; shot 55-wallpaper 3
+key $D $D $D $D; shot 55b-wallpaper-pick 2
+go settings/home; shot 56-home-settings 3
+go settings/accessibility; sleep 2; key $D $D $D $OK; shot 57-text-size 2
+go settings/saver; shot 58-saver-settings 3
+key $OK; shot 59-saver 7
+shot 59b-saver-later 15
+key $BACK
+prefs "$DONE${M}theme\">light</string>${M}icon.style\">clear</string>${M}icon.names\">always</string>${M}home.wallpaper\">cappadocia</string>"
+shot 60-light-home 6
+key $D; shot 60b-light-grid 1
+go settings; shot 61-light-settings 3
+go settings/glass; shot 61b-light-glass 3
+go control; shot 62-light-control 3
+prefs "$DONE${M}icon.style\">tinted</string><int name=\"main/icon.tint\" value=\"3\" /><int name=\"main/icon.corner\" value=\"50\" />${M}focus.style\">ring</string>${M}home.wallpaper\">liquid</string>"
+shot 63-tinted-home 6
+prefs "${DONE/high/low}${M}home.wallpaper\">reef</string>"
+shot 64-low-home 6
+go settings/glass; shot 65-low-glass 3
+go control; shot 66-low-control 3
+# Ice: none, and a window in deep winter.
+prefs "$DONE<int name=\"main/glass.ice\" value=\"100\" />${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
+shot 70-ice-home 6
+film 71-film-folder $OK $BACK
+go control; shot 72-ice-control 3; key $BACK
+go settings/glass; shot 73-ice-settings 3
+adb shell am start -n $P/.HomeActivity; sleep 2; key $U $U $U
+film 74-film-control $OK $BACK
+prefs "$DONE<int name=\"main/glass.ice\" value=\"0\" />"
+sleep 6; bench home-no-ice - $R $R $R $D $U $L; bench control-no-ice - $U $OK $D $R $D $BACK
+go control; shot 75-no-ice 6
+prefs "$DONE"
+sleep 6; bench home-ice - $R $R $R $D $U $L; bench control-ice - $U $OK $D $R $D $BACK
+bench home-trace trace $D $R $R $D $U $L; bench control-trace trace $U $OK $D $R $D $BACK
+# Gen Keyboard: in our own page, then in another app, typing with the remote only.
+adb shell ime enable $P/.keyboard.GenKeyboard
+adb shell ime set $P/.keyboard.GenKeyboard
+go settings/keyboard; shot 80-keyboard-settings 3
+key $D $D $OK; shot 81-keyboard-try 8
+key $OK $R $OK $R $R; shot 82-keyboard-typed 1
+key $D $D $D $L $OK; shot 83-keyboard-symbols 1
+adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAccessibilityService
+adb shell settings put secure accessibility_enabled 1
+key $BACK $BACK
+other() {
+  adb shell am start -W -n com.android.tv.settings/.connectivity.AddWifiNetworkActivity
+  sleep 4; [ -n "$1" ] && key $1
+  adb shell dumpsys input_method | grep -E "mCurMethodId|mInputShown|mCurId|mShowRequested"
+}
+other; shot 84-keyboard-other 4
+key $OK $R $OK; shot 85-keyboard-other-typed 1
+adb shell uiautomator dump /sdcard/u.xml; adb exec-out cat /sdcard/u.xml | grep -io 'text="qw"' || echo "MISSING: typed text"
+key $R; press 28 1; shot 86-keyboard-variants 2
+key $BACK $D $D $D $R $OK; shot 86b-keyboard-phone 3
+key $BACK; adb shell am force-stop com.android.tv.settings
+adb shell am force-stop $P; sleep 1
+prefs "$DONE${M}keyboard.layout\">line</string>"
+adb shell ime set $P/.keyboard.GenKeyboard # Stopping an app by force also puts its keyboard away.
+sleep 4; other; shot 87-keyboard-line 4
+adb shell am force-stop com.android.tv.settings
+prefs "$DONE"
+sleep 4
+# Control Center over another app, through the accessibility service, with a real key hold.
+adb shell settings put secure enabled_accessibility_services $P/$P.system.GenAccessibilityService
+adb shell settings put secure accessibility_enabled 1
+adb shell am start -a android.settings.SETTINGS >/dev/null
+sleep 5
+HK=172; [ -n "$DEV" ] && HK=102 # The emulator keyboard has its Home key here.
+press $HK 2; shot 36-global 4
+key $BACK; shot 37-global-closed 2
+press $HK 0; shot 38-home-key 4
+adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
+adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
+adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
+# The optimised build people install, from a clean first run to the cinema catalogs.
+if [ -n "$3" ]; then
+  adb uninstall $P
+  T=120 adb install -g "$3" || exit 1
+  adb shell am start -n $P/.HomeActivity
+  shot 40-release-hello 8
+  key $OK; sleep 2; key $OK; sleep 2; key $OK; sleep 2
+  adb shell input text Gen; sleep 1
+  key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-homeapp
+  key $D $OK; sleep 2; key $D $OK; shot 42-release-finish
+  key $OK; shot 43-release-home 4
+  go control; shot 44-release-control 3
+  key $BACK; go settings/general; shot 45-release-settings 3
+  go cinema; shot 46-release-cinema 12
+  # It must still be the same running app, not one that quit and was restarted.
+  adb shell pidof $P || exit 1
+fi
+adb logcat -d > "$OUT/logcat-full.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
+rm "$OUT/logcat-full.txt"
+# Only our own crashes count; emulator images ship apps that crash by themselves.
+! grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt"

@@ -1,0 +1,141 @@
+profiles	Профили
+profile_name	Имя профиля
+add_profile	Добавить профиль
+who	Кто смотрит?
+current_profile	Текущий профиль
+other_profiles	Другие профили
+allowed	Разрешено
+not_allowed	Не разрешено
+delete_profile	Удалить профиль
+control_center	Пункт управления
+video_audio	Видео и звук
+quality	Качество
+appearance	Оформление
+glass_clear	Прозрачное
+glass_tinted	Тонированное
+refraction	Преломление
+q_low	Низкое
+q_high	Высокое
+reduce_motion	Уменьшить движение
+reduce_transparency	Уменьшить прозрачность
+icons_per_row	Значков в ряду
+hidden_apps	Скрытые приложения
+hide_home	Скрыть с главного экрана
+show	Показывать
+show_clock	Показывать часы
+start	Начать
+start_after	Запускать через
+minutes	%1$d мин
+scenes	Сцены
+sleep_timer	Таймер сна
+software	Программное обеспечение
+restart_ui	Перезапустить интерфейс
+default_home	Главный экран по умолчанию
+movies	Фильмы
+series	Сериалы
+season	Сезон %1$d
+specials	Спецвыпуски
+addons	Дополнения
+add_addon	Добавить дополнение
+resume	Продолжать с места остановки
+audio_subtitles	Звук и субтитры
+no_results	Ничего не найдено
+search_hint	Поиск приложений
+setup_phone	Настройка с телефона
+setup_phone_note	Наведите камеру телефона на код. Телефон должен быть в той же сети Wi-Fi.
+setup_manual	Использовать пульт
+press_ok	Нажмите OK, чтобы начать
+waiting_phone	Ожидание телефона…
+setup_done	Добро пожаловать в Gen TV OS
+setup_done_note	Всё можно изменить позже в настройках.
+shelf_open	Нажмите OK, чтобы открыть
+color	Цвет
+licenses	Лицензии
+open_now	Открыть сейчас
+hold_button	Удерживать для открытия
+version	Версия
+network_settings	Настройки сети
+tap_start	Коснитесь экрана или нажмите OK, чтобы начать
+move_hint_touch	Перетащите приложения и коснитесь пустого места
+open_here	Открыть на этом устройстве
+always	Всегда
+blur	Размытие
+caption_classic	Классический
+caption_clear	Прозрачный фон
+caption_large	Крупный текст
+caption_outline	Контур
+caption_style	Стиль субтитров
+change_wallpaper	Менять автоматически
+channels	Каналы и приложения
+corners	Углы
+dim	Затемнение
+dock_glass	Стекло панели Dock
+every_day	Каждый день
+every_hour	Каждый час
+focus	Фокус
+focus_glow	Свечение
+focus_lift	Подъём и наклон
+focus_ring	Кольцо
+focus_size	Размер в фокусе
+focus_style	Эффект фокуса
+folder	Папка
+folder_name	Имя папки
+from_folder	Убрать из папки
+glass_default	Вернуть вид tvOS
+glass_edge	Свет по краю
+glass_frost	Матовость
+glass_opacity	От прозрачного к плотному
+home	Главная
+icon_color	Цветной
+icon_names	Названия приложений
+icon_style	Стиль значков
+icons	Значки
+look_note	Стекло, цвета, текст и движение.
+more_looks	Другие параметры
+motion	Движение
+motion_calm	Спокойное
+motion_fluid	Плавное
+motion_playful	Игривое
+new_folder	Новая папка
+no_recent	Недавних приложений пока нет
+rename	Переименовать
+show_place	Показывать место
+shuffle	Вперемешку
+sidebar	Боковая панель
+switcher	Переключатель приложений
+text_size	Размер текста
+text_size_note	Выберите размер, который удобно читать с вашего места.
+text_size_sample	Так будет выглядеть текст в меню, настройках и описаниях.
+theme	Тема
+theme_dark	Тёмная
+theme_light	Светлая
+time_of_day	Время суток
+to_folder	В папку
+ungroup	Разгруппировать
+wall_aurora	Северное сияние
+wall_cappadocia	Каппадокия
+wall_city	Ночной город
+wall_earth	Земля
+wall_forest	Лес
+wall_jelly	Медузы
+wall_liquid	Жидкость
+wall_silk	Шёлк
+when_focused	В фокусе
+glass_ice	Кристаллы льда
+keyboard	Клавиатура
+keyboard_on	Включить клавиатуру Gen
+keyboard_pick	Используемая клавиатура
+keyboard_try	Попробовать клавиатуру
+keyboard_layout	Раскладка
+keyboard_place	Положение
+layout_grid	Сетка
+layout_line	Линейная
+left	Слева
+center	По центру
+right	Справа
+try_email	Эл. почта
+try_password	Пароль
+try_text	Текст
+keyboard_name	Клавиатура Gen
+caret_left	Влево
+caret_right	Вправо
