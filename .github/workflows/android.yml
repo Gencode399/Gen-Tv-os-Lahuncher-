@@ -122,7 +122,8 @@ jobs:
           import glob
           from PIL import Image
           for f in glob.glob('shots/*.png'):
-              i = Image.open(f).convert('RGB'); i.thumbnail((1400, 1400)); i.save(f[:-3] + 'jpg', quality=85)" || true
+              try: i = Image.open(f).convert('RGB'); i.thumbnail((1400, 1400)); i.save(f[:-3] + 'jpg', quality=85)
+              except OSError as e: print(f, e)" || true
           rm -f shots/*.png; tools/return.sh touch tour.log shots emulator.log setup.log
 
   # Tags such as v0.1.0-beta.1: the tested build as a pre-release. The in-app updater ignores these.

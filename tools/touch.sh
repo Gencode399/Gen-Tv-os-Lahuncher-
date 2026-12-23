@@ -61,9 +61,9 @@ tapon Continue; shot t08-finish
 tapon Start; shot t09-home 5
 seen Settings
 swipe 960 800 960 300; shot t10-scrolled
-swipe 960 300 960 1000; sleep 1
+swipe 960 300 960 1000; shot t10b-top 1
 swipe 960 10 960 500; shot t11-control 3
-seen Volume
+seen Audio
 tap 400 600; sleep 1
 hold Settings; shot t12-menu 1
 tapon Move; sleep 1
@@ -72,7 +72,7 @@ tap 960 300; sleep 1
 tapon Settings; shot t14-settings
 tapon General; shot t15-general
 swipe 1400 900 1400 400; shot t16-general-scrolled 1
-swipe 8 540 500 540; sleep 1
+adb shell input swipe 6 540 600 540 250; sleep 1
 seen Accessibility
 tapon Back; shot t17-back-home
 seen Search
@@ -92,12 +92,11 @@ swipe 400 946 900 946 600; shot t26-player-scrubbed 1
 tapon "Audio and Subtitles"; shot t27-tracks 1
 tap 100 500; sleep 1
 tap 300 300; sleep 1; tapon Back; shot t28-after-player 1
-adb shell media volume --stream 3 --set 5 >/dev/null
 
 shape 1600x2560 320
 prefs '<boolean name="setup.done" value="true" />'
 shot t30-tablet-home 6
-swipe 960 900 960 400; shot t31-tablet-scrolled
+swipe 700 900 700 300 600; shot t31-tablet-scrolled
 swipe 960 300 960 1000; sleep 1
 swipe 960 10 960 500; shot t32-tablet-control 3
 tap 300 600; sleep 1
@@ -111,6 +110,7 @@ prefs ''
 shot t38-tablet-hello 8
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/full.txt"
+grep -q . "$OUT/full.txt" || { echo "MISSING: the emulator"; exit 1; }
 grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/full.txt" | tail -400 > "$OUT/logcat.txt"
 rm "$OUT/full.txt"
 grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
