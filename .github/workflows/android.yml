@@ -57,7 +57,7 @@ jobs:
     permissions: { contents: write }
     strategy:
       fail-fast: false
-      matrix: { api: [34], v: [0], n: [a, b, c, d, e, f], gpu: [swiftshader_indirect] }
+      matrix: { api: [34], v: [0], n: [a, b, c], gpu: [swiftshader_indirect] }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5
@@ -78,9 +78,14 @@ jobs:
           echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_1080p
           echo "hw.keyboard=yes" >> $ANDROID_AVD_HOME/tv.avd/config.ini
           mkdir -p ~/.android; $ANDROID_HOME/platform-tools/adb keygen ~/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
-          nohup $ANDROID_HOME/emulator/emulator -avd tv -verbose -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 3072 > emulator.log 2>&1 &
+          sudo apt-get install -y gdb > /dev/null
+          nohup sh -c '"$@"; echo EMULATOR EXIT $?' - $ANDROID_HOME/emulator/emulator -avd tv -verbose -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 3072 > emulator.log 2>&1 &
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
+          Q=$(pgrep qemu-system | head -1)
+          printf 'set pagination off\nset print thread-events off\nhandle all nostop noprint pass\nhandle SIGSEGV SIGABRT SIGBUS SIGILL SIGFPE stop print nopass\nc\nbt 30\ninfo registers\nx/6i $pc\nthread apply all bt 3\n' > gdb.txt
+          sudo nohup gdb -p $Q -batch -x gdb.txt > gdb.log 2>&1 &
+          sleep 25
       - name: Tour
         timeout-minutes: 25
         run: V=${{ matrix.v }} PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1
@@ -99,8 +104,8 @@ jobs:
               try: Image.open(f).convert('RGB').resize((1920, 2160) if 'film' in f else (1280, 720)).save(f[:-3] + 'jpg', quality=85)
               except OSError as e: print(f, e)" || true
           rm -f shots/*.png shots/*.mp4
-          { free -m; pgrep -af qemu; sudo dmesg | tail -40; sudo find / -xdev \( -name '*.dmp' -o -name 'emu-crash*' \) -not -path '/proc/*' 2>/dev/null; pip install -q minidump; for d in $(sudo find / -xdev -name '*.dmp' 2>/dev/null | head -2); do sudo cat $d > c.dmp; python3 -m minidump --exception --modules c.dmp; python3 tools/crash.py c.dmp; done; } > host.log 2>&1 || true
-          tools/return.sh v${{ matrix.v }}${{ matrix.n }} tour.log shots emulator.log setup.log host.log
+          { tail -5 emulator.log; free -m; pgrep -af qemu; sudo dmesg | tail -5; sudo journalctl --since '8 min ago' | grep -iE 'oom|kill|segv|qemu' | tail; sudo find / -xdev \( -name '*.dmp' -o -name 'emu-crash*' \) -not -path '/proc/*' 2>/dev/null; pip install -q minidump; for d in $(sudo find / -xdev -name '*.dmp' 2>/dev/null | head -2); do sudo cat $d > c.dmp; python3 -m minidump --exception --modules c.dmp; python3 tools/crash.py c.dmp; done; } > host.log 2>&1 || true
+          tools/return.sh v${{ matrix.v }}${{ matrix.n }} tour.log shots emulator.log setup.log host.log gdb.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:
