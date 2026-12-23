@@ -61,25 +61,37 @@ def setup(server):
     patient(lambda: call(server, "/Startup/User"))
     call(server, "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
     call(server, "/Startup/User", {"Name": "gen", "Password": "gen"})
-    if server == "emby":  # Its first user begins without a password.
+    if server == "emby":  # In some versions its first user begins without a password.
         call(server, "/Startup/Complete", {})
-        a = call(server, "/Users/AuthenticateByName", {"Username": "gen", "Pw": ""})
-        call(server, f"/Users/{a['User']['Id']}/Password", {"Id": a["User"]["Id"], "CurrentPw": "", "NewPw": "gen"}, a["AccessToken"])
+        try:
+            login(server)
+        except urllib.error.HTTPError:
+            a = call(server, "/Users/AuthenticateByName", {"Username": "gen", "Pw": ""})
+            call(server, f"/Users/{a['User']['Id']}/Password", {"Id": a["User"]["Id"], "CurrentPw": "", "NewPw": "gen"}, a["AccessToken"])
     else:
         call(server, "/Startup/RemoteAccess", {"EnableRemoteAccess": True, "EnableAutomaticPortMapping": False})
         call(server, "/Startup/Complete", {})
     token, _ = login(server)
     q = urllib.parse.urlencode({"name": "Films", "collectionType": "movies", "refreshLibrary": "true"})
     call(server, "/Library/VirtualFolders?" + q, {"Name": "Films", "CollectionType": "movies", "Paths": ["/media"], "RefreshLibrary": True, "LibraryOptions": {"PathInfos": [{"Path": "/media"}]}}, token)
-    found = patient(lambda: films(server) or None)
+    tries = [0]
+
+    def look():
+        tries[0] += 1
+        if tries[0] % 8 == 0:  # The first scan sometimes comes too early.
+            call(server, "/Library/Refresh", {}, token)
+        return films(server) or None
+
+    found = patient(look)
     print(server, "has", found[0]["Name"], found[0].get("ProviderIds"))
 
 
 def start():
+    # Long enough: Jellyfin does not remember the place in anything shorter than five minutes.
     sh("docker", "run", "-d", "--name", "jellyfin", "-p", "8096:8096", "-v", "/tmp/media:/media", "jellyfin/jellyfin")
     sh("docker", "exec", "jellyfin", "mkdir", "-p", f"/media/{FILM}")
     sh("docker", "exec", "jellyfin", "/usr/lib/jellyfin-ffmpeg/ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=24", "-f", "lavfi", "-i", "sine=frequency=330",
-       "-t", "180", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", f"/media/{FILM}/{FILM}.mp4")
+       "-t", "480", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", f"/media/{FILM}/{FILM}.mp4")
     sh("docker", "run", "-d", "--name", "emby", "-p", "8097:8096", "-v", "/tmp/media:/media", "emby/embyserver")
     bad = 0
     for s in PORTS:

@@ -192,7 +192,9 @@ object Motion : Choreographer.FrameCallback {
         val raw = if (last == 0L) 1 / 60f else (now - last) / 1e9f
         if (last != 0L) Glass.pacing(raw)
         last = now
-        val dt = raw.coerceIn(0.001f, 0.05f)
+        // The exact solution stays right over long steps, so on a slow TV everything still arrives in time.
+        // The limit only keeps a single hiccup from swallowing a whole animation.
+        val dt = raw.coerceIn(0.001f, 0.15f)
         if (loops.isNotEmpty()) for (l in loops.toList()) l(dt)
         val n = active.size
         val m = bodies.size

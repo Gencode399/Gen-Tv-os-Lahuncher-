@@ -75,7 +75,7 @@ internal class Poster(ctx: Context, val title: Title, private val rank: Int = 0,
     private val number = if (rank > 0) ctx.label("", 150, 850).paint else null
     private val focus = Spring(0f, 0.32f, 0.72f) {
         jelly.lift(1f + 0.1f * it, 1f + 0.1f * it)
-        translationZ = it
+        translationZ = it.coerceAtLeast(0f) // Below zero it would sink behind the liquid and lose its text.
         invalidate()
     }
 

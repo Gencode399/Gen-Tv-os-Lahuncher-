@@ -77,7 +77,7 @@ private class Tile(
     private val focus = Spring(0f, 0.3f, 0.7f) {
         lit = it.coerceIn(0f, 1f)
         jelly.lift(1f + 0.07f * it, 1f + 0.07f * it)
-        translationZ = it
+        translationZ = it.coerceAtLeast(0f) // Below zero it would sink behind the liquid and lose its text.
         face.invalidate()
     }
 

@@ -39,6 +39,7 @@ bench() {
   adb shell dumpsys gfxinfo $P | head -24 > "$OUT/bench-$N.txt"
   [ "$TR" = trace ] && adb shell am profile stop $P && sleep 3 && adb pull /data/local/tmp/$N.trace "$OUT/$N.trace"
 }
+docker pause jellyfin emby # They must not disturb the measurements.
 U=19 D=20 L=21 R=22 OK=23 BACK=4
 
 T=120 adb install -r -g "$APK" || exit 1
@@ -189,6 +190,7 @@ form() { # <query>: what the phone sends
   adb shell "printf 'POST /${A#*/} HTTP/1.1\r\nHost: tv\r\nContent-Length: ${#1}\r\n\r\n%s' '$1' | nc -w 5 $(echo ${A%%/*} | tr ':' ' ')" | head -1
 }
 HERE=$(dirname "$0")
+docker unpause jellyfin emby
 prefs "$DONE"
 sleep 4; adb logcat -c; go link:JELLYFIN; shot 90-jellyfin-form 7
 form "url=10.0.2.2&user=&word="; shot 91-jellyfin-code 4
@@ -199,6 +201,7 @@ go settings/cinema; shot 94-accounts 3
 go cinema; shot 95-server-shelves 14
 key $OK; shot 96-server-sources 14
 key $OK; sleep 45; shot 97-server-plays 2
+key $BACK; sleep 3; key $D $D; shot 97b-second-server 1; key $OK; sleep 45; shot 97c-second-plays 2
 key $BACK; sleep 1; key $BACK; shot 98-server-continue 8
 python3 "$HERE/home_server.py" resume jellyfin; python3 "$HERE/home_server.py" resume emby
 go settings/core; shot 99-core-accounts 4
