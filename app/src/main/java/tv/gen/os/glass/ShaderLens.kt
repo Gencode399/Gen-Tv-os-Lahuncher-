@@ -37,6 +37,10 @@ internal class ShaderLens(private val liquid: Boolean = false) {
     /** Frost needs several more texture reads per pixel, so clear glass keeps a program without them. */
     private fun program(frozen: Boolean): RuntimeShader {
         val tail = if (liquid) DROPS else PANEL
+        val bug = tv.gen.os.core.Os.store[tv.gen.os.core.Prefs.bug]
+        var FROST = FROST
+        if (bug and 1 != 0) FROST = FROST.replace("if (grown < 0.03) return c;", "return c;")
+        if (bug and 2 != 0) FROST = FROST.replace("if (grown < 0.03) return c;", "").replace("if (grown > 0.01) {", "{").replace("if (warm.z > 0.0) {", "{").replace("(xy - warm.xy) / warm.z", "(xy - warm.xy) / max(warm.z, 0.01)")
         return if (frozen) icy ?: RuntimeShader(UNIFORMS + FROST + GLASS + tail).also { icy = it }
         else clear ?: RuntimeShader(UNIFORMS + CLEAR + GLASS + tail).also { clear = it }
     }
@@ -89,7 +93,7 @@ internal class ShaderLens(private val liquid: Boolean = false) {
             shader.setFloatUniform("pixel", (s.pixel * k).coerceAtLeast(0.6f))
             shader.setFloatUniform("tint", (s.tint shr 16 and 255) / 255f, (s.tint shr 8 and 255) / 255f, (s.tint and 255) / 255f, (s.tint ushr 24) / 255f)
             val lens = RenderEffect.createRuntimeShaderEffect(shader, "content")
-            val radius = s.blur * k
+            val radius = if (tv.gen.os.core.Os.store[tv.gen.os.core.Prefs.bug] and 8 != 0) 0f else s.blur * k
             node.setRenderEffect(
                 if (radius < 0.5f) lens
                 else RenderEffect.createChainEffect(lens, RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP))

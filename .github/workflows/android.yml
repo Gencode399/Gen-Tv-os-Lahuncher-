@@ -57,7 +57,7 @@ jobs:
     permissions: { contents: write }
     strategy:
       fail-fast: false
-      matrix: { api: [34], v: [0], n: [a, b, c], gpu: [swiftshader_indirect] }
+      matrix: { api: [34], v: [1, 2, 8], n: [a, b, c, d], gpu: [swiftshader_indirect] }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5
@@ -82,10 +82,6 @@ jobs:
           nohup sh -c '"$@"; echo EMULATOR EXIT $?' - $ANDROID_HOME/emulator/emulator -avd tv -verbose -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${{ matrix.gpu }} -memory 3072 > emulator.log 2>&1 &
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
-          Q=$(pgrep qemu-system | head -1)
-          printf 'set pagination off\nset print thread-events off\nhandle all nostop noprint pass\nhandle SIGSEGV SIGABRT SIGBUS SIGILL SIGFPE stop print nopass\nc\nbt 30\ninfo registers\nx/6i $pc\nthread apply all bt 3\n' > gdb.txt
-          sudo nohup gdb -p $Q -batch -x gdb.txt > gdb.log 2>&1 &
-          sleep 25
       - name: Tour
         timeout-minutes: 25
         run: V=${{ matrix.v }} PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1

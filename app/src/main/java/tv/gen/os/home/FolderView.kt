@@ -32,7 +32,7 @@ class FolderView(ctx: Context, private val stage: Stage, private val folder: App
     private val name = ctx.label(folder.label, 46, 700).apply { gravity = Gravity.CENTER_HORIZONTAL }
     private val card = GlassPanel(ctx, stage.scene, 64).apply {
         tint = white(0.12f)
-        blur = if (bug and 8 == 0) 24.u else 7.u
+        blur = 24.u
         depth = 44.u
         refraction = 70.u
         floats = true
@@ -60,9 +60,9 @@ class FolderView(ctx: Context, private val stage: Stage, private val folder: App
         card.translationY = offY * (1f - it)
         card.alpha = (it * 8f).coerceIn(0f, 1f)
         // The tile itself becomes the sheet, so there is never one beside the other.
-        if (bug and 1 == 0) tile?.alpha = 1f - card.alpha
+        tile?.alpha = 1f - card.alpha
         veil.alpha = it.coerceIn(0f, 1f)
-        inner.alpha = (if (bug and 2 == 0) (it - 0.1f) * 2.4f else (it - 0.4f) * 2f).coerceIn(0f, 1f)
+        inner.alpha = ((it - 0.1f) * 2.4f).coerceIn(0f, 1f)
         name.alpha = ((it - 0.4f) * 2f).coerceIn(0f, 1f)
     }
 
