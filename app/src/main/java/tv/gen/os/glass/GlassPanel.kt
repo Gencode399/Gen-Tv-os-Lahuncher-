@@ -10,16 +10,15 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
+import android.os.SystemClock
 import android.widget.FrameLayout
 import tv.gen.os.core.Motion
 import tv.gen.os.core.Native
-import tv.gen.os.core.Spring
 import tv.gen.os.core.Ui
 import tv.gen.os.core.black
 import tv.gen.os.core.mix
 import tv.gen.os.core.u
 import tv.gen.os.core.white
-import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -85,16 +84,27 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
             return
         }
         frozen = to
-        chill = from
-        frostbite.snap(from)
-        frostbite.to(to)
+        frozeFrom = from
+        frozeAt = SystemClock.uptimeMillis()
+        removeCallbacks(frostbite)
+        frostbite.run()
     }
 
+    private var frozeFrom = 0f
+    private var frozeAt = 0L
+
     /**
-     * Every step makes the GPU build the whole glass anew. Crystals fade in softly, so with little
-     * ice eight steps already look continuous; only a deep winter needs more.
+     * Not a [Spring]: the animation clock redraws all glass on the screen, ice only needs this panel.
+     * Crystals fade in softly, so with little ice ten steps already look continuous.
      */
-    private val frostbite: Spring = Spring(0f, 3.4f, 1f) { if (abs(it - chill) >= (0.026f / Glass.ice.coerceAtLeast(0.01f)).coerceIn(0.03f, 0.125f) || it == frozen) chill = it }
+    private val frostbite = object : Runnable {
+        override fun run() {
+            val t = ((SystemClock.uptimeMillis() - frozeAt) / 2600f).coerceAtMost(1f)
+            chill = frozeFrom + (frozen - frozeFrom) * (1f - (1f - t) * (1f - t))
+            if (t < 1f) postDelayed(this, (2600 / (Glass.ice * 40).coerceIn(10f, 30f)).toLong())
+            else chill = frozen
+        }
+    }
 
     /**
      * Shows the panel by letting its glass take shape. Its content follows once there is something
@@ -144,6 +154,8 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     override fun onDetachedFromWindow() {
         Glass.unregister(this)
+        removeCallbacks(frostbite)
+        if (frozen > 0f) chill = frozen
         super.onDetachedFromWindow()
     }
 

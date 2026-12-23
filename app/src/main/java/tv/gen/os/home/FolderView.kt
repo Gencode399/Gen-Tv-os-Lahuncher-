@@ -27,7 +27,6 @@ import tv.gen.os.ui.catchTaps
 /** An open folder: a sheet of glass that swells out of the folder's tile. */
 @SuppressLint("ViewConstructor")
 class FolderView(ctx: Context, private val stage: Stage, private val folder: AppEntry, from: RectF, private val tile: View? = null) : Overlay(ctx) {
-    private val bug = Os.store[tv.gen.os.core.Prefs.bug]
     private val veil = View(ctx).apply { setBackgroundColor(0x73000000) }
     private val name = ctx.label(folder.label, 46, 700).apply { gravity = Gravity.CENTER_HORIZONTAL }
     private val card = GlassPanel(ctx, stage.scene, 64).apply {
@@ -103,7 +102,7 @@ class FolderView(ctx: Context, private val stage: Stage, private val folder: App
     override fun enter() {
         across.to(1f)
         show.to(1f)
-        if (bug and 4 == 0) card.freeze()
+        card.freeze()
         if (findFocus() == null) tiles.firstOrNull()?.requestFocus()
     }
 

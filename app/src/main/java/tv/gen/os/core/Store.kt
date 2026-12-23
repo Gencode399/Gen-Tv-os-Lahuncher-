@@ -48,7 +48,6 @@ object Prefs {
     val showClock = Pref("home.clock", true)
     val folders = Pref("home.folders", "")
     /** Gen Keyboard: "grid" is a compact block, "line" one long row of letters as on tvOS. */
-    val bug = Pref("bug", 0, false)
     val keyLayout = Pref("keyboard.layout", "grid", false)
     val keyPlace = Pref("keyboard.place", "center", false)
     val recent = Pref("home.recent", "")
