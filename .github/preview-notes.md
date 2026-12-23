@@ -5,6 +5,7 @@ Deneme sürümü. Android 9 ve üstü Android TV cihazları ve dokunmatik tablet
 - Sıvı Cam'ın yeni hafif motorları: Ultra artık her televizyonda seçilebilir.
 - İzinler tek seferde: kurulumda hata ayıklamayı aç, televizyonun sorusuna izin ver, gerisini Gen TV OS yapar.
 - Bütün uygulamalar için Gen Klavye, buz kristalleri ve birbirine akan cam yüzeyler.
+- Hafif motorda ekranın çökmesine yol açabilen bir çizim hatası giderildi.
 - İzlemeye Devam Et rafı, eklentilerden altyazı, daha az bellek kullanımı.
 
 **Kurulum**
