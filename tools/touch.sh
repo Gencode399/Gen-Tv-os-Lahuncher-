@@ -134,8 +134,9 @@ prefs ''
 shot t38-tablet-hello 8
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/full.txt"
+adb logcat -d -b events | grep -E "wm_relaunch.*$P" # With the mask of what changed.
 grep -q . "$OUT/full.txt" || { echo "MISSING: the emulator"; exit 1; }
-grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/full.txt" | tail -400 > "$OUT/logcat.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/full.txt" | grep -v AccessibilityNodeInfo | tail -1500 > "$OUT/logcat.txt"
 rm "$OUT/full.txt"
 grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
 exit $MISSING

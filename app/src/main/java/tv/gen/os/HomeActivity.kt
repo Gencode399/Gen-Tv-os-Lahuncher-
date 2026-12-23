@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.LocaleList
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager
@@ -28,7 +29,13 @@ class HomeActivity : Activity() {
         }
     }
 
-    override fun attachBaseContext(base: Context) = super.attachBaseContext(Os.localized(base))
+    /** The device's own languages, whatever Gen itself is set to. */
+    private var locales: LocaleList? = null
+
+    override fun attachBaseContext(base: Context) {
+        locales = base.resources.configuration.locales
+        super.attachBaseContext(Os.localized(base))
+    }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -57,10 +64,15 @@ class HomeActivity : Activity() {
         if (has) fullscreen()
     }
 
-    /** A folded phone or another HDMI resolution has a different canvas. */
+    /**
+     * A folded phone or another HDMI resolution has a different canvas, another device language other texts.
+     * Everything else (a SIM card being read, a new font size) must not throw away the page somebody is on.
+     */
     override fun onConfigurationChanged(c: Configuration) {
         super.onConfigurationChanged(c)
-        if (Ui.measure(this)) recreate()
+        val spoken = c.locales != locales
+        locales = c.locales
+        if (Ui.measure(this) || spoken) recreate()
     }
 
     override fun onNewIntent(i: Intent) {
