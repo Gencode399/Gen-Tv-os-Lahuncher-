@@ -3,16 +3,15 @@ package tv.gen.os.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PathMeasure
 import android.graphics.RectF
-import android.graphics.Shader
 import android.view.View
 import tv.gen.os.core.Spring
 import tv.gen.os.core.u
 import tv.gen.os.core.white
+import tv.gen.os.core.Ramp
 
 /** The "gen tv" wordmark, written on screen stroke by stroke. Same strokes as in tools/assets.py. */
 class Wordmark(ctx: Context) : View(ctx) {
@@ -28,12 +27,12 @@ class Wordmark(ctx: Context) : View(ctx) {
     )
     private val lengths = strokes.map { PathMeasure(it, false).length }
     private val piece = Path()
-    private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
         strokeWidth = 20f
-        shader = LinearGradient(0f, -40f, 600f, 170f, intArrayOf(0xffffffff.toInt(), 0xffbfe9ef.toInt(), 0xff6fd0de.toInt(), 0xffffffff.toInt()), null, Shader.TileMode.CLAMP)
+        shader = Ramp(-1, 0xffbfe9ef.toInt(), 0xff6fd0de.toInt(), -1).between(0f, -40f, 600f, 170f)
     }
     private val glow = Paint(ink).apply {
         shader = null

@@ -1,18 +1,21 @@
 Deneme sürümü. Android 9 ve üstü Android TV cihazları ve dokunmatik tabletler için tek APK.
 
 **Yenilikler**
-- tvOS 27 düzeni: üç sekmeli Denetim Merkezi, uygulama değiştirici, klasörler, açık tema, yazı boyutu ekranı, sinema kenar çubuğu ve Top 10.
-- Damla gibi birleşip ayrılan cam, esneyen düğmeler, simgesinden açılan sayfalar.
-- 8K'ya büyütülmüş 12 duvar kâğıdı ve resmin içinde uçan ekran koruyucu.
-- Cam, simge, odak, hareket, duvar kâğıdı ve ekran koruyucu için yeni ayarlar.
+- Nuvio hesabı: QR ile bağlan; eklentilerin, kaynak eklentilerin, kitaplığın ve kaldığın yerler gelir.
+- Sıvı Cam'ın yeni hafif motorları: Ultra artık her televizyonda seçilebilir.
+- İzinler tek seferde: kurulumda hata ayıklamayı aç, televizyonun sorusuna izin ver, gerisini Gen TV OS yapar.
+- Bütün uygulamalar için Gen Klavye, buz kristalleri ve birbirine akan cam yüzeyler.
+- Hafif motorda ekranın çökmesine yol açabilen bir çizim hatası giderildi.
+- İzlemeye Devam Et rafı, eklentilerden altyazı, daha az bellek kullanımı.
 
 **Kurulum**
 1. Aşağıdaki `.apk` dosyasını televizyona indir ve aç. Android sorarsa "bilinmeyen uygulamaları yükle" iznini ver.
 2. Gen TV OS'i aç ve kurulumu tamamla.
-3. Denetim Merkezi adımında **Aç**'ı seçip erişilebilirlik iznini ver. Ana Ekran tuşu ve Denetim Merkezi buna bağlıdır.
+3. "Hepsi tek seferde" adımını izle. Televizyonun izin vermezse **Elle yap** ile sürdür ve Denetim Merkezi adımında erişilebilirlik iznini ver.
 
 **Bilinmesi gerekenler**
 - Bu sürüm geçici bir anahtarla imzalıdır. Sonraki sürümü kurmadan önce bunu kaldırman gerekir; ayarlar ve profiller silinir.
 - Android TV 9 ve 14 ile Android 14 telefon emülatörlerinde otomatik olarak denendi.
 - Dokunmatik ekranda: üstten aşağı kaydır Denetim Merkezi, yandan içeri kaydır geri, uygulamayı basılı tut menü.
-- Gen Sinema'da film ve dizi katalogları var. Nuvio, Plex, Emby ve Jellyfin henüz yok.
+- Nuvio, gerçek bir hesapla henüz denenmedi. CloudStream depoları çalışmaz. Plex, Emby ve Jellyfin henüz yok.
+- "Hepsi tek seferde", hata ayıklamayı yalnızca kablo veya eşleştirmeyle sunan televizyonlarda çalışmaz.

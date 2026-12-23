@@ -12,14 +12,27 @@ import java.util.WeakHashMap
 enum class Tier { LOW, MEDIUM, HIGH, ULTRA }
 
 /**
- * Chooses the render path for every glass surface:
- *  - HIGH / ULTRA: AGSL lens on the GPU, live every frame (Android 13+)
- *  - MEDIUM: C++ lens on a quarter-resolution snapshot (every supported version)
- *  - LOW: a still, blurred picture of what lies behind, tint and rim
+ * How the lens is computed. It decides the cost, not the look:
+ *  - SHADER: per pixel in AGSL, live every frame (Android 13+ with a graphics chip that keeps up)
+ *  - MESH: a net of points over a small snapshot, almost free for any graphics chip (Android 10+)
+ *  - CPU: the same optics in C++ (Android 9)
+ */
+enum class Engine { SHADER, MESH, CPU }
+
+/**
+ * Chooses how every glass surface looks and which engine draws it. The tier is the look: LOW is a
+ * still, blurred picture with a rim, MEDIUM bends light, HIGH adds shadows and growing ice, ULTRA
+ * splits colours at the rim. All of them exist on every TV.
  */
 object Glass {
     var tier = Tier.MEDIUM
         private set
+
+    var engine = Engine.CPU
+        private set
+
+    /** True when the glass is drawn per pixel, which shapes that flow together need. */
+    val shaded get() = engine == Engine.SHADER && tier >= Tier.HIGH && !solid
 
     /** The user's glass: 0 = invisible, 0.25 = like tvOS, 1 = solid. */
     var opacity = 0.25f
@@ -48,7 +61,6 @@ object Glass {
 
     fun configure() {
         val s = Os.store
-        val best = if (gpuCapable) Tier.ULTRA else Tier.MEDIUM
         val wanted = when (s[Prefs.quality]) {
             "low" -> Tier.LOW
             "medium" -> Tier.MEDIUM
@@ -56,7 +68,8 @@ object Glass {
             "ultra" -> Tier.ULTRA
             else -> automatic()
         }
-        tier = if (s[Prefs.reduceTransparency]) Tier.LOW else minOf(wanted, best)
+        tier = if (s[Prefs.reduceTransparency]) Tier.LOW else wanted
+        engine = pickEngine()
         solid = s[Prefs.reduceTransparency]
         opacity = s[Prefs.glassOpacity] / 100f
         frost = s[Prefs.glassFrost] / 100f
@@ -68,14 +81,23 @@ object Glass {
         panels.keys.toList().forEach { it.stale() }
     }
 
+    private fun pickEngine(): Engine {
+        val asked = Os.store[Prefs.engine]
+        return when {
+            Build.VERSION.SDK_INT < 29 || asked == "cpu" -> Engine.CPU
+            !gpuCapable || asked == "mesh" -> Engine.MESH
+            asked == "shader" || !Os.store[Prefs.engineWeak] -> Engine.SHADER
+            else -> Engine.MESH
+        }
+    }
+
     private fun automatic(): Tier {
         val saved = Os.store[Prefs.autoTier]
         if (saved in Tier.values().indices) return Tier.values()[saved]
         val am = Os.app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         return when {
-            am.isLowRamDevice -> if (gpuCapable) Tier.MEDIUM else Tier.LOW
-            gpuCapable -> Tier.HIGH
-            else -> Tier.MEDIUM
+            am.isLowRamDevice -> Tier.MEDIUM
+            else -> Tier.HIGH
         }
     }
 
@@ -101,15 +123,21 @@ object Glass {
         ignoreUntil = SystemClock.uptimeMillis() + 1500
     }
 
-    /** In automatic quality, sustained late frames lower the tier by one step, for good. */
+    /**
+     * Sustained late frames first change the engine, which keeps the look the user chose. Only when
+     * that was not enough, and only in automatic quality, the look becomes simpler by one step.
+     */
     fun pacing(frameSeconds: Float) {
-        if (!Os.booted || Os.store[Prefs.quality] != "auto" || tier == Tier.LOW) return
+        if (!Os.booted || tier == Tier.LOW) return
+        val lighter = shaded && Os.store[Prefs.engine] == "auto"
+        if (!lighter && Os.store[Prefs.quality] != "auto") return
         if (SystemClock.uptimeMillis() < ignoreUntil || frameSeconds > 0.4f) return
         frames++
         if (frameSeconds > 0.026f) late++
         if (frames >= 150) {
             if (late > frames * 0.4f) {
-                Os.store[Prefs.autoTier] = tier.ordinal - 1
+                if (lighter) Os.store[Prefs.engineWeak] = true
+                else Os.store[Prefs.autoTier] = tier.ordinal - 1
                 configure()
             } else resetPacing().also { ignoreUntil = 0L }
         }

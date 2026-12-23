@@ -11,6 +11,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
+class HttpError(val code: Int, val body: String) : IOException("HTTP $code $body")
+
 /** Small HTTP client. Every call blocks, so use it through [Os.async]. */
 object Http {
     private const val LIMIT = 24 * 1024 * 1024
@@ -24,7 +26,7 @@ object Http {
     }
 
     private fun read(c: HttpURLConnection): ByteArray = try {
-        if (c.responseCode !in 200..299) throw IOException("HTTP ${c.responseCode}")
+        if (c.responseCode !in 200..299) throw HttpError(c.responseCode, runCatching { c.errorStream?.use { String(it.readBytes()) } }.getOrNull().orEmpty().take(400))
         c.inputStream.use { input ->
             val out = ByteArrayOutputStream()
             val buf = ByteArray(16384)
@@ -51,12 +53,17 @@ object Http {
         return String(read(c))
     }
 
-    fun post(url: String, json: String): String {
+    fun post(url: String, json: String) = send("POST", url, emptyMap(), json)
+
+    fun send(method: String, url: String, headers: Map<String, String>, json: String?): String {
         val c = open(url)
-        c.requestMethod = "POST"
-        c.doOutput = true
-        c.setRequestProperty("Content-Type", "application/json")
-        c.outputStream.use { it.write(json.toByteArray()) }
+        c.requestMethod = method
+        headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+        if (json != null) {
+            c.doOutput = true
+            c.setRequestProperty("Content-Type", "application/json")
+            c.outputStream.use { it.write(json.toByteArray()) }
+        }
         return String(read(c))
     }
 
@@ -65,10 +72,13 @@ object Http {
 
 /** Posters and backgrounds: memory cache, then disk, then network. */
 object Images {
-    private val memory = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 6).toInt().coerceAtMost(48 shl 20)) {
+    private val memory = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 10).toInt().coerceAtMost(20 shl 20)) {
         override fun sizeOf(k: String, b: Bitmap) = b.byteCount
     }
     private val dir by lazy { File(Os.app.cacheDir, "images").apply { mkdirs() } }
+
+    /** Gives pictures back: all of them, or what is over half. Whatever is on screen keeps its own. */
+    fun trim(all: Boolean) = if (all) memory.evictAll() else memory.trimToSize(memory.maxSize() / 2)
 
     fun cached(url: String, width: Int): Bitmap? = memory["$width|$url"]
 
@@ -82,17 +92,26 @@ object Images {
             val tmp = File.createTempFile("img", null, dir)
             tmp.writeBytes(it)
             tmp.renameTo(file)
-            trim()
+            tidy()
         }
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, o)
         o.inJustDecodeBounds = false
         o.inSampleSize = Integer.highestOneBit((o.outWidth / width).coerceAtLeast(1))
+        // Down to exactly the size it is shown at; without this a poster could take four times the memory.
+        val wide = o.outWidth / o.inSampleSize
+        if (wide > width && width < 1000) {
+            o.inScaled = true
+            o.inDensity = wide
+            o.inTargetDensity = width
+        }
         val b = BitmapFactory.decodeByteArray(data, 0, data.size, o) ?: run {
             file.delete()
             throw IOException("not an image")
         }
-        memory.put("$width|$url", b)
+        b.density = Bitmap.DENSITY_NONE
+        // Full-screen pictures live as long as the page that shows them, not in here.
+        if (width < 1000) memory.put("$width|$url", b)
         return b
     }
 
@@ -103,7 +122,7 @@ object Images {
     }
 
     @Synchronized
-    private fun trim() {
+    private fun tidy() {
         val files = dir.listFiles() ?: return
         var total = files.sumOf { it.length() }
         if (total < 80L shl 20) return

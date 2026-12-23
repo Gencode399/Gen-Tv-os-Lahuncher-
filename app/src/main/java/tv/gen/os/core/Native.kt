@@ -10,10 +10,13 @@ object Native {
 
     @JvmStatic external fun blur(bitmap: Bitmap, radius: Int)
 
+    /** Livelier colours for what is seen through glass. */
+    @JvmStatic external fun vivid(bitmap: Bitmap, saturation: Float, brightness: Float)
+
     @JvmStatic
     external fun refract(
         src: Bitmap, dst: Bitmap, x: Float, y: Float, scale: Float, radius: Float, depth: Float,
-        refraction: Float, dispersion: Float, saturation: Float, brightness: Float,
+        refraction: Float, dispersion: Float,
     )
 
     /** Lays frost over [dst]; [ice] is the crystal texture. */

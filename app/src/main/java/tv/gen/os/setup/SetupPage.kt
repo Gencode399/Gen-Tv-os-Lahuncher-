@@ -44,6 +44,7 @@ class SetupPage(stage: Stage) : Page(stage) {
     private var step = Os.store.raw("setup.step", "0").toInt()
     private var server: PairServer? = null
     private var focus: View? = null
+    private var panel: AccessPanel? = null
     private val greet = arrayOf("Merhaba", "Hello", "Hola", "Bonjour", "Hallo", "Ciao", "Olá", "Привет", "مرحبا", "你好", "こんにちは", "안녕하세요", "नमस्ते")
     private var word = 0
 
@@ -84,14 +85,16 @@ class SetupPage(stage: Stage) : Page(stage) {
 
     private fun build() {
         focus = null
+        panel = null
         melt.to(if (step == 0) 0f else 1f)
         when (step) {
             0 -> hello()
             1 -> language()
             2 -> person()
             3 -> network()
-            4 -> homeApp()
-            5 -> control()
+            4 -> access()
+            5 -> homeApp()
+            6 -> control()
             else -> finish()
         }
     }
@@ -207,12 +210,24 @@ class SetupPage(stage: Stage) : Page(stage) {
         }
     }
 
+    /** Everything at once through the TV's own debugging. What it granted is not asked for again. */
+    private fun access() {
+        if (Access.complete(context)) return finish()
+        panel = AccessPanel(stage, ground, true) { onward(4) }.also { content.fill(it) }
+    }
+
+    private fun onward(from: Int) = go(when {
+        from < 5 && !SystemControls.homeArrives(context) -> 5
+        from < 6 && !Touch.only && !SystemControls.serviceEnabled(context) -> 6 // Without a remote there is no Home button to hold.
+        else -> 7
+    })
+
     private fun homeApp() {
         title(R.string.default_home, R.string.default_home_note, R.drawable.ic_house_simple_fill)
         if (!SystemControls.isDefaultHome(context)) button(R.string.set_default, 620) {
             stage.chooseHome()
         }
-        button(R.string.next, if (focus == null) 620 else 712) { go(if (Touch.only) 6 else 5) } // Without a remote there is no Home button to hold.
+        button(R.string.next, if (focus == null) 620 else 712) { onward(5) }
     }
 
     private fun control() {
@@ -221,7 +236,7 @@ class SetupPage(stage: Stage) : Page(stage) {
         if (!on) button(R.string.enable, 660) {
             if (!SystemControls.openAccessibility(context)) stage.toast(context.getString(R.string.not_supported))
         }
-        button(if (on) R.string.next else R.string.later, if (on) 660 else 752) { go(6) }
+        button(if (on) R.string.next else R.string.later, if (on) 660 else 752) { go(7) }
     }
 
     private fun finish() {
@@ -233,13 +248,14 @@ class SetupPage(stage: Stage) : Page(stage) {
     }
 
     override fun focusFirst() {
-        (focus ?: this).requestFocus()
+        panel?.take() ?: (focus ?: this).requestFocus()
     }
 
     /** Coming back from a system screen, reflect what changed there. */
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
-        if (has && step in 3..5 && stage.isTop(this)) go(step)
+        if (!has || !stage.isTop(this)) return
+        panel?.refresh() ?: if (step in 3..6) go(step) else return
     }
 
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
@@ -263,7 +279,7 @@ class SetupPage(stage: Stage) : Page(stage) {
     }
 
     override fun back(): Boolean {
-        if (step > 0) go(if (step == 6 && Touch.only) 4 else step - 1)
+        if (step > 0) go(if (step == 7 && Touch.only) 5 else step - 1)
         return true
     }
 

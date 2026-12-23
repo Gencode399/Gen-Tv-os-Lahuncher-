@@ -4,22 +4,22 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
+import android.os.SystemClock
 import android.widget.FrameLayout
 import tv.gen.os.core.Motion
 import tv.gen.os.core.Native
-import tv.gen.os.core.Spring
+import tv.gen.os.core.Os
+import tv.gen.os.core.Ramp
 import tv.gen.os.core.Ui
 import tv.gen.os.core.black
 import tv.gen.os.core.mix
 import tv.gen.os.core.u
 import tv.gen.os.core.white
-import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -79,19 +79,32 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     /** Lets ice grow in from the rim over a few seconds, up to [to]. */
     fun freeze(to: Float = 1f, from: Float = 0f) {
         if (chill >= to) return
-        // The processor draws ice much more slowly; there it is simply present.
         if (Glass.ice <= 0f || Motion.reduced || Glass.tier < Tier.HIGH) {
             chill = to
             return
         }
         frozen = to
-        chill = from
-        frostbite.snap(from)
-        frostbite.to(to)
+        frozeFrom = from
+        frozeAt = SystemClock.uptimeMillis()
+        removeCallbacks(frostbite)
+        frostbite.run()
     }
 
-    /** Ice grows slowly, so forty steps look continuous and spare the GPU most of the frames. */
-    private val frostbite: Spring = Spring(0f, 3.4f, 1f) { if (abs(it - chill) >= 0.025f || it == frozen) chill = it }
+    private var frozeFrom = 0f
+    private var frozeAt = 0L
+
+    /**
+     * Not a [Spring]: the animation clock redraws all glass on the screen, ice only needs this panel.
+     * Crystals fade in softly, so with little ice ten steps already look continuous.
+     */
+    private val frostbite = object : Runnable {
+        override fun run() {
+            val t = ((SystemClock.uptimeMillis() - frozeAt) / 2600f).coerceAtMost(1f)
+            chill = frozeFrom + (frozen - frozeFrom) * (1f - (1f - t) * (1f - t))
+            if (t < 1f) postDelayed(this, (2600 / (Glass.ice * 40).coerceIn(10f, 30f)).toLong())
+            else chill = frozen
+        }
+    }
 
     /**
      * Shows the panel by letting its glass take shape. Its content follows once there is something
@@ -107,7 +120,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     }
 
     /** Whether the GPU draws this glass, which is what [form] needs. */
-    val lensed get() = Build.VERSION.SDK_INT >= 33 && Glass.tier >= Tier.HIGH && !Glass.solid && source != null
+    val lensed get() = Glass.engine != Engine.CPU && Glass.tier >= Tier.HIGH && !Glass.solid && source != null
 
     /** Set when a [Liquid] draws this panel's glass together with its neighbours. */
     internal var pool: Liquid? = null
@@ -116,7 +129,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     var floats = false
 
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { style = Paint.Style.STROKE }
     private val image = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val box = RectF()
     private var lens: Any? = null
@@ -141,15 +154,14 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     override fun onDetachedFromWindow() {
         Glass.unregister(this)
+        removeCallbacks(frostbite)
+        if (frozen > 0f) chill = frozen
         super.onDetachedFromWindow()
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         super.onSizeChanged(w, h, ow, oh)
-        line.shader = LinearGradient(
-            0f, 0f, w * 0.75f + h * 0.25f, h.toFloat(),
-            intArrayOf(white(0.78f), white(0.26f), white(0.14f), white(0.50f)), floatArrayOf(0f, 0.32f, 0.68f, 1f), Shader.TileMode.CLAMP,
-        )
+        line.shader = RIM.between(0f, 0f, w * 0.75f + h * 0.25f, h.toFloat())
         stale()
     }
 
@@ -169,7 +181,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         }
         getLocationInWindow(here)
         if (s.version != seenVersion || here[0] != seenX || here[1] != seenY ||
-            (Glass.tier <= Tier.MEDIUM && s.snapshotIsStale)
+            (!Glass.shaded && s.snapshotIsStale)
         ) invalidate()
     }
 
@@ -191,11 +203,13 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         }
         val drewLens = pooled || (!solid && drawLens(canvas, r))
         // The GPU lens has already tinted the glass and lit its edge.
-        val finished = pooled || (drewLens && lens != null && Glass.tier >= Tier.HIGH)
+        val finished = pooled || (drewLens && Glass.shaded)
+        val shape = if (Glass.engine == Engine.MESH) form.coerceIn(0f, 1f) else 1f
 
         var color = shade()
         if (finished) color = color and 0xffffff
         else if (!drewLens && source != null || Glass.solid) color = if (Glass.solid) (if (light) 0xf2e4e7ec.toInt() else 0xf22a2c31.toInt()) else mix(color, 0x99505560.toInt(), 0.5f)
+        else color = faint(color)
         color = mix(color, -1, lit)
         fill.color = color
         if (color ushr 24 > 0) canvas.drawRoundRect(box, r, r, fill)
@@ -204,7 +218,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         if (rim > 0f && lit < 1f && !finished && Glass.edge > 0f) {
             val sw = 1.8f.u.coerceAtLeast(1f)
             line.strokeWidth = sw
-            line.alpha = (255 * rim * (1f - lit) * Glass.edge.coerceAtMost(1f)).roundToInt()
+            line.alpha = (255 * rim * (1f - lit) * Glass.edge.coerceAtMost(1f) * shape).roundToInt()
             box.inset(sw / 2, sw / 2)
             canvas.drawRoundRect(box, r - sw / 2, r - sw / 2, line)
         }
@@ -234,6 +248,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     private var icing: Bitmap? = null
     private var icingKey = 0
+    private var icingBusy = false
 
     /** Frost for the paths without a shader: one layer, drawn again only when the ice has changed. */
     private fun drawIce(canvas: Canvas, r: Float) {
@@ -245,16 +260,31 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         val w = (width * k).roundToInt()
         val h = (height * k).roundToInt()
         if (w < 2 || h < 2) return
-        val out = icing?.takeIf { it.width == w && it.height == h } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
-            icing = it
+        if (icing?.let { it.width != w || it.height != h } == true) {
+            icing = null
             icingKey = 0
         }
         val key = (amount * 1000).roundToInt() * 31 + left * 7 + top + 1
-        if (key != icingKey) {
-            icingKey = key
-            Native.frost(ice, out, left * k, top * k, Ice.SCALE / Ui.scale / k * 0.8f, Ui.scale * k, r * k, amount)
+        if (key != icingKey && !icingBusy) {
+            // Too slow for the main thread on a weak TV: the next stage of the ice is grown aside and then swapped in.
+            icingBusy = true
+            val x = left * k
+            val y = top * k
+            Os.async({
+                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { Native.frost(ice, it, x, y, Ice.SCALE / Ui.scale / k * 0.8f, Ui.scale * k, r * k, amount) }
+            }) { result ->
+                icingBusy = false
+                result.onSuccess {
+                    icing = it
+                    icingKey = key
+                    invalidate()
+                }
+            }
         }
+        val out = icing ?: return
+        image.alpha = (255 * form.coerceIn(0f, 1f)).roundToInt()
         canvas.drawBitmap(out, null, box.apply { set(0f, 0f, width.toFloat(), height.toFloat()) }, image)
+        image.alpha = 255
     }
 
     private fun drawLens(canvas: Canvas, r: Float): Boolean {
@@ -269,13 +299,21 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         val x = (here[0] - there[0]).toFloat()
         val y = (here[1] - there[1]).toFloat()
         val spec = optics(width, height, r)
-        if (tier >= Tier.HIGH && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated) {
+        if (Glass.shaded && Build.VERSION.SDK_INT >= 33 && canvas.isHardwareAccelerated) {
             val node = scene.node() ?: return false
             val l = lens as? ShaderLens ?: ShaderLens().also { lens = it }
             l.draw(canvas, node, x, y, spec, if (tier == Tier.ULTRA) 1 else 2)
             return true
         }
-        return if (tier == Tier.LOW) drawFrost(canvas, scene, x, y, r) else drawNative(canvas, scene, x, y, spec)
+        if (tier == Tier.LOW) return drawFrost(canvas, scene, x, y, r)
+        if (Glass.engine != Engine.CPU && Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated) {
+            val snap = scene.snapshot() ?: return false
+            val l = lens as? MeshLens ?: MeshLens().also { lens = it }
+            l.draw(canvas, snap, x, y, spec, form)
+            if (scene.snapshotIsStale) postInvalidateDelayed(scene.pause + 10)
+            return true
+        }
+        return drawNative(canvas, scene, x, y, spec)
     }
 
     private var frost: BitmapShader? = null
@@ -295,7 +333,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         image.shader = frost
         canvas.drawRoundRect(box, r, r, image)
         image.shader = null
-        if (scene.snapshotIsStale) postInvalidateDelayed(260)
+        if (scene.snapshotIsStale) postInvalidateDelayed(scene.pause + 10)
         return true
     }
 
@@ -314,11 +352,16 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         val key = (((scene.version.toLong() * 31 + x.toInt()) * 4099 + y.toInt()) * 31 + s.hashCode()) or 1L
         if (key != lensKey) {
             lensKey = key
-            Native.refract(snap, out, x / GlassScene.SHRINK, y / GlassScene.SHRINK, 2f, s.radius * k, s.depth * k, s.refraction * k, 0f, s.saturation, s.brightness)
+            Native.refract(snap, out, x / GlassScene.SHRINK, y / GlassScene.SHRINK, 2f, s.radius * k, s.depth * k, s.refraction * k, s.dispersion)
         }
         canvas.drawBitmap(out, null, box, image)
         // Snapshots are throttled; catch up once the animation that outran them has ended.
-        if (scene.snapshotIsStale) postInvalidateDelayed(100)
+        if (scene.snapshotIsStale) postInvalidateDelayed(scene.pause + 10)
         return true
+    }
+
+    private companion object {
+        /** Light along the edge: bright at the top left, weaker again at the bottom right. */
+        val RIM = Ramp(white(0.78f), white(0.26f), white(0.14f), white(0.50f), stops = floatArrayOf(0f, 0.32f, 0.68f, 1f))
     }
 }

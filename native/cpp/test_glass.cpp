@@ -21,12 +21,14 @@ int main() {
             p[3] = 255;
         }
 
-    gen::refract(src, dst, {50, 30, 1, 20, 12, 10, 0, 1, 0});
+    gen::refract(src, dst, {50, 30, 1, 20, 12, 10, 0});
     CHECK(dst.at(0, 0)[3] == 0);                                // corner is cut away
     CHECK(dst.at(50, 30)[3] == 255);                            // body is opaque
     CHECK(std::abs(dst.at(50, 30)[0] - 100) <= 1);              // centre is undistorted
     CHECK(dst.at(1, 30)[0] > 51 + 3);                           // left rim samples further inside
     CHECK(dst.at(98, 30)[0] < 148 - 3);                         // right rim too
+
+    CHECK(std::abs(dst.at(60, 40)[1] - 70) <= 1);
 
     std::vector<uint8_t> flat(w * h * 4, 200);
     gen::Image f{flat.data(), w, h, w * 4};
@@ -41,6 +43,13 @@ int main() {
     gen::blur(e, 5);
     CHECK(e.at(w / 2, 60)[0] > 90 && e.at(w / 2, 60)[0] < 165);
     CHECK(e.at(5, 60)[0] == 0 && e.at(w - 5, 60)[0] >= 252);
+
+    std::vector<uint8_t> grey(4 * 4 * 4, 100), colour(grey);
+    for (int i = 0; i < 16; ++i) colour[i * 4] = 180;
+    gen::vivid({grey.data(), 4, 4, 16}, 1.45f, 0.02f);
+    gen::vivid({colour.data(), 4, 4, 16}, 1.45f, 0.f);
+    CHECK(std::abs(grey[0] - 105) <= 1 && grey[3] == 100);      // grey stays grey
+    CHECK(colour[0] > 190 && colour[1] < 100);                  // red gets redder
 
     // Crystals that freeze from left to right: more frost means more ice, and the rim goes first.
     std::vector<uint8_t> c(64 * 64 * 4);

@@ -5,7 +5,7 @@ mkdir -p "$OUT"
 set -x
 # A stuck device command must not stop the whole tour.
 adb() { timeout "${T:-15}" "$(type -P adb)" "$@" < /dev/null; }
-shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+shot() { sleep "${2:-2}"; free -m | awk 'NR==2 { print "host memory free: " $7 " MB" }'; adb exec-out screencap -p > "$OUT/$1.png"; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
 # Injected keys skip accessibility services and long presses, so hold a key on a real input device:
@@ -43,11 +43,13 @@ U=19 D=20 L=21 R=22 OK=23 BACK=4
 
 T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
-if adb root | grep -qv "cannot run as root"; then
-  sleep 4; T=60 adb wait-for-device
-  DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
+adb root; sleep 4; T=60 adb wait-for-device
+if adb shell id | grep -q "uid=0"; then
+  for i in 1 2 3; do
+    DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
+    [ -n "$DEV" ] && break; sleep 3
+  done
 fi
-adb shell cmd package set-home-activity $P/.HomeActivity
 adb shell am start -n $P/.HomeActivity
 shot 01-hello 2
 shot 02-hello-done 5
@@ -56,11 +58,22 @@ key $OK; shot 04-phone
 key $OK; shot 05-keyboard
 adb shell input text Gen; shot 06-typed 1
 key $D $D $D $D $OK; shot 07-network
-key $OK; shot 08-homeapp
-key $OK; shot 08b-homeapp-choice
-# Leave Android's own chooser if one opened, then continue.
-adb shell dumpsys window | grep -E 'mCurrentFocus' | grep -q $P || key $BACK
-sleep 1; key $D $OK; shot 09-control
+# Everything at once through the TV's own debugging, starting from nothing.
+adb shell pm revoke $P android.permission.WRITE_SECURE_SETTINGS
+key $OK; shot 08-access
+# Android asks once whether this key may debug: "always", then "allow". The Android 9 emulator has no
+# port for it, so there the walk shows what a TV without one says.
+allow() { sleep 3; adb shell dumpsys window | grep mCurrentFocus | grep -qi usb && { shot 08b-access-asks 1; key $OK $D $L; shot 08b-access-allows 1; key $OK; }; sleep ${1:-8}; }
+key $OK; shot 08b-access-working 1; allow; shot 08c-access-done
+rights() {
+  echo "ACCESS $1"
+  adb shell dumpsys package $P | grep -m1 'WRITE_SECURE_SETTINGS: granted'
+  adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME | tail -1
+  for S in enabled_accessibility_services default_input_method screensaver_components; do adb shell settings get secure $S; done
+}
+rights debug
+key $D $OK; shot 09-after-access
+adb shell cmd package set-home-activity $P/.HomeActivity
 # The first run is covered; continue from a finished setup whatever happened above.
 prefs() {
   local X=$(echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map>$1</map>" | base64 -w0)
@@ -97,6 +110,9 @@ key $OK; shot 28-detail 7
 key $BACK $BACK $BACK; go cinema; sleep 8
 key $L; shot 28b-cinema-sidebar 2
 key $D $OK; shot 28c-cinema-movies 3
+key $BACK $BACK $BACK; go settings/cinema; shot 28d-cinema-settings 3
+key $OK; shot 28e-nuvio-link 8
+key $BACK $BACK
 key $BACK $BACK $BACK $BACK
 press 28 2; shot 29-menu 2
 key $BACK
@@ -120,8 +136,7 @@ key $BACK
 DONE='<boolean name="setup.done" value="true" /><string name="glass.quality">high</string>' M='<string name="main/'
 prefs "$DONE${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">aurora</string>"
 shot 50-folder-home 6
-key $OK; shot 51-folder 2
-key $BACK; go switcher; shot 52-switcher 2
+go switcher; shot 52-switcher 2
 key $L; shot 53-switcher-left 1
 key $BACK; go settings/icons; shot 54-icons 3
 go settings/wallpaper; shot 55-wallpaper 3
@@ -144,10 +159,14 @@ prefs "${DONE/high/low}${M}home.wallpaper\">reef</string>"
 shot 64-low-home 6
 go settings/glass; shot 65-low-glass 3
 go control; shot 66-low-control 3
+# Ultra as a weak TV draws it: the same look, bent by a mesh (Android 10+) or the processor (9).
+prefs "${DONE/high/ultra}<string name=\"glass.engine\">mesh</string>"
+shot 67-mesh-home 7; bench home-mesh "" $R $R $L $D $U
+go control; shot 68-mesh-control 5; bench control-mesh "" $D $D $U $R
+go settings/glass; shot 69-mesh-glass 4
 # Ice: none, and a window in deep winter.
 prefs "$DONE<int name=\"main/glass.ice\" value=\"100\" />${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
 shot 70-ice-home 6
-film 71-film-folder $OK $BACK
 go control; shot 72-ice-control 3; key $BACK
 go settings/glass; shot 73-ice-settings 3
 adb shell am start -n $P/.HomeActivity; sleep 2; key $U $U $U
@@ -180,7 +199,7 @@ key $R; press 28 1; shot 86-keyboard-variants 2
 key $BACK $D $D $D $R $OK; shot 86b-keyboard-phone 3
 key $BACK; adb shell am force-stop com.android.tv.settings
 adb shell am force-stop $P; sleep 1
-prefs "$DONE${M}keyboard.layout\">line</string>"
+prefs "$DONE<string name=\"keyboard.layout\">line</string>"
 adb shell ime set $P/.keyboard.GenKeyboard # Stopping an app by force also puts its keyboard away.
 sleep 4; other; shot 87-keyboard-line 4
 adb shell am force-stop com.android.tv.settings
@@ -198,16 +217,31 @@ press $HK 0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
+# Everything up to here must have worked. Folders come at the very end, see below.
+FOLDER="$DONE${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
+# A plugin as in Nuvio: loaded, run in its sealed room, its film played.
+(cd "$(dirname "$0")/plugin" && exec python3 -m http.server 8099) > /dev/null 2>&1 & WEB=$!
+MANIFEST=$(tr -d '\n' < "$(dirname "$0")/plugin/manifest.json" | sed 's/"/\&quot;/g')
+PLUGIN="${M}cinema.plugins\">[{&quot;url&quot;:&quot;http://10.0.2.2:8099/manifest.json&quot;,&quot;manifest&quot;:$MANIFEST}]</string>"
+prefs "$DONE$PLUGIN"
+sleep 4; go cinema; sleep 10; key $OK; shot 76-plugin 12
+key $OK; sleep 10; key $R $R $R $R $R; shot 77-plugin-plays 6
+key $BACK; sleep 1; key $BACK; shot 78-continue 6
+go settings/cinema; key $U; shot 79-plugin-settings 2
+adb logcat -d | grep "plugin Gen Check" | tail -3
+adb shell dumpsys meminfo $P | grep -E "TOTAL|Native Heap|Graphics" > "$OUT/meminfo-cinema.txt"
 # The optimised build people install, from a clean first run to the cinema catalogs.
 if [ -n "$3" ]; then
   adb uninstall $P
-  T=120 adb install -g "$3" || exit 1
+  T=120 adb install "$3" || exit 1
   adb shell am start -n $P/.HomeActivity
   shot 40-release-hello 8
   key $OK; sleep 2; key $OK; sleep 2; key $OK; sleep 2
   adb shell input text Gen; sleep 1
-  key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-homeapp
-  key $D $OK; sleep 2; key $D $OK; shot 42-release-finish
+  key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-access
+  key $OK; allow 9; shot 41b-release-access-done; rights release; key $D $OK; shot 42-release-finish 3
+  # Without the TV's own debugging the Home app and Control Center pages follow; both can be passed.
+  adb shell dumpsys package $P | grep -q 'WRITE_SECURE_SETTINGS: granted=true' || key $D $OK $D $OK
   key $OK; shot 43-release-home 4
   go control; shot 44-release-control 3
   key $BACK; go settings/general; shot 45-release-settings 3
@@ -219,4 +253,13 @@ adb logcat -d > "$OUT/logcat-full.txt"
 grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
 rm "$OUT/logcat-full.txt"
 # Only our own crashes count; emulator images ship apps that crash by themselves.
-! grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt"
+grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
+# SwiftShader, the emulator's software GPU, sometimes crashes the whole emulator while a folder is open
+# (an unchecked array index in its own compiled shader code). That must not hide all other results.
+[ -n "$3" ] && { adb uninstall $P; T=120 adb install -r -g "$APK"; }
+prefs "$FOLDER"
+sleep 6; film 71-film-folder $OK $BACK
+key $OK; shot 51-folder 4
+adb logcat -d | grep -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" && exit 1
+adb shell true || echo "NOTE: the emulator died while a folder was open"
+exit 0

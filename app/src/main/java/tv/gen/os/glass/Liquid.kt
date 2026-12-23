@@ -46,7 +46,7 @@ class Liquid(ctx: Context, private val source: GlassScene) : View(ctx) {
     }
 
     /** True when this surface draws the glass of its members. */
-    val works get() = Build.VERSION.SDK_INT >= 33 && Glass.tier >= Tier.HIGH && source.node() != null
+    val works get() = Build.VERSION.SDK_INT >= 33 && Glass.shaded && source.node() != null
 
     override fun onDraw(c: Canvas) {
         if (Build.VERSION.SDK_INT < 33 || !works || !c.isHardwareAccelerated) return

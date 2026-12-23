@@ -23,7 +23,7 @@ button_back	Back	Geri
 button_home	Home	Ana Ekran
 cancel	Cancel	Vazgeç
 cinema	Gen Cinema	Gen Sinema
-cinema_connect	Connect Stremio	Stremio'yu bağla
+cinema_connect	Connect an account	Hesap bağla
 cinema_empty	Your add-ons do not offer any catalogs yet.	Eklentilerin henüz bir katalog sunmuyor.
 cinema_note	A player for your own accounts and add-ons. Gen Cinema does not provide any videos itself.	Kendi hesapların ve eklentilerin için bir oynatıcı. Gen Sinema kendisi video sunmaz.
 cinema_offline	Could not reach the internet. Check the network and try again.	İnternete ulaşılamadı. Ağı kontrol edip tekrar dene.
@@ -120,7 +120,6 @@ q_medium	Medium	Orta
 q_ultra	Ultra	Ultra
 quality	Quality	Kalite
 quality_note	Automatic lowers the quality when animations are not smooth.	Otomatik, animasyonlar akıcı değilse kaliteyi düşürür.
-quality_note_old	Automatic lowers the quality when animations are not smooth. High and Ultra need Android 13.	Otomatik, animasyonlar akıcı değilse kaliteyi düşürür. Yüksek ve Ultra için Android 13 gerekir.
 reduce_motion	Reduce motion	Hareketi azalt
 reduce_motion_note	Replaces movement with short fades.	Hareketlerin yerine kısa geçişler kullanır.
 reduce_transparency	Reduce transparency	Saydamlığı azalt
@@ -304,3 +303,55 @@ right	Right	Sağ
 try_email	Email	E-posta
 try_password	Password	Parola
 try_text	Text	Metin
+add_plugins	Add plugins	Eklenti deposu ekle
+go_on	Continue %1$s	%1$s ile devam et
+keep_watching	Continue Watching	İzlemeye Devam Et
+link_nuvio	Connect your Nuvio account	Nuvio hesabını bağla
+link_nuvio_steps	Scan the code with your phone and approve this TV on Nuvio's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve Nuvio'nun kendi sayfasında bu televizyonu onayla.\nŞifren bu televizyona hiç gelmez.
+link_plugin_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nPaste the address of the plugin repository and send it.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nEklenti deposunun adresini yapıştırıp gönder.
+my_library	Nuvio Library	Nuvio Kitaplığı
+nuvio_account	Nuvio account	Nuvio hesabı
+nuvio_counts	%1$d add-ons, %2$d plugins	%1$d eklenti, %2$d kaynak
+nuvio_expired	Nuvio signed this TV out. Connect the account again.	Nuvio bu televizyonun oturumunu kapattı. Hesabı yeniden bağla.
+nuvio_foreign	%1$d CloudStream repositories only run in Nuvio itself.	%1$d CloudStream deposu yalnızca Nuvio'nun kendisinde çalışır.
+nuvio_note	Brings your add-ons, plugins, library and where you left off, and keeps them in step.	Eklentilerini, kaynaklarını, kitaplığını ve kaldığın yerleri getirir ve eşit tutar.
+nuvio_person	Profile %1$d	Profil %1$d
+nuvio_pin	Nuvio PIN for %1$s	%1$s için Nuvio PIN'i
+nuvio_sync	Sync now	Şimdi eşitle
+nuvio_sync_note	Synced every hour while Gen Cinema is open. What you watch here appears in Nuvio on your other devices.	Gen Sinema açıkken saatte bir eşitlenir. Burada izlediklerin diğer cihazlarındaki Nuvio'da görünür.
+nuvio_synced	Nuvio is ready: %1$d add-ons, %2$d plugins.	Nuvio hazır: %1$d eklenti, %2$d kaynak.
+nuvio_syncing	Fetching your Nuvio…	Nuvio'n getiriliyor…
+nuvio_unlink	Signs this TV out and removes everything that came from the account.	Bu televizyonun oturumunu kapatır ve hesaptan gelen her şeyi kaldırır.
+nuvio_who	Who are you in Nuvio?	Nuvio'da hangisisin?
+nuvio_who_note	This Gen profile gets the add-ons, library and progress of that person.	Bu Gen profili o kişinin eklentilerini, kitaplığını ve kaldığı yerleri alır.
+plugin_url	Repository address (manifest.json)	Depo adresi (manifest.json)
+plugins	Plugins	Kaynak eklentileri
+plugins_note	Small programs that look for sources, as used in Nuvio. They run in a sealed room and reach nothing but the web. Gen brings none of its own.	Nuvio'daki gibi kaynak arayan küçük programlar. Kapalı bir odada çalışır, internetten başka hiçbir yere ulaşamazlar. Gen kendisi eklenti getirmez.
+still_searching	%1$d still searching	%1$d kaynak hâlâ arıyor
+use	Use	Kullan
+profile	Profile	Profil
+access	Permissions	İzinler
+access_allow	Allow Gen TV OS	Gen TV OS'e izin ver
+access_asking	Your TV is asking now. Choose "Always allow from this computer" and then "Allow". The computer it means is this TV itself.	Televizyonun şimdi soruyor. "Bu bilgisayardan her zaman izin ver"i işaretle, sonra "İzin ver"i seç. Bilgisayar dediği bu televizyonun kendisi.
+access_brings	What Gen TV OS gets	Gen TV OS'in alacakları
+access_by_hand	Do it by hand	Elle yap
+access_close	Finish and turn debugging off	Bitir ve hata ayıklamayı kapat
+access_debugging	Turn on debugging	Hata ayıklamayı aç
+access_developer	Turn on developer options	Geliştirici seçeneklerini aç
+access_done	Everything is set up. You can take any of it back in the TV's settings.	Her şey hazır. İstediğini televizyonun ayarlarından geri alabilirsin.
+access_done_open	Done. Debugging is still on and would let other devices on your network ask for access. It is safer to turn it off now.	Tamam. Hata ayıklama hâlâ açık ve ağındaki başka cihazların erişim istemesine izin verir. Şimdi kapatmak daha güvenli.
+access_keep	Leave debugging on	Hata ayıklama açık kalsın
+access_no_port	This TV offers debugging only by cable or pairing, so Gen cannot reach it. If there is a "Network debugging" or "ADB over network" switch, turn it on and try again. Otherwise go on by hand.	Bu televizyon hata ayıklamayı yalnızca kabloyla veya eşleştirmeyle sunuyor, Gen ona ulaşamıyor. "Ağ üzerinden hata ayıklama" veya "ADB over network" anahtarı varsa açıp tekrar dene. Yoksa elle devam et.
+access_note	Home button, Control Center in every app, keyboard and more in one go.	Ana Ekran tuşu, her uygulamada Denetim Merkezi, klavye ve fazlası tek seferde.
+access_open_about	Open About	Hakkında'yı aç
+access_open_developer	Open developer options	Geliştirici seçeneklerini aç
+access_refused	The TV did not allow it. Try again and choose "Allow", or go on by hand.	Televizyon izin vermedi. Tekrar deneyip "İzin ver"i seç ya da elle devam et.
+access_settings	Protected settings	Korumalı ayarlar
+access_start	Set everything up	Hepsini ayarla
+access_step_allow	One question from your TV is left. Gen TV OS then sets up everything on the right by itself.	Televizyonunun tek bir sorusu kaldı. Ardından Gen TV OS sağdakilerin hepsini kendisi ayarlar.
+access_step_debugging	Now turn on "USB debugging" or "ADB debugging" in the developer options, then press Back until you are here again.	Şimdi geliştirici seçeneklerinde "USB hata ayıklama" veya "ADB hata ayıklama"yı aç, sonra buraya dönene kadar Geri'ye bas.
+access_step_developer	Three short steps and you never have to look for permissions. First open About and press "Android TV OS build" seven times, then press Back until you are here again.	Üç kısa adım, sonra hiç izin aramazsın. Önce Hakkında'yı açıp "Android TV işletim sistemi derlemesi"ne yedi kez bas, sonra buraya dönene kadar Geri'ye bas.
+access_title	Everything in one go	Hepsi tek seferde
+access_updates	Installing updates	Güncelleme kurma
+access_working	Setting up…	Ayarlanıyor…
+try_again	Try again	Tekrar dene

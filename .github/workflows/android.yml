@@ -26,8 +26,22 @@ jobs:
       - name: C++ glass test
         working-directory: native/cpp
         run: c++ -std=c++17 -O2 -Wall -Wextra -Werror test_glass.cpp glass.cpp frost.cpp -o /tmp/glass && /tmp/glass
+      - name: Plugin engine test
+        working-directory: native/cpp
+        run: |
+          curl -sSfL https://codeload.github.com/quickjs-ng/quickjs/tar.gz/refs/tags/v0.18.0 -o /tmp/q.tgz
+          echo "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd  /tmp/q.tgz" | sha256sum -c
+          tar xzf /tmp/q.tgz -C /tmp; Q=/tmp/quickjs-0.18.0
+          cc -O2 -w -D_GNU_SOURCE -c $Q/quickjs.c $Q/dtoa.c $Q/libregexp.c $Q/libunicode.c
+          c++ -std=c++17 -O2 -Wall -Wextra -I$Q test_script.cpp script.cpp *.o -o /tmp/script
+          rm *.o
+          /tmp/script
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
+      - name: ADB client test
+        run: |
+          kotlinc -include-runtime -d /tmp/adb.jar app/src/main/java/tv/gen/os/setup/Adb.kt tools/AdbCheck.kt
+          python3 tools/check_adb.py java -cp /tmp/adb.jar tv.gen.os.setup.AdbCheckKt
       - uses: gradle/actions/setup-gradle@v5
         with: { cache-read-only: false }
       - name: Build
@@ -84,8 +98,15 @@ jobs:
         run: |
           pip install -q pillow opencv-python-headless
           python3 tools/frames.py shots || true
-          python3 -c "import glob;from PIL import Image;[Image.open(f).convert('RGB').resize((1920,2160) if 'film' in f else (1280,720)).save(f[:-3]+'jpg',quality=85) for f in glob.glob('shots/*.png')]" || true
-          rm -f shots/*.png shots/*.mp4; tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log
+          python3 -c "
+          import glob
+          from PIL import Image
+          for f in glob.glob('shots/*.png'):
+              try: Image.open(f).convert('RGB').resize((1920, 2160) if 'film' in f else (1280, 720)).save(f[:-3] + 'jpg', quality=85)
+              except OSError as e: print(f, e)" || true
+          rm -f shots/*.png shots/*.mp4
+          { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
+          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:

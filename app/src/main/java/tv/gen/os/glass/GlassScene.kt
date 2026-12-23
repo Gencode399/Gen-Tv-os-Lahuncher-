@@ -30,6 +30,7 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
     private var snapshot: Bitmap? = null
     private var snapshotVersion = -1
     private var snapshotAt = 0L
+    private var cost = 8f
 
     init {
         clipChildren = false
@@ -50,16 +51,17 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
     @TargetApi(33)
     internal fun node(): RenderNode? = gpu?.node?.takeIf { it.hasDisplayList() }
 
-    /** Blurred copy at 1/[SHRINK] size for the C++ lens. Re-rendered at most about ten times a second. */
+    /** Blurred copy at 1/[SHRINK] size for the light engines. How often it is renewed depends on what that costs this TV. */
     internal fun snapshot(): Bitmap? {
         if (width == 0 || height == 0) return null
         val w = width / SHRINK
         val h = height / SHRINK
         val old = snapshot
         val now = SystemClock.uptimeMillis()
-        if (old != null && old.width == w && (snapshotVersion == version || now - snapshotAt < if (Glass.tier == Tier.LOW) 250 else 90)) return old
+        if (old != null && old.width == w && (snapshotVersion == version || now - snapshotAt < pause)) return old
         val b = if (old != null && old.width == w && old.height == h) old.apply { eraseColor(0xff000000.toInt()) }
         else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff000000.toInt()) }
+        val begun = System.nanoTime()
         val c = Canvas(b)
         c.scale(1f / SHRINK, 1f / SHRINK)
         snapshotting = true
@@ -69,11 +71,16 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
             snapshotting = false
         }
         Native.blur(b, if (Glass.tier == Tier.LOW) 4 else 2)
+        Native.vivid(b, 1.45f, 0.02f)
+        cost += ((System.nanoTime() - begun) / 1e6f - cost) * 0.3f
         snapshot = b
         snapshotVersion = version
         snapshotAt = now
         return b
     }
+
+    /** Milliseconds between two snapshots: about a sixth of the processor, 30 to 8 times a second. */
+    internal val pause get() = if (Glass.tier == Tier.LOW) 250L else (cost * 6).toLong().coerceIn(32, 120)
 
     internal val snapshotIsStale get() = snapshotVersion != version
 
