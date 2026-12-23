@@ -151,8 +151,10 @@ class HomePage(stage: Stage) : Page(stage) {
         if (target != null && (hadFocus || focusId == null)) {
             focusId = target.app.id
             if (stage.isTop(this) && !stage.hasOverlay) target.requestFocus()
-            reveal(tiles.indexOf(target))
+            if (!Touch.active) reveal(tiles.indexOf(target))
         }
+        // A finger scrolled here itself; only correct it when the list became shorter.
+        if (Touch.active && scroll.target > deepest().u) scroll.to(deepest().u)
     }
 
     private fun make(a: AppEntry): AppTile {
