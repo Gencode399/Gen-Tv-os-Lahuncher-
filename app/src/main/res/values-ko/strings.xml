@@ -123,4 +123,7 @@
     <string name="hold_button">길게 눌러 열기</string>
     <string name="version">버전</string>
     <string name="network_settings">네트워크 설정</string>
+    <string name="tap_start">화면을 탭하거나 OK를 눌러 시작</string>
+    <string name="move_hint_touch">앱을 원하는 위치로 드래그한 다음 빈 곳을 탭하세요</string>
+    <string name="open_here">이 기기에서 열기</string>
 </resources>

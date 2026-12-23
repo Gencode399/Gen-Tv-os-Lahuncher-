@@ -1,5 +1,8 @@
 package tv.gen.os.setup
 
+import android.view.MotionEvent
+import tv.gen.os.core.Touch
+import tv.gen.os.core.Layer
 import android.annotation.SuppressLint
 import android.view.Gravity
 import android.view.KeyEvent
@@ -36,7 +39,8 @@ import tv.gen.os.ui.glyph
 class SetupPage(stage: Stage) : Page(stage) {
     private val ground = GlassScene(context)
     private val backdrop = Backdrop(context).also { it.scene = ground }
-    private var content = FrameLayout(context)
+    private var content: FrameLayout = Layer(context, 0.5f)
+    override val backable get() = step > 0
     private var step = Os.store.raw("setup.step", "0").toInt()
     private var server: PairServer? = null
     private var focus: View? = null
@@ -64,10 +68,11 @@ class SetupPage(stage: Stage) : Page(stage) {
         server = null
         val old = content
         old.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
-        content = FrameLayout(context)
+        content = Layer(context, 0.5f)
         fill(content)
         build()
         focusFirst()
+        stage.refreshBack()
         val next = content
         Spring(0f, 0.5f, 0.95f) {
             next.alpha = it.coerceIn(0f, 1f)
@@ -116,10 +121,10 @@ class SetupPage(stage: Stage) : Page(stage) {
         }
         content.place(hi, 460, 640, 1000, 80)
         val hint = GlassPanel(context, ground, 40).apply { tint = white(0.12f) }
-        val hintText = context.label(context.getString(R.string.press_ok), 28, 600).apply { gravity = Gravity.CENTER }
+        val hintText = context.label(context.getString(if (Touch.screen) R.string.tap_start else R.string.press_ok), 28, 600).apply { gravity = Gravity.CENTER }
         hint.fill(hintText)
         hint.alpha = 0f
-        content.place(hint, 760, 880, 400, 80)
+        if (Touch.screen) content.place(hint, 580, 880, 760, 80) else content.place(hint, 760, 880, 400, 80)
         val show = Spring(0f, 0.5f, 1f) { hi.alpha = it.coerceIn(0f, 1f) }
         val cycle = object : Runnable {
             override fun run() {
@@ -179,7 +184,7 @@ class SetupPage(stage: Stage) : Page(stage) {
             qr.show(url)
             content.place(qr, 770, 500, 380, 380)
         } else content.place(context.label(context.getString(R.string.no_local_network), 28, 500, white(0.7f)).apply { gravity = Gravity.CENTER }, 460, 640, 1000, 80)
-        button(R.string.setup_manual, 930) {
+        button(if (Touch.only) R.string.setup_manual_touch else R.string.setup_manual, 930) {
             stage.push(TextPage(stage, context.getString(R.string.profile_name), "") { named(it) })
         }
     }
@@ -207,7 +212,7 @@ class SetupPage(stage: Stage) : Page(stage) {
         if (!SystemControls.isDefaultHome(context)) button(R.string.set_default, 620) {
             stage.chooseHome()
         }
-        button(R.string.next, if (focus == null) 620 else 712) { go(5) }
+        button(R.string.next, if (focus == null) 620 else 712) { go(if (Touch.only) 6 else 5) } // Without a remote there is no Home button to hold.
     }
 
     private fun control() {
@@ -220,7 +225,7 @@ class SetupPage(stage: Stage) : Page(stage) {
     }
 
     private fun finish() {
-        title(R.string.setup_done, R.string.setup_done_note, R.drawable.ic_check)
+        title(R.string.setup_done, if (Touch.only) R.string.setup_done_touch else R.string.setup_done_note, R.drawable.ic_check)
         button(R.string.start, 620) {
             Os.store[Prefs.setupDone] = true
             stage.openHome()
@@ -248,8 +253,17 @@ class SetupPage(stage: Stage) : Page(stage) {
         return super.dispatchKeyEvent(e)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (step == 0 && e.actionMasked == MotionEvent.ACTION_UP) {
+            Os.sounds.select()
+            go(1)
+        }
+        return true
+    }
+
     override fun back(): Boolean {
-        if (step > 0) go(step - 1)
+        if (step > 0) go(if (step == 6 && Touch.only) 4 else step - 1)
         return true
     }
 

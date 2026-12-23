@@ -56,3 +56,6 @@ open_now	今すぐ開く
 hold_button	長押しで開く
 version	バージョン
 network_settings	ネットワーク設定
+tap_start	画面をタップするかOKを押して開始
+move_hint_touch	アプリを好きな場所へドラッグし、空いている場所をタップ
+open_here	このデバイスで開く

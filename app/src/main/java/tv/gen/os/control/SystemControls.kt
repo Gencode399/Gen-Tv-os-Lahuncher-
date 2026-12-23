@@ -87,6 +87,11 @@ object SystemControls {
     /** Many TVs pass audio straight to the panel or a receiver and ignore app volume changes. */
     fun volumeFixed(ctx: Context) = audio(ctx).isVolumeFixed
 
+    fun setVolume(ctx: Context, v: Float) = audio(ctx).run {
+        val max = getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        setStreamVolume(AudioManager.STREAM_MUSIC, (v * max + 0.5f).toInt().coerceIn(0, max), 0)
+    }
+
     fun stepVolume(ctx: Context, up: Boolean) =
         audio(ctx).adjustStreamVolume(AudioManager.STREAM_MUSIC, if (up) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
 

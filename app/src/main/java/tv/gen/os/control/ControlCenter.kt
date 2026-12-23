@@ -1,5 +1,10 @@
 package tv.gen.os.control
 
+import android.view.InputDevice
+import tv.gen.os.ui.catchTaps
+import tv.gen.os.core.Touch
+import android.view.MotionEvent
+import tv.gen.os.core.Layer
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -156,6 +161,18 @@ private class VolumeBar(ctx: Context) : View(ctx) {
         return super.onKeyDown(code, e)
     }
 
+    /** The bar is wide enough to set the volume directly with a finger. */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE) {
+            parent.requestDisallowInterceptTouchEvent(true)
+            val v = (e.x / width).coerceIn(0f, 1f)
+            SystemControls.setVolume(context, v)
+            level.snap(v)
+        } else refresh()
+        return true
+    }
+
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         clip.reset()
         clip.addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), h / 2f, h / 2f, android.graphics.Path.Direction.CW)
@@ -186,7 +203,7 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
 
     private val tiles = ArrayList<View>()
     private val time = ctx.label(Clock.now(ctx), 30, 650)
-    private val header = FrameLayout(ctx)
+    private val header = Layer(ctx)
     private var detail: GlassPanel? = null
     private val show = Spring(0f, 0.42f, 0.78f) {
         // Tiles pour out of the corner one after another.
@@ -337,6 +354,7 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
             tint = 0x66181b20
             blur = 20.u
             depth = 36.u
+            catchTaps()
         }
         p.place(context.label(title, 28, 650), 34, 30)
         build(p)
@@ -412,7 +430,13 @@ class GlobalPanel(ctx: Context, behind: Bitmap?, private val dismiss: Runnable) 
     fun open() = center.enter()
     fun close(done: Runnable) = center.leave { done.run() }
 
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) Touch.use(!e.isFromSource(InputDevice.SOURCE_MOUSE), this)
+        return super.dispatchTouchEvent(e)
+    }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        if (e.keyCode != KeyEvent.KEYCODE_BACK && !e.isSystem) Touch.use(false, this)
         if (e.keyCode == KeyEvent.KEYCODE_BACK) {
             if (e.action == KeyEvent.ACTION_UP && !center.back()) dismiss.run()
             return true

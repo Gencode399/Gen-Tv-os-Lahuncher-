@@ -1,5 +1,10 @@
 package tv.gen.os.cinema
 
+import android.content.Context
+import android.view.GestureDetector
+import android.view.MotionEvent
+import tv.gen.os.core.Ui
+import tv.gen.os.core.Touch
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -52,13 +57,40 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
     private var released = false
     private val bar = Bar()
     private val heading = context.label(title, 38, 700).lines(1)
+    private val buttons = ArrayList<RoundButton>()
+    private val taps = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent) = true
+
+        override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+            if (hud.target == 1f) conceal() else wake()
+            return true
+        }
+
+        /** Twice on the left or right third jumps ten seconds, in the middle it pauses. */
+        override fun onDoubleTap(e: MotionEvent): Boolean {
+            when {
+                e.x < width / 3f -> seek(-10_000)
+                e.x > width * 2 / 3f -> seek(10_000)
+                else -> player.playWhenReady = !player.playWhenReady
+            }
+            wake()
+            return true
+        }
+    })
     private val hud = Spring(0f, 0.35f, 1f) {
         val a = it.coerceIn(0f, 1f)
         bar.alpha = a
         heading.alpha = a
         captions.translationY = -a * 130.u
+        // Buttons only while a finger is in use; the remote has its own keys for all of this.
+        buttons.forEach { b ->
+            b.alpha = a
+            b.visibility = if (a > 0.02f && Touch.active) VISIBLE else INVISIBLE
+        }
     }
-    private val hide = Runnable { if (player.isPlaying) hud.to(0f) }
+    private val hide = Runnable { if (player.isPlaying) conceal() }
+    override val lift get() = 1f
+    override val backable get() = hud.target == 1f
     private val tick = object : Runnable {
         override fun run() {
             bar.invalidate()
@@ -73,6 +105,21 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         place(captions, 200, 820, 1520, 200)
         place(heading, 110, 850, 1500, 60)
         place(bar, 110, 930, 1700, 90)
+        fun button(icon: Int, name: Int, x: Int, y: Float, size: Int, mirror: Boolean = false, act: () -> Unit) {
+            val b = RoundButton(context, icon) {
+                act()
+                wake()
+            }
+            b.contentDescription = context.getString(name)
+            b.visibility = INVISIBLE
+            buttons += b
+            place(b, x, y, size, size, mirror)
+        }
+        val middle = 540 - Ui.below / 2
+        button(R.drawable.ic_arrow_counter_clockwise, R.string.back_10, 640, middle - 60, 120) { seek(-10_000) }
+        button(R.drawable.ic_pause_fill, R.string.play_pause, 885, middle - 75, 150) { player.playWhenReady = !player.playWhenReady }
+        button(R.drawable.ic_arrow_clockwise, R.string.forward_10, 1160, middle - 60, 120) { seek(10_000) }
+        button(R.drawable.ic_subtitles, R.string.audio_subtitles, 1730, 838f, 80, mirror = true) { tracks() }
 
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value ?: "GenTvOs")
@@ -100,6 +147,19 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
         hud.to(1f)
         removeCallbacks(hide)
         postDelayed(hide, 4000)
+        stage.refreshBack()
+    }
+
+    private fun conceal() {
+        removeCallbacks(hide)
+        hud.to(0f)
+        stage.refreshBack()
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        taps.onTouchEvent(e)
+        return true
     }
 
     override fun onVideoSizeChanged(v: VideoSize) {
@@ -119,6 +179,10 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
     }
 
     override fun onIsPlayingChanged(playing: Boolean) = wake()
+
+    override fun onPlayWhenReadyChanged(play: Boolean, reason: Int) {
+        buttons.getOrNull(1)?.show(if (play) R.drawable.ic_pause_fill else R.drawable.ic_play_fill)
+    }
 
     override fun onPlayerError(e: PlaybackException) {
         if (!stage.isTop(this)) return
@@ -207,9 +271,29 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
             return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60)
         }
 
+        /** Where the finger holds the position, -1 while it does not. */
+        private var scrub = -1L
+
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            val total = player.duration
+            if (hud.target != 1f || total == C.TIME_UNSET || !player.isCurrentMediaItemSeekable) return false
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> scrub = (total * (e.x / width).coerceIn(0f, 1f)).toLong()
+                MotionEvent.ACTION_UP -> {
+                    if (scrub >= 0) player.seekTo(scrub)
+                    scrub = -1
+                }
+                MotionEvent.ACTION_CANCEL -> scrub = -1
+            }
+            wake()
+            invalidate()
+            return true
+        }
+
         override fun onDraw(c: Canvas) {
             val total = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
-            val now = player.currentPosition
+            val now = if (scrub >= 0) scrub else player.currentPosition
             val w = width.toFloat()
             val y = 14.u
             p.color = white(0.25f)
@@ -219,11 +303,42 @@ private class PlayerPage(stage: Stage, private val id: String, title: String, ur
                 c.drawRoundRect(0f, y - 6.u, w * player.bufferedPosition / total, y + 6.u, 6.u, 6.u, p)
                 p.color = -1
                 c.drawRoundRect(0f, y - 6.u, w * now / total, y + 6.u, 6.u, 6.u, p)
+                if (Touch.active) c.drawCircle((w * now / total).coerceIn(14.u, w - 14.u), y, if (scrub >= 0) 14.u else 11.u, p)
             }
             (if (player.playWhenReady) pause else play).drawIn(c, 0f, 40.u, 36.u)
             c.drawText(time(now), 52.u, 67.u, t)
             val rest = "-" + time(total - now)
             if (total > 0) c.drawText(rest, w - t.measureText(rest), 67.u, t)
         }
+    }
+}
+
+/** On-screen player button. Never focusable, so the remote keeps talking to the player itself. */
+@SuppressLint("ViewConstructor")
+private class RoundButton(ctx: Context, icon: Int, act: () -> Unit) : View(ctx) {
+    private var glyph = ctx.glyph(icon)
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    init {
+        isSoundEffectsEnabled = false
+        setOnClickListener { act() }
+        isFocusable = false // Clickable views otherwise become focusable by themselves.
+    }
+
+    fun show(icon: Int) {
+        glyph = context.glyph(icon)
+        invalidate()
+    }
+
+    override fun drawableStateChanged() {
+        super.drawableStateChanged()
+        invalidate()
+    }
+
+    override fun onDraw(c: Canvas) {
+        p.color = if (isPressed) white(0.35f) else 0x73101216
+        c.drawCircle(width / 2f, height / 2f, width / 2f, p)
+        val s = width * 0.46f
+        glyph.drawIn(c, (width - s) / 2, (height - s) / 2, s)
     }
 }

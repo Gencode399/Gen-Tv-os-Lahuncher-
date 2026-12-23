@@ -25,7 +25,23 @@ rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-andro
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).
+Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde kumandayla, Android 14 telefon emülatöründe parmakla ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).
+
+## Dokunmatik ekran
+
+Kumanda ve parmak aynı anda desteklenir; son kullanılana göre odak vurgusu görünür veya gizlenir.
+
+| Hareket | İşlev |
+| --- | --- |
+| Dokun | Aç |
+| Basılı tut | Uygulama menüsü (taşı, gizle, bilgi) |
+| Yukarı veya yana kaydır | Uygulamalar, ayarlar, afişler |
+| Üst kenardan aşağı kaydır | Denetim Merkezi |
+| Yan kenardan içeri kaydır veya cam geri düğmesi | Geri |
+| Oynatıcıda bir kez dokun | Denetimler; çubuktan süre seçilir |
+| Oynatıcıda sağa, sola veya ortaya çift dokun | 10 saniye ileri, geri veya duraklat |
+
+Arayüz hep yataydır ve 16:9 dışındaki ekranlarda ortalanır. Ölçüler televizyon için çizildiğinden telefonlarda düğmeler küçük kalır; tablet ve dokunmatik televizyonlar daha uygundur.
 
 ## Sürüm yayınlama
 

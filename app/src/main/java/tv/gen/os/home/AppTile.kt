@@ -1,5 +1,6 @@
 package tv.gen.os.home
 
+import tv.gen.os.core.Touch
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.BitmapShader
@@ -85,6 +86,12 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
         tilt.to(0f)
     }
 
+    /** Sticks to the finger that drags it. */
+    fun hold(x: Float, y: Float) {
+        px.snap(x)
+        py.snap(y)
+    }
+
     fun moveTo(x: Float, y: Float) {
         if (placed) {
             px.to(x)
@@ -119,8 +126,10 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
         box.inset(edge.strokeWidth / 2, edge.strokeWidth / 2)
         c.drawRoundRect(box, corner, corner, edge)
 
-        if (f > 0.02f) {
-            text.color = white(f)
+        // Under a finger nothing is focused, so every app shows its name.
+        val label = if (Touch.active) maxOf(f, 0.9f) else f
+        if (label > 0.02f) {
+            text.color = white(label)
             text.setShadowLayer(8.u, 0f, 2.u, 0x99000000.toInt())
             text.textSize = 25.u / (1 + LIFT)
             c.drawText(name, w / 2, h + 34.u, text)

@@ -1,5 +1,6 @@
 package tv.gen.os.settings
 
+import tv.gen.os.core.Ui
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -68,9 +69,9 @@ class SettingsPage(stage: Stage, private val screen: Screen) : Page(stage) {
         ground.fill(back)
         fill(ground)
         place(context.label(screen.title, 54, 700, white(0.5f)).apply { gravity = Gravity.CENTER_HORIZONTAL }, 260, 56, 1400, 76)
-        if (screen.preview) place(Preview(context), 170, 190, 700, 540) else place(art, 255, 235, 540, 540)
-        place(note, 175, 815, 700, 220)
-        place(list, 1034, 168, 820, 912)
+        if (screen.preview) place(Preview(context), 170, 190 + Ui.below / 2, 700, 540) else place(art, 255, 235 + Ui.below / 2, 540, 540)
+        place(note, 175, 815 + Ui.below / 2, 700, 220)
+        place(list, 1034, 168, 820, 912 + Ui.below)
         build()
     }
 

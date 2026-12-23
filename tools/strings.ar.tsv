@@ -56,3 +56,6 @@ open_now	فتح الآن
 hold_button	الضغط المطوّل للفتح
 version	الإصدار
 network_settings	إعدادات الشبكة
+tap_start	المس الشاشة أو اضغط على OK للبدء
+move_hint_touch	اسحب التطبيقات إلى مكانها ثم المس مساحة فارغة
+open_here	فتح على هذا الجهاز

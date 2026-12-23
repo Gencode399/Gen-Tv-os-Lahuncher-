@@ -1,5 +1,11 @@
 package tv.gen.os.home
 
+import kotlin.math.roundToInt
+import kotlin.math.abs
+import android.view.MotionEvent
+import tv.gen.os.ui.Drag
+import tv.gen.os.core.Touch
+import tv.gen.os.core.Layer
 import android.annotation.SuppressLint
 import android.graphics.RectF
 import android.view.KeyEvent
@@ -37,7 +43,7 @@ class HomePage(stage: Stage) : Page(stage) {
         depth = 34.u
         refraction = 62.u
     }
-    private val shelf = FrameLayout(context)
+    private val shelf = Layer(context)
     private val shelfTitle = context.label("", 78, 750).lines(1)
     private val shelfNote = context.label("", 30, 500, white(0.8f)).lines(2)
     private val grid = FrameLayout(context).apply {
@@ -74,10 +80,10 @@ class HomePage(stage: Stage) : Page(stage) {
         ground.fill(backdrop)
         fill(ground)
         shelf.fill(Shade(context, 0.45f, 0f, 0.45f))
-        shelf.place(shelfTitle, 96, 560, 1300, 100)
-        shelf.place(shelfNote, 98, 668, 1000, 84)
+        shelf.place(shelfTitle, 96, 560 + Ui.below, 1300, 100)
+        shelf.place(shelfNote, 98, 668 + Ui.below, 1000, 84)
         fill(shelf)
-        place(dock, 64, DOCK_Y, 1792, DOCK_H)
+        place(dock, 64, DOCK_Y + Ui.below, 1792, DOCK_H)
         fill(grid)
         place(pill, 1640, 56, 224, 60)
         rebuild()
@@ -156,7 +162,7 @@ class HomePage(stage: Stage) : Page(stage) {
             spring.onFocusChange(v, has)
             if (has) {
                 focusId = a.id
-                reveal(tiles.indexOf(t))
+                if (!Touch.active) reveal(tiles.indexOf(t))
                 removeCallbacks(changeShelf)
                 postDelayed(changeShelf, 260)
             }
@@ -164,22 +170,27 @@ class HomePage(stage: Stage) : Page(stage) {
         return t
     }
 
-    private fun rowTop(row: Int): Float = if (row == 0) DOCK_Y + (DOCK_H - tileH) / 2 else GRID_Y + (row - 1) * (tileH + 74)
+    private fun rowTop(row: Int): Float = Ui.below + if (row == 0) DOCK_Y + (DOCK_H - tileH) / 2 else GRID_Y + (row - 1) * (tileH + 74)
+
+    private val pitch get() = (1736 - tileW) / (columns - 1)
 
     private fun layoutTiles() {
-        val pitch = (1736 - tileW) / (columns - 1)
         tiles.forEachIndexed { i, t ->
             val x = 92 + (i % columns) * pitch
-            t.moveTo((if (Ui.rtl) 1920 - x - tileW else x).u, rowTop(i / columns).u)
+            if (t !== held) t.moveTo((Ui.ox + if (Ui.rtl) 1920 - x - tileW else x).u, rowTop(i / columns).u)
         }
+        // Scrolled tiles only receive touches inside the grid's own bounds.
+        val h = maxOf(Ui.height, rowTop((tiles.size - 1).coerceAtLeast(0) / columns) + tileH + 80).ui
+        if (grid.layoutParams?.height != h) grid.layoutParams = LayoutParams(-1, h)
     }
+
+    /** How far the grid scrolls, in design units. */
+    private fun deepest() = (rowTop((tiles.size - 1).coerceAtLeast(0) / columns) + tileH - 960 - Ui.below).coerceAtLeast(0f)
 
     private fun reveal(index: Int) {
         if (index < 0) return
         val row = index / columns
-        val lastRow = (tiles.size - 1) / columns
-        val max = (rowTop(lastRow) + tileH - 960).coerceAtLeast(0f)
-        val want = if (row == 0) 0f else (rowTop(row) - 400).coerceIn(0f, max)
+        val want = if (row == 0) 0f else (rowTop(row) - 400 - Ui.below / 2).coerceIn(0f, deepest())
         if (scroll.target != want.u) scroll.to(want.u)
     }
 
@@ -249,13 +260,92 @@ class HomePage(stage: Stage) : Page(stage) {
         moving = t
         t.moving = true
         t.requestFocus()
-        stage.toast(context.getString(R.string.move_hint))
+        stage.toast(context.getString(if (Touch.active) R.string.move_hint_touch else R.string.move_hint))
     }
 
     private fun endMove() {
         moving?.moving = false
         moving = null
         Os.apps.saveOrder(tiles.map { it.app.id })
+    }
+
+    // Touch --------------------------------------------------------------------------------------
+
+    private val pan = Drag(context, true, { by -> scroll.snap(Drag.pull(scroll.value, by, deepest().u)) }) { v ->
+        val rest = (scroll.value + v * 0.22f).coerceIn(0f, deepest().u)
+        // Between the Top Shelf and the grid there is no good place to stop.
+        scroll.fling(if (rest < 130.u) 0f else rest, v)
+    }
+
+    /** The tile under the finger while apps are being moved, and where the finger holds it. */
+    private var held: AppTile? = null
+    private var gripX = 0f
+    private var gripY = 0f
+
+    private fun grab(e: MotionEvent) {
+        val y = e.y + scroll.value
+        held = tiles.firstOrNull { e.x >= it.translationX && e.x < it.translationX + tileW.u && y >= it.translationY && y < it.translationY + tileH.u } ?: return
+        gripX = e.x - held!!.translationX
+        gripY = y - held!!.translationY
+    }
+
+    /** Carries the held tile and makes room for it where it hovers. */
+    private fun carry(e: MotionEvent) {
+        val t = held ?: return
+        if (moving !== t) {
+            moving?.moving = false
+            moving = t
+            t.moving = true
+        }
+        val x = e.x - gripX
+        val y = e.y + scroll.value - gripY
+        t.hold(x, y)
+        val left = x / Ui.scale - Ui.ox
+        val col = (((if (Ui.rtl) 1920 - left - tileW else left) - 92) / pitch).roundToInt().coerceIn(0, columns - 1)
+        val row = (0..(tiles.size - 1) / columns).minByOrNull { abs(rowTop(it) - y / Ui.scale) } ?: 0
+        val to = (row * columns + col).coerceAtMost(tiles.size - 1)
+        val from = tiles.indexOf(t)
+        if (to == from || from < 0) return
+        tiles.add(to, tiles.removeAt(from))
+        focusId = t.app.id
+        layoutTiles()
+        if (to / columns != from / columns) reveal(to)
+    }
+
+    private fun drop() {
+        if (held == null) return
+        held = null
+        layoutTiles()
+    }
+
+    private val move = Drag(context, true, {}, {})
+    private val moveAcross = Drag(context, false, {}, {})
+
+    /** True once the gesture is a drag and no longer belongs to the tile it started on. */
+    private fun drag(e: MotionEvent): Boolean {
+        if (stage.hasOverlay) return false // The finger that opened the menu may still move.
+        val down = e.actionMasked == MotionEvent.ACTION_DOWN
+        if (down && abs(scroll.value - scroll.target) > 12.u) {
+            // A finger on a moving grid stops it and does not open what happens to be under it.
+            scroll.snap(scroll.value.coerceIn(0f, deepest().u))
+            pan.feed(e)
+            return true
+        }
+        if (down && moving != null) grab(e)
+        if (moving == null || held == null) return pan.feed(e)
+        val on = move.feed(e) or moveAcross.feed(e)
+        if (on && e.actionMasked == MotionEvent.ACTION_MOVE) carry(e)
+        if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) drop()
+        return on
+    }
+
+    override fun onInterceptTouchEvent(e: MotionEvent) = drag(e)
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        val dragged = drag(e)
+        if (!dragged && moving != null && e.actionMasked == MotionEvent.ACTION_UP) endMove()
+        return true
     }
 
     override fun focusFirst() {
@@ -272,11 +362,12 @@ class HomePage(stage: Stage) : Page(stage) {
         if (moving != null) endMove()
         focusId = tiles.firstOrNull()?.app?.id
         focusFirst()
+        scroll.to(0f)
     }
 
     override fun back(): Boolean {
         if (moving != null) endMove()
-        else if (tiles.indexOfFirst { it.app.id == focusId } >= columns || pill.hasFocus()) toTop()
+        else if (tiles.indexOfFirst { it.app.id == focusId } >= columns || pill.hasFocus() || scroll.target > 0f) toTop()
         return true // The launcher is the bottom of the stack.
     }
 

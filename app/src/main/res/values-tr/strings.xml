@@ -203,4 +203,12 @@
     <string name="who">Kim izliyor?</string>
     <string name="service_label">Gen TV OS Denetim Merkezi</string>
     <string name="service_note">Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi\'ni açmanı, Ana Ekran tuşunun Gen TV OS\'i açmasını ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler, ekranı okumaz.</string>
+    <string name="back_10">10 saniye geri</string>
+    <string name="forward_10">10 saniye ileri</string>
+    <string name="play_pause">Oynat veya duraklat</string>
+    <string name="tap_start">Başlamak için ekrana dokun veya OK\'e bas</string>
+    <string name="move_hint_touch">Uygulamaları istediğin yere sürükle, bitince boş bir yere dokun</string>
+    <string name="setup_done_touch">Denetim Merkezi için üstten aşağı, geri dönmek için kenardan içeri kaydır. Taşımak veya gizlemek için uygulamayı basılı tut.</string>
+    <string name="open_here">Bu cihazda aç</string>
+    <string name="setup_manual_touch">Bu ekranda devam et</string>
 </resources>

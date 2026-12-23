@@ -34,6 +34,7 @@ object Os {
         profiles = Profiles(store)
         booted = true
         Ui.measure(application)
+        Touch.detect(application)
         sounds = Sounds(application)
         apps = Apps(application)
         applyProfile()

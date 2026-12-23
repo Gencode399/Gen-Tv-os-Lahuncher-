@@ -56,3 +56,6 @@ open_now	立即打开
 hold_button	长按打开
 version	版本
 network_settings	网络设置
+tap_start	轻触屏幕或按 OK 开始
+move_hint_touch	将应用拖到想要的位置，然后轻触空白处
+open_here	在此设备上打开

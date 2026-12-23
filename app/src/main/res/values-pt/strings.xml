@@ -123,4 +123,7 @@
     <string name="hold_button">Segurar para abrir</string>
     <string name="version">Versão</string>
     <string name="network_settings">Configurações de rede</string>
+    <string name="tap_start">Toque na tela ou pressione OK para começar</string>
+    <string name="move_hint_touch">Arraste os apps e depois toque em um espaço vazio</string>
+    <string name="open_here">Abrir neste dispositivo</string>
 </resources>

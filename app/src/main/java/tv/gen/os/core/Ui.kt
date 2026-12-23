@@ -1,7 +1,11 @@
 package tv.gen.os.core
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
+import android.hardware.display.DisplayManager
+import android.util.DisplayMetrics
+import android.view.Display
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -12,15 +16,37 @@ import kotlin.math.roundToInt
 
 /**
  * Every measurement in Gen TV OS is written for a 1920 x 1080 canvas and scaled to the panel,
- * so 720p, 1080p and 4K TVs show the same layout.
+ * so 720p, 1080p and 4K TVs show the same layout. On other shapes the canvas keeps its size and
+ * the rest is spread around it: [ox] on both sides of wide phones, [below] under it on tablets.
  */
 object Ui {
     var scale = 1f
         private set
-    var width = 1920
+
+    /** The whole screen in design units; at least 1920 x 1080. */
+    var width = 1920f
         private set
-    var height = 1080
+    var height = 1080f
         private set
+    val ox get() = (width - 1920f) / 2
+    val below get() = height - 1080f
+
+    private var pixels = 0L
+
+    /** Returns true when the screen changed since the last call. */
+    @Suppress("DEPRECATION")
+    fun measure(ctx: Context): Boolean {
+        val m = DisplayMetrics()
+        ctx.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
+        // The interface is always landscape, also when it starts before the screen has turned.
+        val w = maxOf(m.widthPixels, m.heightPixels)
+        val h = min(m.widthPixels, m.heightPixels)
+        scale = min(w / 1920f, h / 1080f)
+        width = w / scale
+        height = h / scale
+        val now = w * 100_000L + h
+        return (now != pixels).also { pixels = now }
+    }
 
     /** Arabic, Persian, Hebrew and Urdu read from the right, so [place] mirrors the whole layout. */
     var rtl = false
@@ -29,13 +55,6 @@ object Ui {
     val dir get() = if (rtl) -1 else 1
 
     private val faces = HashMap<Int, Typeface>()
-
-    fun measure(ctx: Context) {
-        val m = ctx.resources.displayMetrics
-        width = maxOf(m.widthPixels, m.heightPixels)
-        height = min(m.widthPixels, m.heightPixels)
-        scale = width / 1920f
-    }
 
     /** Inter covers Latin, Greek, Cyrillic and Vietnamese; other scripts fall back to the system font. */
     fun face(ctx: Context, weight: Int): Typeface = faces.getOrPut(weight) {
@@ -59,14 +78,29 @@ fun mix(a: Int, b: Int, t: Float): Int {
 fun white(alpha: Float) = ((alpha.coerceIn(0f, 1f) * 255).roundToInt() shl 24) or 0xffffff
 fun black(alpha: Float) = (alpha.coerceIn(0f, 1f) * 255).roundToInt() shl 24
 
+/** A view that covers the screen. [place] centres the canvas in it; [lift] says how much of the spare height goes above. */
+interface Wide {
+    val lift: Float get() = 0f
+}
+
+/** Full-screen group for content that moves together. */
+@SuppressLint("ViewConstructor")
+class Layer(ctx: Context, override val lift: Float = 0f) : FrameLayout(ctx), Wide {
+    init {
+        clipChildren = false
+        clipToPadding = false
+    }
+}
+
 /** Places a child at absolute design coordinates, counted from the right in mirrored layouts. Omitted width/height wrap the content. */
 fun <V : View> ViewGroup.place(view: V, x: Number, y: Number, w: Number? = null, h: Number? = null, mirror: Boolean = true): V {
     val lp = FrameLayout.LayoutParams(w?.ui ?: ViewGroup.LayoutParams.WRAP_CONTENT, h?.ui ?: ViewGroup.LayoutParams.WRAP_CONTENT)
+    val left = (x.toFloat() + if (this is Wide) Ui.ox else 0f).ui
     if (mirror && Ui.rtl) {
         lp.gravity = Gravity.TOP or Gravity.RIGHT
-        lp.rightMargin = x.ui
-    } else lp.leftMargin = x.ui
-    lp.topMargin = y.ui
+        lp.rightMargin = left
+    } else lp.leftMargin = left
+    lp.topMargin = (y.toFloat() + if (this is Wide) Ui.below * lift else 0f).ui
     addView(view, lp)
     return view
 }

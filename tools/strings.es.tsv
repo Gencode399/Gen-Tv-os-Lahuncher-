@@ -56,3 +56,6 @@ open_now	Abrir ahora
 hold_button	Mantener pulsado para abrir
 version	Versión
 network_settings	Ajustes de red
+tap_start	Toca la pantalla o pulsa OK para empezar
+move_hint_touch	Arrastra las apps a su sitio y toca un espacio vacío
+open_here	Abrir en este dispositivo

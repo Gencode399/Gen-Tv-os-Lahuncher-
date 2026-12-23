@@ -56,3 +56,6 @@ open_now	Ouvrir maintenant
 hold_button	Maintenir pour ouvrir
 version	Version
 network_settings	Paramètres réseau
+tap_start	Touchez l’écran ou appuyez sur OK pour commencer
+move_hint_touch	Faites glisser les apps, puis touchez un espace vide
+open_here	Ouvrir sur cet appareil

@@ -123,4 +123,7 @@
     <string name="hold_button">الضغط المطوّل للفتح</string>
     <string name="version">الإصدار</string>
     <string name="network_settings">إعدادات الشبكة</string>
+    <string name="tap_start">المس الشاشة أو اضغط على OK للبدء</string>
+    <string name="move_hint_touch">اسحب التطبيقات إلى مكانها ثم المس مساحة فارغة</string>
+    <string name="open_here">فتح على هذا الجهاز</string>
 </resources>

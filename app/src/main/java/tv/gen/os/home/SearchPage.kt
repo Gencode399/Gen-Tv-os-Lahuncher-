@@ -46,7 +46,7 @@ class SearchPage(stage: Stage) : Page(stage) {
         bar.place(hint, 40, 18)
         bar.place(field, 40, 18)
         place(keys, 100, 240, 984, 420)
-        place(results, 1130, 90, 700, 900)
+        place(results, 1130, 90, 700, 960)
         place(none, 1130, 110)
         update("")
     }

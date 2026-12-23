@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -32,6 +33,7 @@ class HomeActivity : Activity() {
         super.onCreate(state)
         Ui.measure(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         fullscreen()
         stage = Stage(this) { recreate() }
         setContentView(stage)
@@ -52,6 +54,12 @@ class HomeActivity : Activity() {
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
         if (has) fullscreen()
+    }
+
+    /** A folded phone or another HDMI resolution has a different canvas. */
+    override fun onConfigurationChanged(c: Configuration) {
+        super.onConfigurationChanged(c)
+        if (Ui.measure(this)) recreate()
     }
 
     override fun onNewIntent(i: Intent) {

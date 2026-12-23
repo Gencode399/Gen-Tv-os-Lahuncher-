@@ -56,3 +56,6 @@ open_now	지금 열기
 hold_button	길게 눌러 열기
 version	버전
 network_settings	네트워크 설정
+tap_start	화면을 탭하거나 OK를 눌러 시작
+move_hint_touch	앱을 원하는 위치로 드래그한 다음 빈 곳을 탭하세요
+open_here	이 기기에서 열기

@@ -204,4 +204,12 @@
     <string name="who">Who\'s watching?</string>
     <string name="service_label">Gen TV OS Control Center</string>
     <string name="service_note">Lets you open Control Center in any app by holding the Home or Back button, makes the Home button open Gen TV OS, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons and does not read the screen.</string>
+    <string name="back_10">Back 10 seconds</string>
+    <string name="forward_10">Forward 10 seconds</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="tap_start">Tap the screen or press OK to start</string>
+    <string name="move_hint_touch">Drag apps where you want them, then tap an empty spot</string>
+    <string name="setup_done_touch">Swipe down from the top for Control Center and in from the edge to go back. Hold an app to move or hide it.</string>
+    <string name="open_here">Open on this device</string>
+    <string name="setup_manual_touch">Continue on this screen</string>
 </resources>

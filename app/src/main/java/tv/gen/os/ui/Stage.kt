@@ -1,5 +1,11 @@
 package tv.gen.os.ui
 
+import android.graphics.Canvas
+import android.view.InputDevice
+import android.view.MotionEvent
+import tv.gen.os.core.Wide
+import tv.gen.os.core.Ui
+import tv.gen.os.core.Touch
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
@@ -33,7 +39,19 @@ import tv.gen.os.settings.Catalog
 import tv.gen.os.settings.SettingsPage
 
 /** One full-screen place in the interface. Focus never leaves it while it is on top. */
-abstract class Page(val stage: Stage) : FrameLayout(stage.context) {
+abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
+    /** Set while it fades out, so it cannot swallow or act on taps any more. */
+    var leaving = false
+
+    /** Whether Back leads somewhere, which shows the back button on touchscreens. */
+    open val backable get() = stage.depth > 1
+
+    override fun dispatchTouchEvent(e: MotionEvent) = !leaving && super.dispatchTouchEvent(e)
+
+    /** Pages are stacked, so touches must not reach the one below. */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent) = true
+
     private var last: View? = null
 
     abstract fun focusFirst()
@@ -70,11 +88,50 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     private var lastInput = SystemClock.uptimeMillis()
     var active = false
     val hasOverlay get() = overlays.isNotEmpty()
+    val depth get() = pages.size
+    private val backButton = BackButton()
 
     init {
         setBackgroundColor(0xff000000.toInt())
         clipChildren = false
         fill(scene)
+        val at = LayoutParams(76.ui, 76.ui, Gravity.TOP or if (Ui.rtl) Gravity.RIGHT else Gravity.LEFT)
+        at.topMargin = 12.ui
+        at.leftMargin = (Ui.ox + 14).ui
+        at.rightMargin = at.leftMargin
+        addView(backButton, at)
+    }
+
+    /** Shows the back button while a finger is in use and there is somewhere to go back to. */
+    fun refreshBack() = backButton.show(Touch.active && overlays.isEmpty() && pages.lastOrNull()?.backable == true)
+
+    private inner class BackButton : GlassPanel(context, scene, 38) {
+        private val arrow = context.glyph(R.drawable.ic_caret_right)
+        private val shown = Spring(0f, 0.3f, 1f) {
+            alpha = it.coerceIn(0f, 1f)
+            visibility = if (it > 0.02f) View.VISIBLE else View.INVISIBLE
+        }
+
+        init {
+            tint = 0x59181b20
+            blur = 12.u
+            depth = 16.u
+            visibility = View.INVISIBLE
+            contentDescription = context.getString(R.string.button_back)
+            isSoundEffectsEnabled = false
+            setOnClickListener { this@Stage.back() }
+            isFocusable = false // Only for fingers; the remote has its own Back key.
+        }
+
+        fun show(on: Boolean) = shown.to(if (on) 1f else 0f)
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            canvas.save()
+            if (!Ui.rtl) canvas.scale(-1f, 1f, width / 2f, 0f)
+            arrow.drawIn(canvas, width / 2f - 17.u, height / 2f - 18.u, 36.u)
+            canvas.restore()
+        }
     }
 
     fun isTop(p: Page) = pages.lastOrNull() === p
@@ -87,6 +144,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         p.alpha = 0f
         p.shown()
         p.focusFirst()
+        refreshBack()
         Spring(0f, 0.42f, 0.95f) {
             p.alpha = it.coerceIn(0f, 1f)
             p.scaleX = 0.94f + 0.06f * it
@@ -105,9 +163,11 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         val top = pages.removeAt(pages.size - 1)
         val below = pages.last()
         below.visibility = View.VISIBLE
+        top.leaving = true
         top.gone()
         below.shown()
         below.restoreFocus()
+        refreshBack()
         Os.sounds.back()
         Spring(1f, 0.36f, 1f) {
             top.alpha = it.coerceIn(0f, 1f)
@@ -123,7 +183,10 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         overlays.toList().forEach { dismiss(it) }
         val old = pages.toList()
         pages.clear()
-        old.forEach { it.gone() }
+        old.forEach {
+            it.leaving = true
+            it.gone()
+        }
         push(p)
         Os.main.postDelayed({ old.forEach { scene.removeView(it) } }, 500)
     }
@@ -151,6 +214,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         o.close = { dismiss(o) }
         addView(o, LayoutParams(-1, -1))
         o.enter()
+        refreshBack()
     }
 
     fun dismiss(o: Overlay) {
@@ -160,7 +224,9 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         o.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         val under = overlays.lastOrNull()
         if (under != null) under.enter() else pages.lastOrNull()?.restoreFocus()
+        o.leaving = true
         o.leave { removeView(o) }
+        refreshBack()
     }
 
     fun dialog(title: String, message: String = "", vararg buttons: Pair<String, () -> Unit>) =
@@ -283,8 +349,63 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         super.onDetachedFromWindow()
     }
 
+    private fun finger(on: Boolean) {
+        if (Touch.use(on, this)) refreshBack()
+    }
+
+    private var edge = Edge.NONE
+    private var swiped = false
+    private var sideBack = 0L
+    private var x0 = 0f
+    private var y0 = 0f
+
+    private enum class Edge { NONE, SIDE, TOP }
+
+    /** Swipe in from the leading edge to go back, down from the top for Control Center. */
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        lastInput = SystemClock.uptimeMillis()
+        val top = overlays.lastOrNull()
+        if (top is Saver) {
+            if (e.actionMasked == MotionEvent.ACTION_UP) dismiss(top)
+            return true
+        }
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                finger(!e.isFromSource(InputDevice.SOURCE_MOUSE))
+                swiped = false
+                x0 = e.x
+                y0 = e.y
+                edge = when {
+                    !Touch.active -> Edge.NONE
+                    y0 < 36.u -> Edge.TOP
+                    (if (Ui.rtl) width - x0 else x0) < 36.u -> Edge.SIDE
+                    else -> Edge.NONE
+                }
+            }
+            MotionEvent.ACTION_MOVE -> if (edge != Edge.NONE && !swiped) {
+                val inward = (e.x - x0) * Ui.dir
+                val down = e.y - y0
+                swiped = if (edge == Edge.SIDE) inward > 90.u && inward > kotlin.math.abs(down) else down > 90.u && down > kotlin.math.abs(e.x - x0)
+                if (swiped) {
+                    // Whatever the finger started on must let go of it.
+                    val c = MotionEvent.obtain(e)
+                    c.action = MotionEvent.ACTION_CANCEL
+                    super.dispatchTouchEvent(c)
+                    c.recycle()
+                    if (edge == Edge.TOP) openControl() else {
+                        sideBack = SystemClock.uptimeMillis()
+                        back()
+                    }
+                }
+            }
+        }
+        return swiped || super.dispatchTouchEvent(e)
+    }
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         lastInput = SystemClock.uptimeMillis()
+        // Volume keys and the navigation bar's Back also exist on tablets.
+        if (e.keyCode != KeyEvent.KEYCODE_BACK && !e.isSystem) finger(false)
         val top = overlays.lastOrNull()
         if (top is Saver) {
             if (e.action == KeyEvent.ACTION_UP) dismiss(top)
@@ -292,7 +413,8 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         }
         when (e.keyCode) {
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> {
-                if (e.action == KeyEvent.ACTION_UP) back()
+                // Android's own back gesture may recognise the swipe that already went back here.
+                if (e.action == KeyEvent.ACTION_UP && SystemClock.uptimeMillis() - sideBack > 500) back()
                 return true
             }
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS -> {

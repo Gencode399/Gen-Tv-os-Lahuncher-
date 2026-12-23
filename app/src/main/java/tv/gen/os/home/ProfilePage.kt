@@ -31,6 +31,8 @@ import tv.gen.os.ui.lines
 /** "Who's watching?" Shown when the TV wakes and from Control Center. */
 @SuppressLint("ViewConstructor")
 class ProfilePage(stage: Stage) : Page(stage) {
+    override val lift get() = 0.5f
+    override val backable get() = super.backable && !back()
     private val faces = ArrayList<View>()
 
     init {

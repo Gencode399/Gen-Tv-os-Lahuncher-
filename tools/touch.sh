@@ -1,0 +1,115 @@
+#!/bin/bash
+# Uses the launcher with fingers only on a running phone emulator and saves screenshots: tools/touch.sh <debug apk> <folder>
+# Fails when something that should be on screen cannot be tapped, or when the app crashes.
+APK=$1 OUT=$2 P=tv.gen.os MISSING=0
+mkdir -p "$OUT"
+set -x
+adb() { timeout "${T:-20}" "$(type -P adb)" "$@" < /dev/null; }
+shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
+# Centre of the element with this description or text; empty when it is not on screen.
+find_() {
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null
+  adb exec-out cat /sdcard/u.xml | python3 -c '
+import re, sys
+import xml.etree.ElementTree as X
+want = sys.argv[1]
+for n in X.fromstring(sys.stdin.buffer.read()).iter("node"):
+    if want in (n.get("content-desc"), n.get("text")) or n.get("content-desc", "").startswith(want + ","):
+        a, b, c, d = map(int, re.findall(r"-?\d+", n.get("bounds")))
+        if c > a and d > b:
+            print((a + c) // 2, (b + d) // 2)
+            break' "$1"
+}
+seen() { [ -n "$(find_ "$1")" ] || { echo "MISSING: $1"; MISSING=1; }; }
+tapon() {
+  local A=$(find_ "$1")
+  [ -n "$A" ] || { echo "MISSING: $1"; MISSING=1; return; }
+  adb shell input tap $A
+}
+hold() { local A=$(find_ "$1"); [ -n "$A" ] && adb shell input swipe $A $A 1000 || { echo "MISSING: $1"; MISSING=1; }; }
+# Points in the launcher's 1920 x 1080 units, mapped like Ui.measure does.
+shape() {
+  adb shell wm size "$1"; adb shell wm density "$2"
+  read -r W H <<< "$(echo "$1" | awk -Fx '{ if ($1 > $2) print $1, $2; else print $2, $1 }')"
+}
+px() { awk -v w=$W -v h=$H -v x=$1 -v y=$2 'BEGIN { s = w / 1920; if (h / 1080 < s) s = h / 1080; printf "%d %d", (x + (w / s - 1920) / 2) * s, y * s }'; }
+tap() { adb shell input tap $(px $1 $2); }
+swipe() { adb shell input swipe $(px $1 $2) $(px $3 $4) ${5:-250}; }
+prefs() {
+  local X=$(echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map>$1</map>" | base64 -w0)
+  adb shell "run-as $P sh -c 'mkdir -p shared_prefs; echo $X | base64 -d > shared_prefs/gen.xml'"
+  adb shell am force-stop $P
+  sleep 1
+  adb shell am start -n $P/.HomeActivity
+}
+
+T=120 adb install -r -g "$APK" || exit 1
+adb logcat -c
+shape 1080x2400 420
+adb shell am start -n $P/.HomeActivity
+shot t01-hello 8
+tap 960 500; shot t02-language
+tapon English; shot t03-name
+tapon "Continue on this screen"; shot t04-keyboard
+for k in g e n; do tapon $k; done; shot t05-typed 1
+tapon Done; shot t06-network
+tapon Continue; shot t07-homeapp
+tapon Continue; shot t08-finish
+tapon Start; shot t09-home 5
+seen Settings
+swipe 960 800 960 300; shot t10-scrolled
+swipe 960 300 960 1000; sleep 1
+swipe 960 10 960 500; shot t11-control 3
+seen Volume
+tap 400 600; sleep 1
+hold Settings; shot t12-menu 1
+tapon Move; sleep 1
+A=$(find_ Settings); adb shell input swipe $A $(px 215 906) 900; shot t13-moved 1
+tap 960 300; sleep 1
+tapon Settings; shot t14-settings
+tapon General; shot t15-general
+swipe 1400 900 1400 400; shot t16-general-scrolled 1
+swipe 8 540 500 540; sleep 1
+seen Accessibility
+tapon Back; shot t17-back-home
+seen Search
+tapon Search; shot t18-search
+tapon s; tapon e; shot t19-found 1
+tapon Back; sleep 1
+tapon "Gen Cinema"; shot t20-cinema 14
+swipe 1400 700 500 700; shot t21-cinema-across
+swipe 960 900 960 480; shot t22-cinema-down 3
+tap 900 700; shot t23-detail 8
+tapon "Add an add-on by address"; shot t24-link
+tapon Back; sleep 1; tapon Back; sleep 1; tapon Back; sleep 1
+go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
+sleep 14
+tap 300 300; shot t25-player 1
+swipe 400 946 900 946 600; shot t26-player-scrubbed 1
+tapon "Audio and Subtitles"; shot t27-tracks 1
+tap 100 500; sleep 1
+tap 300 300; sleep 1; tapon Back; shot t28-after-player 1
+adb shell media volume --stream 3 --set 5 >/dev/null
+
+shape 1600x2560 320
+prefs '<boolean name="setup.done" value="true" />'
+shot t30-tablet-home 6
+swipe 960 900 960 400; shot t31-tablet-scrolled
+swipe 960 300 960 1000; sleep 1
+swipe 960 10 960 500; shot t32-tablet-control 3
+tap 300 600; sleep 1
+go settings/general; shot t33-tablet-settings 3
+go search; shot t34-tablet-search 3
+go cinema; shot t35-tablet-cinema 12
+prefs '<boolean name="setup.done" value="true" /><string name="language">ar</string>'
+shot t36-tablet-arabic 6
+go settings; shot t37-tablet-arabic-settings 3
+prefs ''
+shot t38-tablet-hello 8
+adb shell wm size reset; adb shell wm density reset
+adb logcat -d > "$OUT/full.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/full.txt" | tail -400 > "$OUT/logcat.txt"
+rm "$OUT/full.txt"
+grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
+exit $MISSING

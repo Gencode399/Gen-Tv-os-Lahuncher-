@@ -123,4 +123,7 @@
     <string name="hold_button">Zum Öffnen gedrückt halten</string>
     <string name="version">Version</string>
     <string name="network_settings">Netzwerkeinstellungen</string>
+    <string name="tap_start">Zum Starten tippen oder OK drücken</string>
+    <string name="move_hint_touch">Apps an ihren Platz ziehen, dann auf eine leere Stelle tippen</string>
+    <string name="open_here">Auf diesem Gerät öffnen</string>
 </resources>

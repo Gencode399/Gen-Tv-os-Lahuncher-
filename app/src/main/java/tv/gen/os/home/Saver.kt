@@ -1,5 +1,6 @@
 package tv.gen.os.home
 
+import tv.gen.os.core.Wide
 import android.content.Context
 import android.view.View
 import android.widget.FrameLayout
@@ -15,7 +16,8 @@ import tv.gen.os.ui.Clock
 import tv.gen.os.ui.Overlay
 
 /** Slow drifting landscapes with a clock. Shared by the idle overlay and the system screen saver. */
-class SaverView(ctx: Context) : FrameLayout(ctx) {
+class SaverView(ctx: Context) : FrameLayout(ctx), Wide {
+    override val lift get() = 1f
     private val picture = Backdrop(ctx)
     private val time = ctx.label("", 120, 650)
     private val date = ctx.label("", 34, 550, white(0.85f))

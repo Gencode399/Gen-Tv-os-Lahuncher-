@@ -24,6 +24,12 @@ class Spring(
         Motion.start(this)
     }
 
+    /** Like [to], starting with the speed a finger let go with. */
+    fun fling(t: Float, speed: Float) {
+        velocity = speed
+        to(t)
+    }
+
     fun snap(t: Float) {
         target = t
         value = t

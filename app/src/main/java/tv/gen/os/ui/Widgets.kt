@@ -1,5 +1,8 @@
 package tv.gen.os.ui
 
+import android.view.MotionEvent
+import tv.gen.os.core.Wide
+import tv.gen.os.core.Touch
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Shader
@@ -35,22 +38,68 @@ fun Drawable.drawIn(c: Canvas, x: Float, y: Float, size: Float) {
     draw(c)
 }
 
-/** Wires a view into the focus engine: lift animation, sounds, click and long press. */
+/**
+ * Wires a view into the focus engine: lift animation, sounds, click and long press. A finger works
+ * the same view with one tap; the lift then shows the press instead of the focus.
+ */
+@SuppressLint("ClickableViewAccessibility")
 fun View.focusable(focus: Spring, onClick: () -> Unit, onLong: (() -> Unit)? = null) {
     isFocusable = true
     isFocusableInTouchMode = true
     isClickable = true
     defaultFocusHighlightEnabled = false
+    tag = focus
     setOnFocusChangeListener { _, has ->
-        focus.to(if (has) 1f else 0f)
-        if (has) Os.sounds.move()
+        focus.to(if (has && !Touch.active) 1f else 0f)
+        if (has && !Touch.active) Os.sounds.move()
     }
     setOnClickListener {
         Os.sounds.select()
         onClick()
     }
-    if (onLong != null) setOnLongClickListener { onLong(); true }
+    var held = false
+    if (onLong != null) setOnLongClickListener {
+        held = true
+        if (Touch.active) {
+            requestFocus()
+            focus.to(0f)
+        }
+        onLong()
+        true
+    }
+    val press = Runnable { focus.to(1f) }
+    val release = Runnable { if (Touch.active || !isFocused) focus.to(0f) }
+    setOnTouchListener { v, e ->
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                held = false
+                removeCallbacks(release)
+                // A short wait, so items do not light up when a scroll starts on them.
+                if (Touch.active) postDelayed(press, 70)
+            }
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(press)
+                if (!held && e.x >= 0 && e.y >= 0 && e.x < v.width && e.y < v.height) {
+                    // Android would spend the first tap on focus alone.
+                    requestFocus()
+                    if (Touch.active) focus.to(1f)
+                }
+                postDelayed(release, 110)
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(press)
+                release.run()
+            }
+        }
+        false
+    }
     isSoundEffectsEnabled = false
+}
+
+/** Taps between the buttons of a card must not count as outside, and the remote must not stop on the card. */
+fun View.catchTaps() {
+    isClickable = true
+    isFocusable = false
 }
 
 /** A settings-style row: a translucent capsule that turns solid white in focus. */
@@ -192,6 +241,7 @@ class PillList(ctx: Context) : ScrollView(ctx) {
     }
 
     override fun computeScrollDeltaToGetChildRectOnScreen(r: android.graphics.Rect): Int {
+        if (Touch.active) return 0 // The finger can already see what it taps.
         r.top -= 130.ui
         r.bottom += 130.ui
         return super.computeScrollDeltaToGetChildRectOnScreen(r)
@@ -199,8 +249,21 @@ class PillList(ctx: Context) : ScrollView(ctx) {
 }
 
 /** Anything shown above the pages. The stage removes it on Back. */
-abstract class Overlay(ctx: Context) : FrameLayout(ctx) {
+abstract class Overlay(ctx: Context) : FrameLayout(ctx), Wide {
     var close: () -> Unit = {}
+
+    /** Set while it fades out, so it cannot swallow or act on taps any more. */
+    var leaving = false
+
+    override fun dispatchTouchEvent(e: MotionEvent) = !leaving && super.dispatchTouchEvent(e)
+
+    /** A tap beside the content closes it, like Back. Nothing falls through to the page below. */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP && !back()) close()
+        return true
+    }
+
     abstract fun enter()
     abstract fun leave(done: () -> Unit)
     open fun back(): Boolean = false
@@ -248,6 +311,7 @@ class Dialog(
             rows += b
             col.addView(b, android.widget.LinearLayout.LayoutParams(-1, 66.ui).apply { topMargin = if (i == 0) 34.ui else 14.ui })
         }
+        card.catchTaps()
         card.addView(col, LayoutParams(-1, -2))
         addView(card, LayoutParams(600.ui, -2, Gravity.CENTER))
         show.snap(0f)
@@ -281,9 +345,9 @@ class ContextMenu(
         val w = 440
         val h = items.size * 76 + 36
         val s = Ui.scale
-        val toRight = if (Ui.rtl) anchor.left / s - 24 - w < 30 else anchor.right / s + 24 + w < 1890
+        val toRight = if (Ui.rtl) anchor.left / s - 24 - w < 30 else anchor.right / s + 24 + w < Ui.width - 30
         val x = if (toRight) anchor.right / s + 24 else anchor.left / s - 24 - w
-        val y = (anchor.centerY() / s - h / 2f).coerceIn(40f, 1040f - h)
+        val y = (anchor.centerY() / s - h / 2f).coerceIn(40f, Ui.height - 40f - h)
         addView(card, LayoutParams(w.ui, h.ui).apply { leftMargin = x.ui; topMargin = y.ui })
         items.forEachIndexed { i, (icon, name, act) ->
             val r = PillRow(ctx, name, icon = ctx.glyph(icon)) {
@@ -293,6 +357,7 @@ class ContextMenu(
             rows += r
             card.addView(r, LayoutParams((w - 40).ui, 64.ui).apply { leftMargin = 20.ui; topMargin = (22 + i * 76).ui })
         }
+        card.catchTaps()
         card.pivotX = if (toRight) 0f else w.u
         card.pivotY = h.u / 2
         show.snap(0f)

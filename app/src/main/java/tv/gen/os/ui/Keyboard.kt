@@ -168,6 +168,7 @@ class Keyboard(ctx: Context, private val digitsOnly: Boolean = false, private va
 /** Full-screen text field. A phone on the same network can type into it through a QR code. */
 @SuppressLint("ViewConstructor")
 class TextPage(stage: Stage, private val title: String, initial: String, private val done: (String) -> Unit) : Page(stage) {
+    override val lift get() = 0.5f
     private val field = context.label("", 46, 600)
     private val keys = Keyboard(context) { field.text = it.ifEmpty { " " } }.apply { autoCapital = true }
     private var server: PairServer? = null
@@ -217,6 +218,7 @@ class TextPage(stage: Stage, private val title: String, initial: String, private
 /** Four-digit PIN entry, used for locked profiles. */
 @SuppressLint("ViewConstructor")
 class PinPage(stage: Stage, title: String, private val accept: (String) -> Boolean) : Page(stage) {
+    override val lift get() = 0.5f
     private val keys: Keyboard
     private val dots: View
     private var typed = 0

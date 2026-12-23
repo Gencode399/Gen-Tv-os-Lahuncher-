@@ -123,4 +123,7 @@
     <string name="hold_button">Удерживать для открытия</string>
     <string name="version">Версия</string>
     <string name="network_settings">Настройки сети</string>
+    <string name="tap_start">Коснитесь экрана или нажмите OK, чтобы начать</string>
+    <string name="move_hint_touch">Перетащите приложения и коснитесь пустого места</string>
+    <string name="open_here">Открыть на этом устройстве</string>
 </resources>

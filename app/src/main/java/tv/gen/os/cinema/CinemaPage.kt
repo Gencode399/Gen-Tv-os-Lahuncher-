@@ -1,5 +1,13 @@
 package tv.gen.os.cinema
 
+import android.net.Uri
+import android.content.Intent
+import kotlin.math.roundToInt
+import kotlin.math.ceil
+import android.view.MotionEvent
+import tv.gen.os.ui.Drag
+import tv.gen.os.core.Touch
+import tv.gen.os.core.Layer
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -115,7 +123,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
     private val name = context.label("", 66, 750).lines(1)
     private val facts = context.label("", 26, 600, white(0.75f))
     private val story = context.label("", 27, 450, white(0.85f)).lines(3).apply { setLineSpacing(6.u, 1f) }
-    private val body = FrameLayout(context).apply { clipChildren = false }
+    private val body = Layer(context)
     private val status = context.label(context.getString(R.string.loading), 30, 550, white(0.6f)).apply { gravity = Gravity.CENTER }
     private val shelves = ArrayList<Shelf>()
     private var row = 0
@@ -147,7 +155,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         place(name, 96, 110, 1200, 90)
         place(facts, 98, 214, 1200, 40)
         place(story, 98, 264, 900, 140)
-        place(body, 0, TOP, 1920, 700)
+        addView(body, LayoutParams(-1, -1).apply { topMargin = TOP.ui })
         place(status, 360, 640, 1200, 100)
         place(open, 730, 760, 460, 72)
         place(pill, 1640, 56, 224, 60)
@@ -195,19 +203,75 @@ class CinemaPage(stage: Stage) : Page(stage) {
             val y = shelves.size * PITCH
             val heading = listOf(c.name, kind).filter { it.isNotEmpty() }.joinToString("  ·  ")
             val head = body.place(context.label(heading, 30, 650), 96, y)
-            val strip = FrameLayout(context).apply { clipChildren = false }
-            body.place(strip, 0, y + 56, 1920, Poster.H)
-            val posters = titles.map { t -> Poster(context, t) { stage.push(DetailPage(stage, t)) } }
+            // As wide as its posters: scrolled ones only receive touches inside the strip.
+            val strip = Layer(context)
+            body.addView(strip, LayoutParams(maxOf(Ui.width, Ui.ox + 192 + titles.size * STEP).ui, Poster.H.ui, if (Ui.rtl) Gravity.RIGHT else Gravity.LEFT).apply { topMargin = (y + 56).ui })
+            val index = shelves.size
+            val posters = titles.mapIndexed { k, t ->
+                Poster(context, t) {
+                    row = index
+                    shelves.getOrNull(index)?.at = k
+                    stage.push(DetailPage(stage, t))
+                }
+            }
             posters.forEachIndexed { k, p -> strip.place(p, 96 + k * STEP, 0, Poster.W, Poster.H) }
             shelves += Shelf(c.name, head, strip, posters).apply { at = keepAt.getOrElse(shelves.size) { 0 }.coerceIn(posters.indices) }
         }
         if (shelves.isEmpty()) return problem()
+        body.layoutParams = body.layoutParams.apply { height = maxOf(shelves.size * PITCH, Ui.height.toInt()).ui }
         status.visibility = INVISIBLE
         open.visibility = INVISIBLE
         shelves.first().posters.map { it.title }.let { Cinema.offerHero(it) }
         row = keepRow.coerceIn(shelves.indices)
         if (stage.isTop(this) && !stage.hasOverlay) select() else apply.run()
         scroll.snap(row * PITCH.u)
+    }
+
+    // Touch --------------------------------------------------------------------------------------
+
+    private var under: Shelf? = null
+
+    private val rows = Drag(context, true, { by -> scroll.snap(Drag.pull(scroll.value, by, ((shelves.size - 1) * PITCH).u)) }) { v ->
+        row = ((scroll.value + v * 0.18f) / PITCH.u).roundToInt().coerceIn(shelves.indices)
+        scroll.fling(row * PITCH.u, v)
+        apply.run()
+    }
+
+    private fun farthest(s: Shelf) = (2 * Ui.ox + 192 + s.posters.size * STEP - (STEP - Poster.W) - Ui.width).coerceAtLeast(0f).u
+
+    private val across = Drag(context, false, { by ->
+        under?.let { it.slide.snap(Drag.pull(it.slide.value, by * Ui.dir, farthest(it))) }
+    }) { v ->
+        under?.let { s ->
+            val rest = (s.slide.value + v * Ui.dir * 0.25f).coerceIn(0f, farthest(s))
+            s.slide.fling(rest, v * Ui.dir)
+            // The first poster that is fully visible fills the top of the page.
+            s.at = ceil(rest / STEP.u - 0.2f).toInt().coerceIn(s.posters.indices)
+            if (s === shelves.getOrNull(row)) apply.run()
+        }
+    }
+
+    private fun drag(e: MotionEvent): Boolean {
+        if (shelves.isEmpty()) return false
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) {
+            val y = (e.y - TOP.u + scroll.value) / PITCH.u
+            under = if (y < 0) null else shelves.getOrNull(y.toInt())
+        }
+        // Whichever direction the finger takes first wins.
+        val a = !across.dragging && rows.feed(e)
+        val b = !rows.dragging && across.feed(e)
+        // Rows that faded out behind the title are still there, but must not be tapped.
+        val faded = e.actionMasked == MotionEvent.ACTION_DOWN && e.y < (TOP + 30).u &&
+            !(e.y < pill.bottom && e.x >= pill.left && e.x <= pill.right)
+        return a || b || faded
+    }
+
+    override fun onInterceptTouchEvent(e: MotionEvent) = drag(e)
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        drag(e)
+        return true
     }
 
     private fun current() = shelves.getOrNull(row)?.let { it.posters[it.at] }
@@ -265,6 +329,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
 
     override fun back(): Boolean {
         val s = shelves.getOrNull(row) ?: return false
+        if (Touch.active) return false // The finger scrolls back by itself.
         if (row == 0 && s.at == 0) return false
         if (s.at > 0) s.at = 0 else row = 0
         select()
@@ -302,7 +367,7 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         place(name, 110, 190, 800, 160)
         place(facts, 112, 360, 800, 80)
         place(story, 112, 440, 800, 420)
-        place(list, 1010, 120, 850, 960)
+        place(list, 1010, 120, 850, 960 + Ui.below)
         if (episode != null) facts.text = "${label(episode)}  ${episode.name}"
         loading()
         if (episode != null) loadSources(title.type, episode.id, title.name + "  " + label(episode))
@@ -397,10 +462,12 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
 /** QR pairing: Stremio's own sign-in page, or a form served by the TV for add-on addresses. */
 @SuppressLint("ViewConstructor")
 class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
+    override val lift get() = 0.5f
     enum class Mode { STREMIO, ADDON }
 
     private val qr = QrView(context)
     private val code = context.label("", 40, 700)
+    private var address = ""
     private val state = context.label("", 27, 500, white(0.65f)).lines(3)
     private var server: PairServer? = null
     private var closed = false
@@ -416,6 +483,11 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
         }, 922, 430, 820, 260)
         place(code, 922, 700, 800, 60)
         place(state, 922, 770, 820, 120)
+        // A tablet cannot scan its own screen.
+        if (Touch.active) place(PillRow(context, context.getString(R.string.open_here), centered = true) {
+            val open = Intent(Intent.ACTION_VIEW, Uri.parse(address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (address.isNotEmpty() && runCatching { context.startActivity(open) }.isFailure) stage.toast(context.getString(R.string.not_supported))
+        }, 922, 900, 500, 74)
         if (stremio) startStremio() else startAddon()
     }
 
@@ -427,6 +499,7 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
         if (closed) return@async
         r.onFailure { fail(R.string.cinema_offline) }
         r.onSuccess {
+            address = it.url
             qr.show(it.url)
             code.text = it.url.removePrefix("https://")
             state.text = context.getString(R.string.waiting_phone)
@@ -477,6 +550,7 @@ class LinkPage(stage: Stage, private val mode: Mode) : Page(stage) {
         }
         val url = s.start() ?: return fail(R.string.no_local_network)
         server = s
+        address = url
         qr.show(url)
         state.text = context.getString(R.string.waiting_phone)
     }

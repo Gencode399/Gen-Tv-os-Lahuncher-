@@ -97,8 +97,10 @@ class Backdrop(ctx: Context) : View(ctx) {
     }
 
     private fun draw(c: Canvas, a: Art, alpha: Float) {
-        val w = width * zoom
-        val h = height * zoom
+        // Fills the screen without stretching the picture, whatever shape the screen has.
+        val k = maxOf(width.toFloat() / a.sharp.width, height.toFloat() / a.sharp.height) * zoom
+        val w = a.sharp.width * k
+        val h = a.sharp.height * k
         box.set((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2)
         if (melt < 1f) {
             paint.alpha = (255 * alpha).roundToInt()

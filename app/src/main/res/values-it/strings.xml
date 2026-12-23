@@ -123,4 +123,7 @@
     <string name="hold_button">Tieni premuto per aprire</string>
     <string name="version">Versione</string>
     <string name="network_settings">Impostazioni di rete</string>
+    <string name="tap_start">Tocca lo schermo o premi OK per iniziare</string>
+    <string name="move_hint_touch">Trascina le app dove vuoi, poi tocca uno spazio vuoto</string>
+    <string name="open_here">Apri su questo dispositivo</string>
 </resources>
