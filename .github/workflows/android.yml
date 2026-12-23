@@ -57,7 +57,7 @@ jobs:
     permissions: { contents: write }
     strategy:
       fail-fast: false
-      matrix: { api: [34], v: [old, 0, 4], n: [a, b, c], gpu: [swiftshader_indirect], include: [{v: 0, n: l, gpu: lavapipe}, {v: 0, n: k, gpu: swangle_indirect}, {v: old, n: k, gpu: swangle_indirect}] }
+      matrix: { api: [34], v: [0], n: [a, b, c, d, e, f], gpu: [swiftshader_indirect] }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5

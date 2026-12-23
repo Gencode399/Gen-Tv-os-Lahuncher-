@@ -90,8 +90,11 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         frostbite.to(to)
     }
 
-    /** Ice grows slowly, so forty steps look continuous and spare the GPU most of the frames. */
-    private val frostbite: Spring = Spring(0f, 3.4f, 1f) { if (abs(it - chill) >= 0.025f || it == frozen) chill = it }
+    /**
+     * Every step makes the GPU build the whole glass anew. Crystals fade in softly, so with little
+     * ice eight steps already look continuous; only a deep winter needs more.
+     */
+    private val frostbite: Spring = Spring(0f, 3.4f, 1f) { if (abs(it - chill) >= (0.026f / Glass.ice.coerceAtLeast(0.01f)).coerceIn(0.03f, 0.125f) || it == frozen) chill = it }
 
     /**
      * Shows the panel by letting its glass take shape. Its content follows once there is something
