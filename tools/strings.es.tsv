@@ -1,0 +1,58 @@
+profiles	Perfiles
+profile_name	Nombre del perfil
+add_profile	Añadir perfil
+who	¿Quién está viendo?
+current_profile	Perfil actual
+other_profiles	Otros perfiles
+allowed	Permitido
+not_allowed	No permitido
+delete_profile	Eliminar perfil
+control_center	Centro de control
+video_audio	Vídeo y audio
+quality	Calidad
+appearance	Aspecto
+glass_clear	Transparente
+glass_tinted	Tintado
+refraction	Refracción
+q_low	Baja
+q_high	Alta
+reduce_motion	Reducir movimiento
+reduce_transparency	Reducir transparencia
+icons_per_row	Iconos por fila
+hidden_apps	Apps ocultas
+hide_home	Ocultar de la pantalla de inicio
+show	Mostrar
+show_clock	Mostrar reloj
+start	Empezar
+start_after	Iniciar tras
+minutes	%1$d minutos
+scenes	Escenas
+all	Todas
+sleep_timer	Temporizador
+software	Software
+restart_ui	Reiniciar la interfaz
+default_home	Inicio predeterminado
+movies	Películas
+series	Series
+season	Temporada %1$d
+specials	Especiales
+addons	Complementos
+add_addon	Añadir complemento
+resume	Continuar donde lo dejaste
+audio_subtitles	Audio y subtítulos
+no_results	Sin resultados
+search_hint	Buscar apps
+setup_phone	Configurar con el teléfono
+setup_phone_note	Apunta la cámara del teléfono al código. El teléfono debe estar en la misma red Wi-Fi.
+setup_manual	Usar el mando
+press_ok	Pulsa OK para empezar
+waiting_phone	Esperando al teléfono…
+setup_done	Te damos la bienvenida a Gen TV OS
+setup_done_note	Podrás cambiarlo todo más tarde en Ajustes.
+shelf_open	Pulsa OK para abrir
+color	Color
+licenses	Licencias
+open_now	Abrir ahora
+hold_button	Mantener pulsado para abrir
+version	Versión
+network_settings	Ajustes de red

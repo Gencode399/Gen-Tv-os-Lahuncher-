@@ -1,0 +1,91 @@
+package tv.gen.os.core
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/** A typed setting. Profile settings are stored once per profile. */
+class Pref<T : Any>(val key: String, val def: T, val perProfile: Boolean = true)
+
+object Prefs {
+    // Device
+    val setupDone = Pref("setup.done", false, false)
+    val language = Pref("language", "", false)
+    val deviceName = Pref("device.name", "Gen TV", false)
+    val quality = Pref("glass.quality", "auto", false)
+    val autoTier = Pref("glass.auto", -1, false)
+    val refraction = Pref("glass.refraction", 100, false)
+    val askProfile = Pref("profiles.ask", true, false)
+    val globalControl = Pref("control.global", true, false)
+    val homeButton = Pref("home.button", true, false)
+    val controlKey = Pref("control.key", "home", false)
+    val sleepAfter = Pref("sleep.after", 0, false)
+    val updateCheck = Pref("update.auto", true, false)
+
+    // Profile
+    val wallpaper = Pref("home.wallpaper", "alpine")
+    val topShelf = Pref("home.shelf", "app")
+    val columns = Pref("home.columns", 6)
+    val order = Pref("home.order", "")
+    val hidden = Pref("home.hidden", "")
+    val clock24 = Pref("clock.24", true)
+    val sounds = Pref("sounds", true)
+    val glassTint = Pref("glass.tint", "clear")
+    val reduceMotion = Pref("a11y.motion", false)
+    val reduceTransparency = Pref("a11y.transparency", false)
+    val boldText = Pref("a11y.bold", false)
+    val contrast = Pref("a11y.contrast", false)
+    val saverAfter = Pref("saver.after", 5)
+    val saverScene = Pref("saver.scene", "all")
+    val saverClock = Pref("saver.clock", true)
+    val doNotDisturb = Pref("dnd", false)
+    val addons = Pref("cinema.addons", "")
+    val progress = Pref("cinema.progress", "")
+    val resume = Pref("cinema.resume", true)
+}
+
+class Store(ctx: Context) {
+    private val sp: SharedPreferences = ctx.getSharedPreferences("gen", Context.MODE_PRIVATE)
+    private val listeners = LinkedHashMap<Any, (Pref<*>) -> Unit>()
+    var profileId = "main"
+
+    private fun key(p: Pref<*>, profile: String = profileId) = if (p.perProfile) "$profile/${p.key}" else p.key
+
+    @Suppress("UNCHECKED_CAST")
+    operator fun <T : Any> get(p: Pref<T>): T = when (val d = p.def) {
+        is Boolean -> sp.getBoolean(key(p), d)
+        is Int -> sp.getInt(key(p), d)
+        else -> sp.getString(key(p), d as String)!!
+    } as T
+
+    operator fun <T : Any> set(p: Pref<T>, v: T) {
+        sp.edit().apply {
+            when (v) {
+                is Boolean -> putBoolean(key(p), v)
+                is Int -> putInt(key(p), v)
+                else -> putString(key(p), v as String)
+            }
+        }.apply()
+        listeners.values.toList().forEach { it(p) }
+    }
+
+    fun raw(key: String, def: String = ""): String = sp.getString(key, def)!!
+    fun raw(key: String, v: String, @Suppress("UNUSED_PARAMETER") write: Unit) = sp.edit().putString(key, v).apply()
+
+    fun watch(owner: Any, l: (Pref<*>) -> Unit) {
+        listeners[owner] = l
+    }
+
+    fun unwatch(owner: Any) {
+        listeners.remove(owner)
+    }
+
+    fun forgetProfile(id: String) {
+        val e = sp.edit()
+        sp.all.keys.filter { it.startsWith("$id/") }.forEach { e.remove(it) }
+        e.apply()
+    }
+
+    fun wipe() {
+        sp.edit().clear().commit()
+    }
+}

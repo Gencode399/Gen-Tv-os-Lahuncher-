@@ -1,0 +1,35 @@
+// Gen Glass, CPU path. Used on devices without AGSL (Android 9 to 12) and in Medium quality.
+// Works on premultiplied RGBA_8888 buffers and has no Android dependency, so it can be
+// tested on any host (see native/cpp/test_glass.cpp).
+#pragma once
+#include <cstdint>
+
+namespace gen {
+
+struct Image {
+    uint8_t* px;
+    int w, h, stride;  // stride in bytes
+    uint8_t* at(int x, int y) const { return px + y * stride + x * 4; }
+};
+
+struct Lens {
+    float x, y;          // panel origin inside the source, in source pixels
+    float scale;         // panel pixels per source pixel
+    float radius;        // corner radius
+    float depth;         // width of the curved rim
+    float refraction;    // how far the rim bends the backdrop, in panel pixels
+    float dispersion;    // 0..1, red/blue split at the rim
+    float saturation;    // 1 = unchanged
+    float brightness;    // added to every channel, 0..1 scale
+};
+
+// Three box passes, visually equal to a Gaussian of sigma ~= radius.
+void blur(Image img, int radius);
+
+// Renders `dst` as a slab of glass lying on `src`.
+void refract(Image src, Image dst, const Lens& lens);
+
+// Soft four-colour gradient with dithering, for Top Shelf backdrops.
+void mesh(Image dst, const uint32_t* argb, int count, uint32_t seed);
+
+}  // namespace gen

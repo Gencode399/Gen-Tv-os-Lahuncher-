@@ -1,0 +1,333 @@
+package tv.gen.os.home
+
+import android.annotation.SuppressLint
+import android.graphics.RectF
+import android.view.KeyEvent
+import android.view.View
+import android.widget.FrameLayout
+import tv.gen.os.core.Ui
+import tv.gen.os.R
+import tv.gen.os.cinema.Cinema
+import tv.gen.os.core.Os
+import tv.gen.os.core.Prefs
+import tv.gen.os.core.Spring
+import tv.gen.os.core.fill
+import tv.gen.os.core.label
+import tv.gen.os.core.place
+import tv.gen.os.core.u
+import tv.gen.os.core.ui
+import tv.gen.os.core.white
+import tv.gen.os.glass.GlassPanel
+import tv.gen.os.glass.GlassScene
+import tv.gen.os.ui.ContextMenu
+import tv.gen.os.ui.Page
+import tv.gen.os.ui.Shade
+import tv.gen.os.ui.Stage
+import tv.gen.os.ui.StatusPill
+import tv.gen.os.ui.lines
+
+/** The Home Screen: Top Shelf, a glass dock with the first row of apps, and the grid below it. */
+@SuppressLint("ViewConstructor")
+class HomePage(stage: Stage) : Page(stage) {
+    private val ground = GlassScene(context)
+    private val backdrop = Backdrop(context).also { it.scene = ground }
+    private val dock = GlassPanel(context, ground, 58).apply {
+        tint = white(0.13f)
+        blur = 9.u
+        depth = 34.u
+        refraction = 62.u
+    }
+    private val shelf = FrameLayout(context)
+    private val shelfTitle = context.label("", 78, 750).lines(1)
+    private val shelfNote = context.label("", 30, 500, white(0.8f)).lines(2)
+    private val grid = FrameLayout(context).apply {
+        clipChildren = false
+        clipToPadding = false
+    }
+    override val pill = StatusPill(context, ground) { stage.openControl() }
+    private val tiles = ArrayList<AppTile>()
+    private var focusId: String? = null
+    private var moving: AppTile? = null
+    private var columns = 6
+    private var tileW = 0f
+    private var tileH = 0f
+
+    private val scroll = Spring(0f, 0.5f, 0.95f) {
+        grid.translationY = -it
+        dock.translationY = -it
+        backdrop.melt = it / 420.u
+        shelf.alpha = (1f - it / 220.u).coerceIn(0f, 1f) * shelfIn
+        shelf.translationY = -it * 0.6f
+        pill.alpha = (1f - it / 160.u).coerceIn(0f, 1f)
+    }
+    private var shelfIn = 0f
+    private val shelfShow = Spring(0f, 0.45f, 1f) {
+        shelfIn = it
+        shelf.alpha = it * (1f - scroll.value / 220.u).coerceIn(0f, 1f)
+        shelfTitle.translationX = (1f - it) * 24.u * Ui.dir
+        shelfNote.translationX = (1f - it) * 40.u * Ui.dir
+    }
+    private val changeShelf = Runnable { showShelf() }
+
+    init {
+        clipChildren = false
+        ground.fill(backdrop)
+        fill(ground)
+        shelf.fill(Shade(context, 0.45f, 0f, 0.45f))
+        shelf.place(shelfTitle, 96, 560, 1300, 100)
+        shelf.place(shelfNote, 98, 668, 1000, 84)
+        fill(shelf)
+        place(dock, 64, DOCK_Y, 1792, DOCK_H)
+        fill(grid)
+        place(pill, 1640, 56, 224, 60)
+        rebuild()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        Os.apps.watch(this) { rebuild() }
+        rebuild() // The list may have arrived between construction and now.
+        Os.store.watch(this) { p ->
+            when (p) {
+                Prefs.columns -> rebuild()
+                Prefs.wallpaper, Prefs.topShelf -> showShelf()
+                Prefs.clock24, Prefs.doNotDisturb -> pill.refresh()
+            }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        Os.apps.unwatch(this)
+        Os.store.unwatch(this)
+        removeCallbacks(changeShelf)
+        super.onDetachedFromWindow()
+    }
+
+    /** Applies the active profile's layout. */
+    fun profileChanged() {
+        focusId = null
+        tiles.forEach { grid.removeView(it) }
+        tiles.clear()
+        pill.refresh()
+        rebuild()
+    }
+
+    private fun rebuild() {
+        // Without tiles the pill holds focus only because nothing else could.
+        val hadFocus = tiles.isEmpty() || grid.hasFocus() || (hasWindowFocus() && findFocus() == null && stage.isTop(this))
+        val cols = Os.store[Prefs.columns]
+        val resized = cols != columns || tileW == 0f
+        columns = cols
+        val gap = if (columns == 5) 54f else if (columns == 7) 40f else 47f
+        tileW = (1736 - (columns - 1) * gap) / columns
+        tileH = tileW * 0.6f
+
+        val old = tiles.associateBy { it.app.id }
+        val apps = Os.apps.visible()
+        val next = apps.map { a ->
+            val same = old[a.id]
+            if (same != null && same.app === a && !resized) same else make(a)
+        }
+        // Removing a focused tile would hand focus, and with it focusId, to its neighbours one by one.
+        val keep = focusId
+        grid.descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+        tiles.filter { it !in next }.forEach { grid.removeView(it) }
+        focusId = keep
+        tiles.clear()
+        tiles += next
+        next.forEach {
+            if (it.parent == null) grid.addView(it, LayoutParams(tileW.ui, (tileH + 60).ui))
+        }
+        grid.descendantFocusability = FOCUS_AFTER_DESCENDANTS
+        layoutTiles()
+        val target = tiles.firstOrNull { it.app.id == focusId } ?: tiles.firstOrNull()
+        if (target != null && (hadFocus || focusId == null)) {
+            focusId = target.app.id
+            if (stage.isTop(this) && !stage.hasOverlay) target.requestFocus()
+            reveal(tiles.indexOf(target))
+        }
+    }
+
+    private fun make(a: AppEntry): AppTile {
+        lateinit var t: AppTile
+        t = AppTile(context, a, tileW.u, tileH.u, { if (moving != null) endMove() else open(a) }, { if (moving == null) menu(t) })
+        val spring = t.onFocusChangeListener
+        t.setOnFocusChangeListener { v, has ->
+            spring.onFocusChange(v, has)
+            if (has) {
+                focusId = a.id
+                reveal(tiles.indexOf(t))
+                removeCallbacks(changeShelf)
+                postDelayed(changeShelf, 260)
+            }
+        }
+        return t
+    }
+
+    private fun rowTop(row: Int): Float = if (row == 0) DOCK_Y + (DOCK_H - tileH) / 2 else GRID_Y + (row - 1) * (tileH + 74)
+
+    private fun layoutTiles() {
+        val pitch = (1736 - tileW) / (columns - 1)
+        tiles.forEachIndexed { i, t ->
+            val x = 92 + (i % columns) * pitch
+            t.moveTo((if (Ui.rtl) 1920 - x - tileW else x).u, rowTop(i / columns).u)
+        }
+    }
+
+    private fun reveal(index: Int) {
+        if (index < 0) return
+        val row = index / columns
+        val lastRow = (tiles.size - 1) / columns
+        val max = (rowTop(lastRow) + tileH - 960).coerceAtLeast(0f)
+        val want = if (row == 0) 0f else (rowTop(row) - 400).coerceIn(0f, max)
+        if (scroll.target != want.u) scroll.to(want.u)
+    }
+
+    private fun showShelf() {
+        val app = tiles.firstOrNull { it.app.id == focusId }?.app
+        val wall = Os.store[Prefs.wallpaper]
+        val apart = Os.store[Prefs.topShelf] == "app"
+        val hero = if (app?.id == Apps.CINEMA && apart) Cinema.hero else null
+        when {
+            hero != null -> backdrop.show("c:${hero.key}") { hero.art() }
+            app == null || app.builtin || !apart -> backdrop.show("w:$wall") { Art.wallpaper(context, wall) }
+            else -> backdrop.show("m:${app.id}") { Art.mesh(app.id, app.palette) }
+        }
+        if (app == null || !apart) {
+            shelfShow.to(0f)
+            return
+        }
+        val title = hero?.title ?: app.label
+        val note = hero?.note ?: when (app.id) {
+            Apps.SETTINGS -> context.getString(R.string.shelf_settings)
+            Apps.SEARCH -> context.getString(R.string.shelf_search)
+            Apps.CINEMA -> context.getString(R.string.shelf_cinema)
+            else -> context.getString(R.string.shelf_open)
+        }
+        if (shelfTitle.text.toString() != title) {
+            shelfShow.snap(0f)
+            shelfTitle.text = title
+            shelfNote.text = note
+        }
+        shelfShow.to(1f)
+    }
+
+    fun open(a: AppEntry) {
+        when (a.id) {
+            Apps.CINEMA -> stage.openCinema()
+            Apps.SETTINGS -> stage.openSettings()
+            Apps.SEARCH -> stage.push(SearchPage(stage))
+            else -> if (!Os.apps.launch(context, a)) stage.toast(context.getString(R.string.app_failed))
+        }
+    }
+
+    private fun menu(t: AppTile) {
+        val a = t.app
+        val r = RectF()
+        val at = IntArray(2)
+        t.getLocationInWindow(at)
+        r.set(at[0].toFloat(), at[1].toFloat(), at[0] + tileW.u * t.scaleX, at[1] + tileH.u * t.scaleY)
+        val items = ArrayList<Triple<Int, String, () -> Unit>>()
+        fun add(icon: Int, name: Int, act: () -> Unit) {
+            items += Triple(icon, context.getString(name), act)
+        }
+        add(R.drawable.ic_arrow_square_out, R.string.open) { open(a) }
+        add(R.drawable.ic_arrows_out_cardinal, R.string.move) { beginMove(t) }
+        if (a.id != Apps.SETTINGS) add(R.drawable.ic_eye_slash, R.string.hide) {
+            val i = tiles.indexOf(t)
+            focusId = tiles.getOrNull(if (i > 0) i - 1 else 1)?.app?.id
+            Os.apps.setHidden(a.id, true)
+        }
+        a.packageName?.let { pkg ->
+            add(R.drawable.ic_info, R.string.app_info) { Os.apps.openInfo(context, pkg) }
+            add(R.drawable.ic_trash, R.string.uninstall) { Os.apps.uninstall(context, pkg) }
+        }
+        stage.show(ContextMenu(context, stage.scene, r, items))
+    }
+
+    private fun beginMove(t: AppTile) {
+        moving = t
+        t.moving = true
+        t.requestFocus()
+        stage.toast(context.getString(R.string.move_hint))
+    }
+
+    private fun endMove() {
+        moving?.moving = false
+        moving = null
+        Os.apps.saveOrder(tiles.map { it.app.id })
+    }
+
+    override fun focusFirst() {
+        (tiles.firstOrNull { it.app.id == focusId } ?: tiles.firstOrNull())?.requestFocus()
+    }
+
+    override fun shown() {
+        pill.refresh()
+        showShelf()
+    }
+
+    /** Home button while already here: back to the top left, like tvOS. */
+    fun toTop() {
+        if (moving != null) endMove()
+        focusId = tiles.firstOrNull()?.app?.id
+        focusFirst()
+    }
+
+    override fun back(): Boolean {
+        if (moving != null) endMove()
+        else if (tiles.indexOfFirst { it.app.id == focusId } >= columns || pill.hasFocus()) toTop()
+        return true // The launcher is the bottom of the stack.
+    }
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val dx = when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> -Ui.dir
+            KeyEvent.KEYCODE_DPAD_RIGHT -> Ui.dir
+            else -> 0
+        }
+        val dy = when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> -1
+            KeyEvent.KEYCODE_DPAD_DOWN -> 1
+            else -> 0
+        }
+        if (dx == 0 && dy == 0) return super.dispatchKeyEvent(e)
+        if (e.action != KeyEvent.ACTION_DOWN) return true
+        if (pill.hasFocus()) {
+            if (dy > 0) focusFirst()
+            return true
+        }
+        val i = tiles.indexOfFirst { it.isFocused }
+        if (i < 0) {
+            focusFirst()
+            return true
+        }
+        val col = i % columns + dx
+        val row = i / columns + dy
+        if (row < 0) {
+            if (moving == null) pill.requestFocus()
+            return true
+        }
+        if (col !in 0 until columns || row > (tiles.size - 1) / columns) return true
+        val j = (row * columns + col).let { if (dy != 0) it.coerceAtMost(tiles.size - 1) else it }
+        if (j !in tiles.indices || j == i) return true
+        if (moving != null) {
+            tiles.add(j, tiles.removeAt(i))
+            layoutTiles()
+            reveal(j)
+            Os.sounds.move()
+        } else {
+            tiles[j].requestFocus()
+            tiles[j].arrive(dx * Ui.dir)
+        }
+        return true
+    }
+
+    override fun focusables(): List<View> = tiles
+
+    companion object {
+        const val DOCK_Y = 790f
+        const val DOCK_H = 232f
+        const val GRID_Y = 1064f
+    }
+}

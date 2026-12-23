@@ -1,0 +1,384 @@
+package tv.gen.os.settings
+
+import android.content.Context
+import android.os.Build
+import tv.gen.os.HomeActivity
+import tv.gen.os.R
+import tv.gen.os.cinema.Cinema
+import tv.gen.os.cinema.LinkPage
+import tv.gen.os.control.SystemControls
+import tv.gen.os.core.Os
+import tv.gen.os.core.Pref
+import tv.gen.os.core.Prefs
+import tv.gen.os.core.Profile
+import tv.gen.os.core.Profiles
+import tv.gen.os.glass.Glass
+import tv.gen.os.glass.Tier
+import tv.gen.os.home.Art
+import tv.gen.os.home.Saver
+import tv.gen.os.system.PinVault
+import tv.gen.os.ui.PinPage
+import tv.gen.os.ui.Stage
+import tv.gen.os.ui.TextPage
+import java.util.Locale
+
+/** Every settings screen of Gen TV OS. */
+class Catalog(private val stage: Stage) {
+    private val ctx: Context = stage.context
+    private val store = Os.store
+    private fun s(id: Int, vararg a: Any): String = if (a.isEmpty()) ctx.getString(id) else ctx.getString(id, *a)
+
+    fun section(name: String): Screen? = when (name) {
+        "accessibility" -> accessibility()
+        "control" -> control()
+        "glass" -> glass()
+        "profiles" -> profiles()
+        "general" -> general()
+        else -> null
+    }
+
+    fun root() = Screen(s(R.string.settings)) {
+        buildList {
+            add(Row.Link(s(R.string.general)) { general() })
+            add(Row.Link(s(R.string.profiles)) { profiles() })
+            add(Row.Link(s(R.string.home_screen)) { home() })
+            add(Row.Link(s(R.string.glass)) { glass() })
+            add(Row.Link(s(R.string.control_center)) { control() })
+            add(Row.Link(s(R.string.video_audio)) { media() })
+            add(Row.Link(s(R.string.screen_saver)) { saver() })
+            add(Row.Link(s(R.string.accessibility)) { accessibility() })
+            add(Row.Link(s(R.string.apps)) { apps() })
+            if (Os.profiles.current.cinema) add(Row.Link(s(R.string.cinema)) { cinema() })
+            add(Row.Act(s(R.string.remotes), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openBluetooth(ctx)) })
+            add(Row.Act(s(R.string.network), SystemControls.network(ctx).second, s(R.string.opens_system), chevron = true) { system(SystemControls.openWifi(ctx)) })
+            add(Row.Act(s(R.string.system), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openSystem(ctx)) })
+        }
+    }
+
+    private fun system(opened: Boolean) {
+        if (!opened) stage.toast(s(R.string.not_supported))
+    }
+
+    private fun <T : Any> choice(title: Int, pref: Pref<T>, note: String = "", options: List<Pair<T, String>>, preview: Boolean = false, icon: Int = 0, then: () -> Unit = {}) =
+        Row.Link(s(title), options.firstOrNull { it.first == store[pref] }?.second.orEmpty(), note) {
+            Screen(s(title), icon, note, preview) {
+                options.map { (v, name) ->
+                    Row.Pick(name, store[pref] == v) {
+                        store[pref] = v
+                        then()
+                    }
+                }
+            }
+        }
+
+    // General ------------------------------------------------------------------------------------
+
+    private fun general() = Screen(s(R.string.general), R.drawable.ic_gear_six_fill) {
+        listOf(
+            Row.Link(s(R.string.about)) { about() },
+            Row.Act(s(R.string.device_name), store[Prefs.deviceName], chevron = true) {
+                stage.push(TextPage(stage, s(R.string.device_name), store[Prefs.deviceName]) { store[Prefs.deviceName] = it })
+            },
+            Row.Link(s(R.string.language), languageName(store[Prefs.language])) { language() },
+            Row.Toggle(s(R.string.clock_24), Prefs.clock24),
+            Row.Toggle(s(R.string.ui_sounds), Prefs.sounds),
+            Row.Header(s(R.string.software)),
+            Row.Act(s(R.string.update), Updater.version(ctx), s(R.string.update_note)) { checkUpdate() },
+            Row.Act(s(R.string.default_home), if (SystemControls.isDefaultHome(ctx)) s(R.string.on) else s(R.string.off), s(R.string.default_home_note), chevron = true) {
+                stage.chooseHome()
+            },
+            Row.Toggle(s(R.string.home_key), Prefs.homeButton, s(R.string.home_key_note)),
+            Row.Header(s(R.string.reset)),
+            Row.Act(s(R.string.restart_ui)) { stage.recreate() },
+            Row.Act(s(R.string.reset_all), note = s(R.string.reset_note), destructive = true) {
+                asOwner {
+                    stage.dialog(s(R.string.reset_all), s(R.string.reset_note), s(R.string.reset) to {
+                        store.wipe()
+                        HomeActivity.restartProcess(ctx)
+                    }, s(R.string.cancel) to {})
+                }
+            },
+        )
+    }
+
+    private fun about() = Screen(s(R.string.about)) {
+        val m = ctx.resources.displayMetrics
+        listOf(
+            Row.Act(s(R.string.name), store[Prefs.deviceName]) {},
+            Row.Act("Gen TV OS", Updater.version(ctx)) {},
+            Row.Act("Android", Build.VERSION.RELEASE + " (API ${Build.VERSION.SDK_INT})") {},
+            Row.Act(s(R.string.model), "${Build.MANUFACTURER} ${Build.MODEL}") {},
+            Row.Act(s(R.string.resolution), "${maxOf(m.widthPixels, m.heightPixels)} x ${minOf(m.widthPixels, m.heightPixels)}") {},
+            Row.Act(s(R.string.glass_engine), if (Glass.tier >= Tier.HIGH) "GPU, AGSL" else if (Glass.tier == Tier.MEDIUM) "CPU, C++" else s(R.string.off)) {},
+            Row.Act(s(R.string.licenses), note = "Inter (SIL OFL 1.1)\nPhosphor Icons (MIT)\nAndroid Open Source Project translations (Apache 2.0)\nAndroidX Media3 (Apache 2.0)") {},
+        )
+    }
+
+    private fun language() = Screen(s(R.string.language), R.drawable.ic_globe_simple) {
+        languages(ctx).map { tag ->
+            Row.Pick(languageName(tag), store[Prefs.language] == tag) {
+                store[Prefs.language] = tag
+                Os.apps.reload()
+                stage.recreate()
+            }
+        }
+    }
+
+    private fun languageName(tag: String) = if (tag.isEmpty()) s(R.string.automatic) else nativeName(tag)
+
+    private fun checkUpdate() {
+        stage.toast(s(R.string.update_checking))
+        Updater.check(ctx) { r ->
+            r.onFailure { stage.dialog(s(R.string.update), s(R.string.update_failed), s(R.string.done) to {}) }
+            r.onSuccess { release ->
+                if (release == null) stage.dialog(s(R.string.update), s(R.string.update_none, Updater.version(ctx)), s(R.string.done) to {})
+                else stage.dialog("Gen TV OS ${release.version}", release.notes.take(400), s(R.string.update_install) to {
+                    stage.toast(s(R.string.update_downloading))
+                    Updater.install(ctx, release) { ok -> if (!ok) stage.toast(s(R.string.update_failed)) }
+                }, s(R.string.later) to {})
+            }
+        }
+    }
+
+    // Profiles -----------------------------------------------------------------------------------
+
+    /** The first profile owns the device: when it has a PIN, others need it to change permissions. */
+    private fun asOwner(act: () -> Unit) {
+        val owner = Os.profiles.all.first()
+        if (!owner.locked || owner.id == Os.profiles.current.id) return act()
+        stage.push(PinPage(stage, s(R.string.owner_pin, owner.name)) { pin ->
+            owner.unlocks(pin).also { ok ->
+                if (ok) {
+                    stage.pop()
+                    act()
+                }
+            }
+        })
+    }
+
+    private fun profiles() = Screen(s(R.string.profiles), R.drawable.ic_users_three_fill, s(R.string.profiles_note)) {
+        buildList {
+            add(Row.Toggle(s(R.string.ask_profile), Prefs.askProfile, s(R.string.ask_profile_note), R.string.show, R.string.hide))
+            add(Row.Header(s(R.string.current_profile)))
+            val now = Os.profiles.current
+            add(Row.Link(now.name) { profile(now.id) })
+            val others = Os.profiles.all.filter { it.id != now.id }
+            if (others.isNotEmpty()) add(Row.Header(s(R.string.other_profiles)))
+            others.forEach { p -> add(Row.Link(p.name) { profile(p.id) }) }
+            if (Os.profiles.all.size < 6) add(Row.Act(s(R.string.add_profile), chevron = true) {
+                stage.push(TextPage(stage, s(R.string.profile_name), "") { Os.profiles.put(Os.profiles.create(it)) })
+            })
+        }
+    }
+
+    private fun profile(id: String): Screen {
+        fun p(): Profile = Os.profiles.all.firstOrNull { it.id == id } ?: Os.profiles.current
+        fun guarded(act: () -> Unit) = if (id == Os.profiles.current.id && id != Os.profiles.all.first().id) act() else asOwner(act)
+        return Screen(p().name, R.drawable.ic_user_circle_fill) {
+            buildList {
+                add(Row.Act(s(R.string.name), p().name, chevron = true) {
+                    guarded { stage.push(TextPage(stage, s(R.string.profile_name), p().name) { Os.profiles.put(p().copy(name = it)) }) }
+                })
+                add(Row.Act(s(R.string.color)) {
+                    guarded {
+                        val c = Profiles.COLORS
+                        Os.profiles.put(p().copy(color = c[(c.indexOf(p().color) + 1) % c.size]))
+                        stage.toast(s(R.string.color_changed))
+                    }
+                })
+                add(Row.Act(s(R.string.pin), if (p().locked) s(R.string.on) else s(R.string.off), s(R.string.pin_note), chevron = !p().locked) {
+                    guarded { if (p().locked) removePin(p()) else newPin(p()) }
+                })
+                add(Row.Act(s(R.string.cinema), if (p().cinema) s(R.string.allowed) else s(R.string.not_allowed), s(R.string.cinema_permission_note)) {
+                    asOwner {
+                        Os.profiles.put(p().copy(cinema = !p().cinema))
+                        Os.apps.changed()
+                        stage.toast(p().name + ": " + s(if (p().cinema) R.string.allowed else R.string.not_allowed))
+                        stage.pop()
+                    }
+                })
+                if (id != Os.profiles.all.first().id) add(Row.Act(s(R.string.delete_profile), destructive = true) {
+                    asOwner {
+                        stage.dialog(s(R.string.delete_profile), p().name, s(R.string.delete) to {
+                            val active = id == Os.profiles.current.id
+                            Os.profiles.remove(id)
+                            if (active) stage.switchProfile(Os.profiles.current.id) else stage.pop()
+                        }, s(R.string.cancel) to {})
+                    }
+                })
+            }
+        }
+    }
+
+    private fun removePin(p: Profile) = stage.push(PinPage(stage, s(R.string.enter_pin)) { pin ->
+        p.unlocks(pin).also {
+            if (it) {
+                Os.profiles.put(p.copy(pin = ""))
+                stage.pop()
+            }
+        }
+    })
+
+    private fun newPin(p: Profile) = stage.push(PinPage(stage, s(R.string.new_pin)) { first ->
+        stage.pop()
+        stage.push(PinPage(stage, s(R.string.repeat_pin)) { second ->
+            (first == second).also {
+                if (it) {
+                    Os.profiles.put(p.copy(pin = PinVault.seal(second)))
+                    stage.pop()
+                }
+            }
+        })
+        true
+    })
+
+    // Look and feel ------------------------------------------------------------------------------
+
+    private fun home() = Screen(s(R.string.home_screen), R.drawable.ic_house_simple_fill) {
+        listOf(
+            choice(R.string.wallpaper, Prefs.wallpaper, options = Art.WALLPAPERS.map { it to wallpaperName(it) }, icon = R.drawable.ic_image_fill),
+            choice(R.string.top_shelf, Prefs.topShelf, s(R.string.top_shelf_note), listOf("app" to s(R.string.shelf_app), "wallpaper" to s(R.string.wallpaper))),
+            choice(R.string.icons_per_row, Prefs.columns, options = listOf(5 to "5", 6 to "6", 7 to "7")),
+            Row.Link(s(R.string.hidden_apps), Os.apps.hiddenIds().size.toString()) { hiddenApps() },
+            Row.Act(s(R.string.reset_layout)) {
+                store[Prefs.order] = ""
+                store[Prefs.hidden] = ""
+                Os.apps.changed()
+                stage.toast(s(R.string.done))
+            },
+        )
+    }
+
+    private fun wallpaperName(id: String) = s(
+        when (id) {
+            "bosphorus" -> R.string.wall_bosphorus
+            "dunes" -> R.string.wall_dunes
+            "reef" -> R.string.wall_reef
+            else -> R.string.wall_alpine
+        }
+    )
+
+    private fun hiddenApps() = Screen(s(R.string.hidden_apps), R.drawable.ic_eye_slash) {
+        Os.apps.all().map { a ->
+            val hidden = a.id in Os.apps.hiddenIds()
+            Row.Pick(a.label, hidden) { if (a.id != tv.gen.os.home.Apps.SETTINGS) Os.apps.setHidden(a.id, !hidden) }
+        }
+    }
+
+    private fun glass() = Screen(s(R.string.glass), R.drawable.ic_drop_half_fill, s(R.string.glass_note)) {
+        val names = buildList {
+            add("auto" to s(R.string.automatic))
+            add("low" to s(R.string.q_low))
+            add("medium" to s(R.string.q_medium))
+            if (Glass.gpuCapable) {
+                add("high" to s(R.string.q_high))
+                add("ultra" to s(R.string.q_ultra))
+            }
+        }
+        listOf(
+            choice(R.string.quality, Prefs.quality, s(if (Glass.gpuCapable) R.string.quality_note else R.string.quality_note_old), names, preview = true) {
+                if (store[Prefs.quality] == "auto") store[Prefs.autoTier] = -1
+                Glass.configure()
+            },
+            choice(R.string.appearance, Prefs.glassTint, options = listOf("clear" to s(R.string.glass_clear), "tinted" to s(R.string.glass_tinted)), preview = true) { Glass.configure() },
+            choice(R.string.refraction, Prefs.refraction, options = listOf(40, 70, 100, 140, 180).map { it to "$it%" }, preview = true) { Glass.configure() },
+        )
+    }
+
+    private fun control() = Screen(s(R.string.control_center), R.drawable.ic_sliders_horizontal_bold, s(R.string.control_note)) {
+        val on = SystemControls.serviceEnabled(ctx)
+        listOf(
+            Row.Act(s(R.string.global_access), s(if (on) R.string.on else R.string.off), s(R.string.global_note), chevron = true) { system(SystemControls.openAccessibility(ctx)) },
+            Row.Toggle(s(R.string.hold_button), Prefs.globalControl),
+            choice(R.string.button, Prefs.controlKey, options = listOf("home" to s(R.string.button_home), "back" to s(R.string.button_back))),
+            Row.Act(s(R.string.open_now)) { stage.openControl() },
+        )
+    }
+
+    private fun accessibility() = Screen(s(R.string.accessibility), R.drawable.ic_person_arms_spread_fill) {
+        listOf(
+            Row.Toggle(s(R.string.reduce_motion), Prefs.reduceMotion, s(R.string.reduce_motion_note)) { Os.applyProfile() },
+            Row.Toggle(s(R.string.reduce_transparency), Prefs.reduceTransparency, s(R.string.reduce_transparency_note)) { Os.applyProfile() },
+            Row.Toggle(s(R.string.contrast), Prefs.contrast) { Os.applyProfile() },
+            Row.Toggle(s(R.string.bold_text), Prefs.boldText) { stage.recreate() },
+            Row.Act(s(R.string.system_accessibility), chevron = true, note = s(R.string.opens_system)) { system(SystemControls.openAccessibility(ctx)) },
+        )
+    }
+
+    private fun saver() = Screen(s(R.string.screen_saver), R.drawable.ic_mountains_fill, s(R.string.saver_note)) {
+        listOf(
+            Row.Act(s(R.string.start_now)) { stage.show(Saver(ctx)) },
+            choice(R.string.start_after, Prefs.saverAfter, options = listOf(0 to s(R.string.never), 2 to s(R.string.minutes, 2), 5 to s(R.string.minutes, 5), 10 to s(R.string.minutes, 10), 30 to s(R.string.minutes, 30))),
+            choice(R.string.scenes, Prefs.saverScene, options = listOf("all" to s(R.string.all)) + Art.WALLPAPERS.map { it to wallpaperName(it) }),
+            Row.Toggle(s(R.string.show_clock), Prefs.saverClock),
+        )
+    }
+
+    private fun media() = Screen(s(R.string.video_audio), R.drawable.ic_television_simple_fill, s(R.string.opens_system)) {
+        listOf(
+            Row.Act(s(R.string.display), chevron = true) { system(SystemControls.openDisplay(ctx)) },
+            Row.Act(s(R.string.audio), chevron = true) { system(SystemControls.openSound(ctx)) },
+            Row.Toggle(s(R.string.ui_sounds), Prefs.sounds),
+        )
+    }
+
+    private fun apps() = Screen(s(R.string.apps), R.drawable.ic_squares_four_fill) {
+        Os.apps.all().filter { !it.builtin }.map { a -> Row.Link(a.label) { app(a.label, a.packageName!!) } }
+    }
+
+    private fun app(label: String, pkg: String) = Screen(label, R.drawable.ic_squares_four_fill) {
+        val hidden = pkg in Os.apps.hiddenIds()
+        val version = runCatching { ctx.packageManager.getPackageInfo(pkg, 0).versionName }.getOrNull().orEmpty()
+        listOf(
+            Row.Act(s(R.string.version), version) {},
+            Row.Pick(s(R.string.hide_home), hidden) { Os.apps.setHidden(pkg, !hidden) },
+            Row.Act(s(R.string.app_info), chevron = true) { Os.apps.openInfo(ctx, pkg) },
+            Row.Act(s(R.string.uninstall), destructive = true) { Os.apps.uninstall(ctx, pkg) },
+        )
+    }
+
+    // Cinema -------------------------------------------------------------------------------------
+
+    fun cinema(): Screen = Screen(s(R.string.cinema), R.drawable.ic_film_slate_fill, s(R.string.cinema_note)) {
+        buildList {
+            add(Row.Act(s(R.string.stremio_account), if (Cinema.linked) s(R.string.connected) else s(R.string.not_connected), s(R.string.stremio_note), chevron = !Cinema.linked) {
+                if (Cinema.linked) stage.dialog(s(R.string.stremio_account), s(R.string.stremio_unlink), s(R.string.disconnect) to {
+                    Cinema.unlink()
+                    stage.pop()
+                }, s(R.string.cancel) to {})
+                else stage.push(LinkPage(stage, LinkPage.Mode.STREMIO))
+            })
+            add(Row.Act(s(R.string.add_addon), chevron = true, note = s(R.string.add_addon_note)) { stage.push(LinkPage(stage, LinkPage.Mode.ADDON)) })
+            add(Row.Toggle(s(R.string.resume), Prefs.resume, s(R.string.resume_note)))
+            add(Row.Header(s(R.string.addons)))
+            Cinema.addons().forEach { a ->
+                add(Row.Act(a.name, a.version, a.description) {
+                    stage.dialog(a.name, a.description, s(R.string.remove) to {
+                        Cinema.remove(a)
+                        stage.pop()
+                    }, s(R.string.cancel) to {})
+                })
+            }
+        }
+    }
+
+    companion object {
+        /** Tags written by tools/i18n.py, one per translated language. The empty tag follows the TV. */
+        fun languages(ctx: Context): List<String> =
+            listOf("") + ctx.assets.open("languages.txt").bufferedReader().readLines().filter { it.isNotBlank() }.sortedBy { nativeName(it).lowercase() }
+
+        fun nativeName(tag: String): String {
+            val l = Locale.forLanguageTag(tag)
+            return l.getDisplayName(l).replaceFirstChar { it.titlecase(l) }
+        }
+    }
+}
+
+fun Context.activity(): android.app.Activity? {
+    var c: Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is android.app.Activity) return c
+        c = c.baseContext
+    }
+    return null
+}

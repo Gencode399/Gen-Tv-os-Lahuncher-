@@ -1,0 +1,58 @@
+profiles	Profile
+profile_name	Profilname
+add_profile	Profil hinzufügen
+who	Wer schaut?
+current_profile	Aktuelles Profil
+other_profiles	Andere Profile
+allowed	Erlaubt
+not_allowed	Nicht erlaubt
+delete_profile	Profil löschen
+control_center	Kontrollzentrum
+video_audio	Video und Audio
+quality	Qualität
+appearance	Erscheinungsbild
+glass_clear	Klar
+glass_tinted	Getönt
+refraction	Lichtbrechung
+q_low	Niedrig
+q_high	Hoch
+reduce_motion	Bewegung reduzieren
+reduce_transparency	Transparenz reduzieren
+icons_per_row	Symbole pro Reihe
+hidden_apps	Ausgeblendete Apps
+hide_home	Vom Startbildschirm ausblenden
+show	Anzeigen
+show_clock	Uhr anzeigen
+start	Los
+start_after	Starten nach
+minutes	%1$d Minuten
+scenes	Szenen
+all	Alle
+sleep_timer	Sleep-Timer
+software	Software
+restart_ui	Oberfläche neu starten
+default_home	Standard-Startbildschirm
+movies	Filme
+series	Serien
+season	Staffel %1$d
+specials	Extras
+addons	Add-ons
+add_addon	Add-on hinzufügen
+resume	Dort weiterschauen, wo du aufgehört hast
+audio_subtitles	Audio und Untertitel
+no_results	Keine Ergebnisse
+search_hint	Apps suchen
+setup_phone	Mit dem Smartphone einrichten
+setup_phone_note	Richte die Kamera deines Smartphones auf den Code. Das Smartphone muss im selben WLAN sein.
+setup_manual	Fernbedienung verwenden
+press_ok	Zum Starten OK drücken
+waiting_phone	Warten auf dein Smartphone…
+setup_done	Willkommen bei Gen TV OS
+setup_done_note	Alles lässt sich später in den Einstellungen ändern.
+shelf_open	Zum Öffnen OK drücken
+color	Farbe
+licenses	Lizenzen
+open_now	Jetzt öffnen
+hold_button	Zum Öffnen gedrückt halten
+version	Version
+network_settings	Netzwerkeinstellungen

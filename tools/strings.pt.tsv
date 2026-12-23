@@ -1,0 +1,58 @@
+profiles	Perfis
+profile_name	Nome do perfil
+add_profile	Adicionar perfil
+who	Quem está assistindo?
+current_profile	Perfil atual
+other_profiles	Outros perfis
+allowed	Permitido
+not_allowed	Não permitido
+delete_profile	Excluir perfil
+control_center	Central de Controle
+video_audio	Vídeo e áudio
+quality	Qualidade
+appearance	Aparência
+glass_clear	Transparente
+glass_tinted	Colorido
+refraction	Refração
+q_low	Baixa
+q_high	Alta
+reduce_motion	Reduzir movimento
+reduce_transparency	Reduzir transparência
+icons_per_row	Ícones por linha
+hidden_apps	Apps ocultos
+hide_home	Ocultar da tela inicial
+show	Mostrar
+show_clock	Mostrar relógio
+start	Começar
+start_after	Iniciar após
+minutes	%1$d minutos
+scenes	Cenas
+all	Todas
+sleep_timer	Timer de repouso
+software	Software
+restart_ui	Reiniciar a interface
+default_home	Tela inicial padrão
+movies	Filmes
+series	Séries
+season	Temporada %1$d
+specials	Especiais
+addons	Complementos
+add_addon	Adicionar complemento
+resume	Continuar de onde parou
+audio_subtitles	Áudio e legendas
+no_results	Nenhum resultado
+search_hint	Buscar apps
+setup_phone	Configurar com o celular
+setup_phone_note	Aponte a câmera do celular para o código. O celular precisa estar na mesma rede Wi-Fi.
+setup_manual	Usar o controle remoto
+press_ok	Pressione OK para começar
+waiting_phone	Aguardando o celular…
+setup_done	Boas-vindas ao Gen TV OS
+setup_done_note	Tudo pode ser alterado depois em Configurações.
+shelf_open	Pressione OK para abrir
+color	Cor
+licenses	Licenças
+open_now	Abrir agora
+hold_button	Segurar para abrir
+version	Versão
+network_settings	Configurações de rede
