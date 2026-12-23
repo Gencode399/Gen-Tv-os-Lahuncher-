@@ -27,6 +27,10 @@ tapon() {
   [ -n "$A" ] || { echo "MISSING: $1"; MISSING=1; return; }
   adb shell input tap $A
 }
+# Taps something that must lead to a place where $2 is on screen. A busy emulator sometimes loses a tap.
+tapto() { tapon "$1"; sleep 2; [ -n "$(find_ "$2")" ] || { echo "RETRY: $1"; tapon "$1"; sleep 2; }; seen "$2"; }
+# Back until there is nowhere left to go; how deep the cinema went depends on the title that was there.
+leave() { for i in 1 2 3 4 5 6; do local A=$(find_ Back); [ -n "$A" ] || return; adb shell input tap $A; sleep 2; done; }
 hold() { local A=$(find_ "$1"); [ -n "$A" ] && adb shell input swipe $A $A 1000 || { echo "MISSING: $1"; MISSING=1; }; }
 # Points in the launcher's 1920 x 1080 units, mapped like Ui.measure does.
 shape() {
@@ -82,7 +86,7 @@ adb shell input swipe 6 540 600 540 250; sleep 1
 seen Accessibility
 tapon Back; shot t17-back-home
 seen Search
-tapon Search; shot t18-search
+tapto Search S; shot t18-search
 tapon S; tapon E; shot t19-found 1
 tapon Back; sleep 1
 tapon "Gen Cinema"; shot t20-cinema 14
@@ -94,13 +98,17 @@ swipe 960 900 960 480; shot t22-cinema-down 3
 tap 900 700; shot t23-detail 8
 tap 1400 250; sleep 5
 tapon "Add an add-on"; shot t24-link
-tapon Back; sleep 1; tapon Back; sleep 1; tapon Back; sleep 1; tapon Back; sleep 2
+leave
 seen Search
 go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
 sleep 14
 tap 300 300; shot t25-player 1
+# The controls hide after four seconds; screenshots can take longer than that.
+sleep 5; tap 300 300; sleep 1
 swipe 400 946 900 946 600; shot t26-player-scrubbed 1
-tapon "Audio and Subtitles"; shot t27-tracks 1
+sleep 5; tap 300 300; sleep 1
+tap 1770 878; shot t27-tracks 1
+seen "Audio and Subtitles"
 tap 100 500; sleep 1
 adb shell input swipe 6 540 600 540 250; shot t28-after-player
 seen Settings
@@ -125,7 +133,7 @@ shot t38-tablet-hello 8
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/full.txt"
 grep -q . "$OUT/full.txt" || { echo "MISSING: the emulator"; exit 1; }
-grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|GenTouch|InputDispatcher|InputManager|ActivityManager|gencore" "$OUT/full.txt" | grep -v Skipping | tail -3000 > "$OUT/logcat.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/full.txt" | tail -400 > "$OUT/logcat.txt"
 rm "$OUT/full.txt"
 grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
 exit $MISSING

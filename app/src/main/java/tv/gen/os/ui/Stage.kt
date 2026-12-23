@@ -507,7 +507,6 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     /** Swipe in from the leading edge to go back, down from the top for Control Center. */
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         lastInput = SystemClock.uptimeMillis()
-        if (e.actionMasked != MotionEvent.ACTION_MOVE) android.util.Log.i("GenTouch", "${e.actionMasked} ${e.x} ${e.y} late=${SystemClock.uptimeMillis() - e.eventTime} pages=$pages overlays=$overlays kids=${(0 until scene.childCount).map { scene.getChildAt(it).let { c -> "${c.javaClass.simpleName} v${c.visibility} l${(c as? Page)?.leaving} s${c.scaleX} a${c.alpha}" } }}")
         val top = overlays.lastOrNull()
         if (top is Saver) {
             if (e.actionMasked == MotionEvent.ACTION_UP) dismiss(top)
@@ -526,7 +525,8 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
                     else -> Edge.NONE
                 }
             }
-            MotionEvent.ACTION_MOVE -> if (edge != Edge.NONE && !swiped) {
+            // On a busy device a quick swipe may consist of nothing but its two ends.
+            MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> if (edge != Edge.NONE && !swiped) {
                 val inward = (e.x - x0) * Ui.dir
                 val down = e.y - y0
                 swiped = if (edge == Edge.SIDE) inward > 90.u && inward > kotlin.math.abs(down) else down > 90.u && down > kotlin.math.abs(e.x - x0)
