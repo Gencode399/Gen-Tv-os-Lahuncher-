@@ -59,19 +59,13 @@ prefs() {
 
 DONE='<boolean name="setup.done" value="true" /><string name="glass.quality">high</string>' M='<string name="main/'
 F="${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">aurora</string>"
-case $V in
-ice0) F="$F<int name=\"main/glass.ice\" value=\"0\" />";;
-medium) DONE=${DONE/high/medium};;
-esac
+F="$F<int name=\"bug\" value=\"$V\" />"
 alive() { adb shell echo ALIVE $V $1; }
 prefs "$DONE$F"
 shot 50 6; alive start
-for n in 1 2 3; do
-  if [ $V != noswitcher ]; then
-    [ $V = switcher ] || { key $OK; shot 51-$n 2; key $BACK; }
-    go switcher; shot 52-$n 2; alive switcher$n; key $L; shot 53-$n 1; alive left$n; key $BACK
-  else key $OK; shot 51-$n 2; key $BACK; sleep 1; alive folder$n; fi
-  go settings/icons; shot 54-$n 3; alive icons$n
-  adb shell am start -n $P/.HomeActivity; sleep 3; alive home$n
+for n in 1 2 3 4 5 6 7 8; do
+  key $OK; sleep 2; key $BACK; sleep 1; alive folder$n
+  go settings/icons; sleep 3; adb shell am start -n $P/.HomeActivity; sleep 3; alive home$n
 done
+shot 51 1
 adb logcat -d > "$OUT/logcat.txt"

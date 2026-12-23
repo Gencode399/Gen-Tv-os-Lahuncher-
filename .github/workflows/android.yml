@@ -52,7 +52,7 @@ jobs:
     permissions: { contents: write }
     strategy:
       fail-fast: false
-      matrix: { api: [34], v: [ice0, ice22, medium, noswitcher, switcher] }
+      matrix: { api: [34], v: [0, 1, 2, 4, 7, 8], n: [a, b] }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5
@@ -78,7 +78,7 @@ jobs:
         run: V=${{ matrix.v }} PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: "screens-${{ matrix.v }}", path: shots }
+        with: { name: "screens-${{ matrix.v }}${{ matrix.n }}", path: shots }
       - name: Return screenshots
         if: always() && github.event_name == 'push'
         run: |
@@ -92,7 +92,7 @@ jobs:
               except OSError as e: print(f, e)" || true
           rm -f shots/*.png shots/*.mp4
           { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
-          tools/return.sh ${{ matrix.v }} tour.log shots emulator.log setup.log host.log
+          tools/return.sh v${{ matrix.v }}${{ matrix.n }} tour.log shots emulator.log setup.log host.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:

@@ -27,11 +27,12 @@ import tv.gen.os.ui.catchTaps
 /** An open folder: a sheet of glass that swells out of the folder's tile. */
 @SuppressLint("ViewConstructor")
 class FolderView(ctx: Context, private val stage: Stage, private val folder: AppEntry, from: RectF, private val tile: View? = null) : Overlay(ctx) {
+    private val bug = Os.store[tv.gen.os.core.Prefs.bug]
     private val veil = View(ctx).apply { setBackgroundColor(0x73000000) }
     private val name = ctx.label(folder.label, 46, 700).apply { gravity = Gravity.CENTER_HORIZONTAL }
     private val card = GlassPanel(ctx, stage.scene, 64).apply {
         tint = white(0.12f)
-        blur = 24.u
+        blur = if (bug and 8 == 0) 24.u else 7.u
         depth = 44.u
         refraction = 70.u
         floats = true
@@ -59,9 +60,9 @@ class FolderView(ctx: Context, private val stage: Stage, private val folder: App
         card.translationY = offY * (1f - it)
         card.alpha = (it * 8f).coerceIn(0f, 1f)
         // The tile itself becomes the sheet, so there is never one beside the other.
-        tile?.alpha = 1f - card.alpha
+        if (bug and 1 == 0) tile?.alpha = 1f - card.alpha
         veil.alpha = it.coerceIn(0f, 1f)
-        inner.alpha = ((it - 0.1f) * 2.4f).coerceIn(0f, 1f)
+        inner.alpha = (if (bug and 2 == 0) (it - 0.1f) * 2.4f else (it - 0.4f) * 2f).coerceIn(0f, 1f)
         name.alpha = ((it - 0.4f) * 2f).coerceIn(0f, 1f)
     }
 
@@ -102,7 +103,7 @@ class FolderView(ctx: Context, private val stage: Stage, private val folder: App
     override fun enter() {
         across.to(1f)
         show.to(1f)
-        card.freeze()
+        if (bug and 4 == 0) card.freeze()
         if (findFocus() == null) tiles.firstOrNull()?.requestFocus()
     }
 
