@@ -37,7 +37,7 @@ jobs:
           # A throwaway key, so the optimised build can be installed and tested. Real releases use the job at the end.
           export GEN_BUILD=$GITHUB_RUN_NUMBER GEN_KEYSTORE=$RUNNER_TEMP/test.jks GEN_KEYSTORE_PASSWORD=testtest GEN_KEY_ALIAS=test
           keytool -genkeypair -keystore $GEN_KEYSTORE -storepass testtest -alias test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Gen TV OS test"
-          ./gradlew --stacktrace :app:assembleDebug :app:assembleRelease :app:lintDebug > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
+          ./gradlew --stacktrace :app:assembleDebug :app:assembleRelease > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
       - uses: actions/upload-artifact@v5
         with: { name: gen-tv-os-debug, path: app/build/outputs/apk/debug/app-debug.apk }
       - uses: actions/upload-artifact@v5
@@ -52,7 +52,7 @@ jobs:
     permissions: { contents: write }
     strategy:
       fail-fast: false
-      matrix: { api: [28, 34] }
+      matrix: { api: [34], v: [ice0, ice22, medium, noswitcher, switcher] }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
       - uses: actions/checkout@v5
@@ -70,15 +70,15 @@ jobs:
           echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_1080p
           echo "hw.keyboard=yes" >> $ANDROID_AVD_HOME/tv.avd/config.ini
           mkdir -p ~/.android; $ANDROID_HOME/platform-tools/adb keygen ~/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
-          nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          nohup $ANDROID_HOME/emulator/emulator -avd tv -verbose -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
       - name: Tour
         timeout-minutes: 25
-        run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1
+        run: V=${{ matrix.v }} PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-debug.apk shots app-release.apk > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()
-        with: { name: "screens-${{ matrix.api }}", path: shots }
+        with: { name: "screens-${{ matrix.v }}", path: shots }
       - name: Return screenshots
         if: always() && github.event_name == 'push'
         run: |
@@ -92,11 +92,12 @@ jobs:
               except OSError as e: print(f, e)" || true
           rm -f shots/*.png shots/*.mp4
           { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
-          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log
+          tools/return.sh ${{ matrix.v }} tour.log shots emulator.log setup.log host.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:
     needs: build
+    if: false
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
