@@ -507,6 +507,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     /** Swipe in from the leading edge to go back, down from the top for Control Center. */
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         lastInput = SystemClock.uptimeMillis()
+        if (e.actionMasked != MotionEvent.ACTION_MOVE) android.util.Log.i("GenTouch", "${e.actionMasked} ${e.x} ${e.y} late=${SystemClock.uptimeMillis() - e.eventTime} pages=$pages overlays=$overlays kids=${(0 until scene.childCount).map { scene.getChildAt(it).let { c -> "${c.javaClass.simpleName} v${c.visibility} l${(c as? Page)?.leaving} s${c.scaleX} a${c.alpha}" } }}")
         val top = overlays.lastOrNull()
         if (top is Saver) {
             if (e.actionMasked == MotionEvent.ACTION_UP) dismiss(top)

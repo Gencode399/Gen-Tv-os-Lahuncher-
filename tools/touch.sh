@@ -125,7 +125,7 @@ shot t38-tablet-hello 8
 adb shell wm size reset; adb shell wm density reset
 adb logcat -d > "$OUT/full.txt"
 grep -q . "$OUT/full.txt" || { echo "MISSING: the emulator"; exit 1; }
-grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/full.txt" | tail -400 > "$OUT/logcat.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|GenTouch|InputDispatcher|InputManager|ActivityManager|gencore" "$OUT/full.txt" | grep -v Skipping | tail -3000 > "$OUT/logcat.txt"
 rm "$OUT/full.txt"
 grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
 exit $MISSING
