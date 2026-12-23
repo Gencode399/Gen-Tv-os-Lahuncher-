@@ -1,5 +1,5 @@
 #!/bin/bash
-# Walks through the launcher on a running emulator and saves screenshots: tools/tour.sh <apk> <folder>
+# Walks through the launcher on a running emulator and saves screenshots: tools/tour.sh <debug apk> <folder> [release apk]
 APK=$1 OUT=$2 P=tv.gen.os
 mkdir -p "$OUT"
 set -x
@@ -105,6 +105,23 @@ press $HK 0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
+# The optimised build people install, from a clean first run to the cinema catalogs.
+if [ -n "$3" ]; then
+  adb uninstall $P
+  T=120 adb install -g "$3" || exit 1
+  adb shell am start -n $P/.HomeActivity
+  shot 40-release-hello 8
+  key $OK; sleep 2; key $OK; sleep 2; key $OK; sleep 2
+  adb shell input text Gen; sleep 1
+  key $D $D $D $D $OK; sleep 2; key $OK; shot 41-release-homeapp
+  key $D $OK; sleep 2; key $D $OK; shot 42-release-finish
+  key $OK; shot 43-release-home 4
+  go control; shot 44-release-control 3
+  key $BACK; go settings/general; shot 45-release-settings 3
+  go cinema; shot 46-release-cinema 12
+  # It must still be the same running app, not one that quit and was restarted.
+  adb shell pidof $P || exit 1
+fi
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
 rm "$OUT/logcat-full.txt"
