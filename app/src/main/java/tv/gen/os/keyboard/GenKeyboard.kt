@@ -7,7 +7,6 @@ import android.os.Build
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import tv.gen.os.HomeActivity
@@ -35,7 +34,9 @@ class GenKeyboard : InputMethodService(), Typist {
         super.onCreate()
         Ui.measure(this)
         window.window?.apply {
-            setBackgroundDrawable(null)
+            // Not null: Android would take a window without a background for an opaque one.
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(0))
+            setFormat(android.graphics.PixelFormat.TRANSLUCENT)
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
     }
@@ -48,9 +49,8 @@ class GenKeyboard : InputMethodService(), Typist {
 
     override fun onCreateInputView(): View = Deck(Os.localized(this)).also {
         deck = it
-        // The whole screen, so glass can look at everything; see onComputeInsets for what is ours.
-        it.layoutParams = ViewGroup.LayoutParams(-1, Ui.height.let { h -> (h * Ui.scale).toInt() })
-        it.minimumHeight = (Ui.height * Ui.scale).toInt()
+        // The whole screen, so there is room for everything; see onComputeInsets for what is ours.
+        it.minimumHeight = resources.displayMetrics.heightPixels
     }
 
     override fun onEvaluateFullscreenMode() = false
@@ -124,14 +124,19 @@ class GenKeyboard : InputMethodService(), Typist {
         val d = deck ?: return
         // On a TV it floats and the app keeps its layout. On a phone the app makes room for it.
         val edge = if (Touch.only) d.edge else d.height
+        // Android may ask for sizes before the first layout.
+        if (d.height == 0) return
         out.contentTopInsets = edge
         out.visibleTopInsets = edge
         out.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
         d.touchable(region)
+        d.getLocationInWindow(at)
+        region.translate(at[0], at[1])
         out.touchableRegion.set(region)
     }
 
     private val region = Region()
+    private val at = IntArray(2)
 
     override fun onUpdateSelection(a: Int, b: Int, c: Int, d: Int, e: Int, f: Int) {
         super.onUpdateSelection(a, b, c, d, e, f)

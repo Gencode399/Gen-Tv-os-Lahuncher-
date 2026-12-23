@@ -16,18 +16,24 @@ internal object Ice {
     /** Crystal pixels per screen design unit. */
     const val SCALE = 1.15f
 
-    private var image: Bitmap? = null
+    @Volatile private var image: Bitmap? = null
     private var tile: Any? = null
     private var failed = false
 
     fun bitmap(): Bitmap? {
+        if (image == null) load()
+        return image
+    }
+
+    /** Reads the crystals once. Called early from another thread, so the first ice does not cost a frame. */
+    @Synchronized
+    fun load() {
         if (image == null && !failed) {
             image = runCatching {
                 Os.app.assets.open("frost.webp").use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inPremultiplied = true }) }
             }.getOrNull()
             failed = image == null
         }
-        return image
     }
 
     @TargetApi(33)

@@ -51,7 +51,8 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
     private var seen = false
     private var stays = false
 
-    private var left = 0f
+    private val left get() = (panel?.left ?: 0) / Ui.scale
+    private val room get() = width / Ui.scale
     private val top get() = (panel?.top ?: 0) / Ui.scale
     private var wide = 0f
     private var high = 0f
@@ -80,14 +81,15 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         stays = seen && panel != null
         close()
         this.typist = typist
-        val b = Board(context, line && kind != Kind.NUMBER, kind, action, typist)
+        val tall = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        val b = Board(context, line && !tall && kind != Kind.NUMBER, kind, action, typist, if (tall) TALL else Board.PITCH)
         board = b
         wide = b.wide + 2 * PAD
         high = b.high + STRIP + PAD + 28
-        left = when {
-            wide > 1500 || side == "center" -> Ui.ox + (1920 - wide) / 2
-            side == "left" -> Ui.ox + EDGE
-            else -> Ui.ox + 1920 - EDGE - wide
+        val at = when {
+            tall || wide > 1500 || side == "center" -> android.view.Gravity.CENTER_HORIZONTAL
+            side == "left" -> android.view.Gravity.LEFT
+            else -> android.view.Gravity.RIGHT
         }
         val p = GlassPanel(context, scene.takeIf { picture.drawable != null }, 46).apply {
             blur = 20.u
@@ -104,8 +106,11 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         p.place(b, PAD, STRIP, b.wide, b.high, mirror = false)
         panel = p
         // From the bottom of the window, which on phones ends above the navigation bar.
-        addView(p, LayoutParams(wide.ui, high.ui, android.view.Gravity.BOTTOM or android.view.Gravity.LEFT).apply {
-            leftMargin = left.ui
+        addView(p, LayoutParams(wide.ui, high.ui, android.view.Gravity.BOTTOM or at).apply {
+            if (at != android.view.Gravity.CENTER_HORIZONTAL) {
+                leftMargin = EDGE.ui
+                rightMargin = EDGE.ui
+            }
             bottomMargin = (if (Touch.only) 16 else 40).ui
         })
         p.pivotX = wide.u / 2
@@ -121,7 +126,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
             // The picture shows the whole screen; this window may begin below a status bar.
             val at = IntArray(2)
             getLocationOnScreen(at)
-            picture.layoutParams = LayoutParams((Ui.width * Ui.scale).toInt(), (Ui.height * Ui.scale).toInt())
+            picture.layoutParams = LayoutParams(behind.width, behind.height)
             picture.translationX = -at[0].toFloat()
             picture.translationY = -at[1].toFloat()
             scene.touch()
@@ -228,7 +233,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         u.from = key
         val w = choices.sumOf { Bubble.width(it).toDouble() }.toFloat() + 2 * 14 - Board.GAP
         val b = board!!
-        val x = (left + PAD + (key.left + key.width / 2f) / Ui.scale - w / 2).coerceIn(20f, Ui.width - 20 - w)
+        val x = (left + PAD + (key.left + key.width / 2f) / Ui.scale - w / 2).coerceIn(20f, maxOf(20f, room - 20 - w))
         val y = top + STRIP + key.top / Ui.scale - 112
         addView(u, LayoutParams(w.ui, 98.ui).apply {
             leftMargin = x.ui
@@ -304,7 +309,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         val h = 440f
         // Beside the keys when there is room, otherwise above them.
         val right = left + wide + 20
-        val beside = right + w < Ui.width - 20
+        val beside = right + w < room - 20
         val before = left - 20 - w > 20
         addView(c, LayoutParams(w.ui, h.ui).apply {
             leftMargin = (if (beside) right else if (before) left - 20 - w else left + wide - w).ui
@@ -412,5 +417,8 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         const val PAD = 28f
         const val STRIP = 84f
         const val EDGE = 60f
+
+        /** Rows on an upright phone are taller, there is room and fingers need it. */
+        const val TALL = 118f
     }
 }

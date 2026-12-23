@@ -84,7 +84,7 @@ jobs:
         run: |
           pip install -q pillow opencv-python-headless
           python3 tools/frames.py shots || true
-          python3 -c "import glob;from PIL import Image;[Image.open(f).convert('RGB').resize((1920,1080) if 'film' in f else (1280,720)).save(f[:-3]+'jpg',quality=85) for f in glob.glob('shots/*.png')]" || true
+          python3 -c "import glob;from PIL import Image;[Image.open(f).convert('RGB').resize((1920,2160) if 'film' in f else (1280,720)).save(f[:-3]+'jpg',quality=85) for f in glob.glob('shots/*.png')]" || true
           rm -f shots/*.png shots/*.mp4; tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.

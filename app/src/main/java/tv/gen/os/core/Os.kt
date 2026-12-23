@@ -38,6 +38,7 @@ object Os {
         sounds = Sounds(application)
         apps = Apps(application)
         applyProfile()
+        Thread(tv.gen.os.glass.Ice::load, "ice").start()
     }
 
     fun applyProfile() {

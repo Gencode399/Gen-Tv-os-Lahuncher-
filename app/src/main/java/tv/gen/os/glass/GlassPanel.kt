@@ -19,6 +19,7 @@ import tv.gen.os.core.black
 import tv.gen.os.core.mix
 import tv.gen.os.core.u
 import tv.gen.os.core.white
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -73,6 +74,8 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
             if (chill > 0f && Glass.ice > 0f) invalidate()
         }
 
+    private var frozen = 0f
+
     /** Lets ice grow in from the rim over a few seconds, up to [to]. */
     fun freeze(to: Float = 1f, from: Float = 0f) {
         if (chill >= to) return
@@ -81,11 +84,14 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
             chill = to
             return
         }
+        frozen = to
+        chill = from
         frostbite.snap(from)
         frostbite.to(to)
     }
 
-    private val frostbite = Spring(0f, 3.4f, 1f) { chill = it }
+    /** Ice grows slowly, so forty steps look continuous and spare the GPU most of the frames. */
+    private val frostbite: Spring = Spring(0f, 3.4f, 1f) { if (abs(it - chill) >= 0.025f || it == frozen) chill = it }
 
     /**
      * Shows the panel by letting its glass take shape. Its content follows once there is something
@@ -218,8 +224,11 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     internal fun optics(w: Int, h: Int, r: Float) = LensSpec(
         w, h, r, min(depth, min(width, height) / 2f), refraction * Glass.strength * form * (1f + 1.6f * (1f - form).coerceAtLeast(0f)),
         blur * Glass.frost * form, if (Glass.tier == Tier.ULTRA) 1f else 0f, 1f + 0.45f * form, 0.02f * form, faint(shade()),
-        Glass.edge * rim * form, 1f.u.coerceAtLeast(0.7f), Glass.ice * chill * form.coerceAtMost(1f), warm?.takeIf { chill > 0f && Glass.ice > 0f },
+        Glass.edge * rim * form, 1f.u.coerceAtLeast(0.7f), Glass.ice * hold() * chill * form.coerceAtMost(1f), warm?.takeIf { chill > 0f && Glass.ice > 0f },
     )
+
+    /** Small controls are mostly text and symbols, so ice stays nearer to their rim. */
+    private fun hold() = if (pool != null) 0.55f else (min(width, height) / 190.u).coerceIn(0.4f, 1f)
 
     private fun faint(c: Int) = (c and 0xffffff) or (((c ushr 24) * form.coerceIn(0f, 1f)).roundToInt() shl 24)
 
@@ -229,7 +238,7 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
     /** Frost for the paths without a shader: one layer, drawn again only when the ice has changed. */
     private fun drawIce(canvas: Canvas, r: Float) {
         // Full growth in 24 steps is smooth enough and spares the processor.
-        val amount = (Glass.ice * chill * 24).roundToInt() / 24f
+        val amount = (Glass.ice * hold() * chill * 24).roundToInt() / 24f
         if (amount <= 0f || Glass.solid || GlassScene.snapshotting || Glass.contrast) return
         val ice = Ice.bitmap() ?: return
         val k = 0.5f

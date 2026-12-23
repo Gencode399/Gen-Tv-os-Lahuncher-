@@ -18,5 +18,5 @@ for f in glob.glob(sys.argv[1] + "/*.mp4"):
             last = i.astype(int)
     if out:
         out = out[:: max(1, len(out) // 32 + (len(out) % 32 > 0))][:32]
-        out += [np.zeros_like(out[0])] * (-len(out) % 4)
+        out += [np.zeros_like(out[0])] * (32 - len(out))
         cv2.imwrite(f[:-4] + ".png", np.vstack([np.hstack(out[r:r + 4]) for r in range(0, len(out), 4)]))

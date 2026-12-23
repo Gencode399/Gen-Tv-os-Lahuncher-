@@ -27,7 +27,10 @@ internal class Key(
     /** Letters are quiet, function keys a little brighter, the main action is blue. */
     enum class Tone { LETTER, FUNCTION, ACTION }
 
-    override val corner get() = height * scaleY / 2
+    override val corner get() = round() * scaleY
+
+    /** Tall keys for fingers are rounded blocks instead of pills. */
+    private fun round() = if (height > width) width * 0.3f else height / 2f
 
     /** What is written on the key. */
     var text = text
@@ -105,7 +108,7 @@ internal class Key(
         }
         // The blue key has to give way to the drop below it.
         p.color = if (flow?.works == true) (if (tone == Tone.ACTION) mix(rest, rest and 0xffffff, f) else rest) else mix(rest, -1, f)
-        c.drawRoundRect(0f, 0f, width.toFloat(), h, h / 2, h / 2, p)
+        c.drawRoundRect(0f, 0f, width.toFloat(), h, round(), round(), p)
         val ink = mix(-1, 0xff0b0c0e.toInt(), f)
         if (glyph != null) {
             glyph.setTint(ink)
@@ -164,7 +167,7 @@ class Keyboard(ctx: Context, private val digitsOnly: Boolean = false, private va
     private val language = ctx.resources.configuration.locales[0].language
     private val layouts = listOfNotNull(Letters.own(language), Letters.latin(language))
     private var layout = 0
-    private val locale = if (language == "tr" || language == "az") java.util.Locale("tr") else java.util.Locale.ROOT
+    private val locale = if (language == "tr" || language == "az") java.util.Locale.forLanguageTag("tr") else java.util.Locale.ROOT
 
     init {
         clipChildren = false

@@ -41,9 +41,9 @@ class Action(val label: String, val icon: Int)
  * one long row as tvOS does. All sizes are design units; [wide] and [high] say how much room it takes.
  */
 @SuppressLint("ViewConstructor")
-class Board(ctx: Context, private val line: Boolean, private val kind: Kind, private val action: Action, private val out: Typist) : FrameLayout(ctx) {
+class Board(ctx: Context, private val line: Boolean, private val kind: Kind, private val action: Action, private val out: Typist, private val step: Float = PITCH) : FrameLayout(ctx) {
     private val language = ctx.resources.configuration.locales[0].language
-    private val locale = if (language == "tr" || language == "az") Locale("tr") else Locale.ROOT
+    private val locale = if (language == "tr" || language == "az") Locale.forLanguageTag("tr") else Locale.ROOT
     private val pages = listOfNotNull(Letters.own(language).takeIf { kind == Kind.TEXT }, Letters.latin(language))
     private var page = 0
     private var symbols = false
@@ -58,7 +58,7 @@ class Board(ctx: Context, private val line: Boolean, private val kind: Kind, pri
     private var spaceKey: Key? = null
 
     val wide = if (digits) 5 * PITCH - GAP else if (line) 1744f else 12 * PITCH - GAP
-    val high = (if (digits) 4 else if (line) 3 else 5) * PITCH - GAP
+    val high = (if (digits) 4 else if (line) 3 else 5) * step - GAP
 
     init {
         clipChildren = false
@@ -67,7 +67,7 @@ class Board(ctx: Context, private val line: Boolean, private val kind: Kind, pri
         caps()
     }
 
-    private fun key(k: Key, x: Float, y: Float, w: Float) = place(k, x, y, w, SIZE, mirror = false)
+    private fun key(k: Key, x: Float, y: Float, w: Float) = place(k, x, y, w, step - GAP, mirror = false)
 
     /** Fills short rows with the signs this kind of text needs most. */
     private fun full(row: String, spare: MutableList<Char>): List<String> {
@@ -100,10 +100,10 @@ class Board(ctx: Context, private val line: Boolean, private val kind: Kind, pri
             val rest = rows.flatten().filter { !it[0].isLetter() }.distinct()
             (if (abc.isEmpty()) rest.chunked((rest.size + 1) / 2) else listOf(abc, rest)).forEachIndexed { r, row ->
                 val pitch = (wide + GAP) / row.size.coerceAtLeast(18)
-                row.forEachIndexed { i, s -> letter(s, i * pitch, r * PITCH, pitch - minOf(GAP, pitch * 0.1f)) }
+                row.forEachIndexed { i, s -> letter(s, i * pitch, r * step, pitch - minOf(GAP, pitch * 0.1f)) }
             }
-        } else rows.forEachIndexed { r, row -> row.forEachIndexed { i, s -> letter(s, i * PITCH, r * PITCH, SIZE) } }
-        functions(if (line) 2 * PITCH else 4 * PITCH)
+        } else rows.forEachIndexed { r, row -> row.forEachIndexed { i, s -> letter(s, i * PITCH, r * step, SIZE) } }
+        functions(if (line) 2 * step else 4 * step)
         caps()
     }
 
@@ -158,14 +158,14 @@ class Board(ctx: Context, private val line: Boolean, private val kind: Kind, pri
 
     /** Figures only: a telephone's block with the rest beside it. */
     private fun pad() {
-        listOf("123", "456", "789", ".0-").forEachIndexed { r, row -> row.forEachIndexed { i, c -> letter(c.toString(), i * PITCH, r * PITCH, SIZE) } }
+        listOf("123", "456", "789", ".0-").forEachIndexed { r, row -> row.forEachIndexed { i, c -> letter(c.toString(), i * PITCH, r * step, SIZE) } }
         val side = listOf(
             Key(context, context.getString(R.string.delete), R.drawable.ic_backspace, Key.Tone.FUNCTION) { erase() }.apply { repeats = true },
             Key(context, ":", tone = Key.Tone.FUNCTION) { type(":") },
             Key(context, "/", tone = Key.Tone.FUNCTION) { type("/") },
             Key(context, action.label, action.icon, Key.Tone.ACTION) { out.act() },
         )
-        side.forEachIndexed { r, k -> key(k, 3 * PITCH, r * PITCH, 2 * PITCH - GAP) }
+        side.forEachIndexed { r, k -> key(k, 3 * PITCH, r * step, 2 * PITCH - GAP) }
     }
 
     /** Swaps the keys and leaves focus on the function key that asked for it. */
