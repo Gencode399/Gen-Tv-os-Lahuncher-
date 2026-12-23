@@ -81,6 +81,9 @@ tap 960 300; sleep 1
 [ "$(find_ Settings | cut -d' ' -f1)" -lt 600 ] || { echo "MISSING: Settings in first place"; MISSING=1; }
 tapon Settings; shot t14-settings
 tapon General; shot t15-general
+# New system colours must not send anybody back to the Home Screen.
+adb shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"B02040\",\"android.theme.customization.accent_color\":\"B02040\",\"android.theme.customization.color_source\":\"preset\"}'"
+sleep 6; shot t15b-new-colours; seen Back
 swipe 1400 900 1400 400; shot t16-general-scrolled 1
 adb shell input swipe 6 540 600 540 250; sleep 1
 seen Accessibility
