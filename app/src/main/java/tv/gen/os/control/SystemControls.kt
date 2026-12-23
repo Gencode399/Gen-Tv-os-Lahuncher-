@@ -51,6 +51,9 @@ object SystemControls {
         return ctx.packageManager.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == ctx.packageName
     }
 
+    /** The Home button ends up here one way or the other: as the TV's Home app, or because the service sends it on. */
+    fun homeArrives(ctx: Context) = isDefaultHome(ctx) || Os.store[Prefs.homeButton] && serviceEnabled(ctx)
+
     /** Returns false when the TV offers no way to change the home app. */
     fun requestDefaultHome(activity: HomeActivity): Boolean {
         if (Build.VERSION.SDK_INT >= 29) {

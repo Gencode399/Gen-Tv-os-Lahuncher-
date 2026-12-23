@@ -32,7 +32,7 @@ object Access {
 
     private val all = listOf(
         Item(R.string.access_settings, ::secure) { listOf("pm grant ${it.packageName} ${Manifest.permission.WRITE_SECURE_SETTINGS}") },
-        Item(R.string.default_home, SystemControls::isDefaultHome) {
+        Item(R.string.default_home, SystemControls::homeArrives) {
             val role = if (Build.VERSION.SDK_INT >= 29) listOf("cmd role add-role-holder android.app.role.HOME ${it.packageName}") else emptyList()
             role + "cmd package set-home-activity ${it.packageName}/.HomeActivity"
         },

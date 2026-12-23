@@ -43,8 +43,8 @@ U=19 D=20 L=21 R=22 OK=23 BACK=4
 
 T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
-if adb root | grep -qv "cannot run as root"; then
-  sleep 4; T=60 adb wait-for-device
+adb root; sleep 4; T=60 adb wait-for-device
+if adb shell id | grep -q "uid=0"; then
   for i in 1 2 3; do
     DEV=$(adb shell getevent -lp | awk '/add device/{d=$4} /KEY_HOME /{print d; exit}' | tr -d '\r')
     [ -n "$DEV" ] && break; sleep 3

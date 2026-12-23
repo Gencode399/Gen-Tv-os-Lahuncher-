@@ -217,7 +217,7 @@ class SetupPage(stage: Stage) : Page(stage) {
     }
 
     private fun onward(from: Int) = go(when {
-        from < 5 && !SystemControls.isDefaultHome(context) -> 5
+        from < 5 && !SystemControls.homeArrives(context) -> 5
         from < 6 && !Touch.only && !SystemControls.serviceEnabled(context) -> 6 // Without a remote there is no Home button to hold.
         else -> 7
     })
