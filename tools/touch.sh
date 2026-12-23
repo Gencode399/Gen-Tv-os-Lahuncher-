@@ -53,7 +53,7 @@ adb logcat -c
 # Android explains full screen once, on top of whatever is there.
 adb shell settings put secure immersive_mode_confirmations confirmed
 shape 1080x2400 420
-adb shell am start -n $P/.HomeActivity
+prefs "<string name=\"glass.engine\">$V</string>"
 shot t01-hello 8
 tap 960 500; shot t02-language
 tapon English; shot t03-name
@@ -74,6 +74,10 @@ swipe 1500 480 1800 480; shot t11c-control-glass 1
 tapon Profiles; shot t11d-control-profiles 2
 seen "Add profile"
 tap 400 600; sleep 1
+for i in 1 2 3 4 5 6 7 8; do echo "ROUND $i"; swipe 960 10 960 500; sleep 3; seen Audio; tap 400 600; sleep 2; done
+adb shell "run-as $P cat shared_prefs/gen.xml" | grep -E "weak|engine|auto"
+adb logcat -d | grep -E "Process: tv|Fatal signal"
+exit $MISSING
 hold Settings; shot t12-menu 1
 tapon Move; sleep 1
 A=$(find_ Settings); adb shell input swipe $A $(px 215 906) 900; shot t13-moved 3

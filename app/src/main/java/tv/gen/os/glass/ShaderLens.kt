@@ -269,39 +269,28 @@ internal class ShaderLens(private val liquid: Boolean = false) {
             uniform float corner[12];
             uniform float melt;
 
-            // `s` is the surface so far: its normal and its distance.
-            float3 join(float2 xy, float4 b, float c, float3 s) {
-                if (b.z <= 0.5) return s;
-                float2 p = xy - b.xy;
-                float r = min(c, min(b.z, b.w));
-                float2 q = abs(p) - b.zw + r;
-                float e = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-                float2 m;
-                if (q.x > 0.0 && q.y > 0.0) m = normalize(q);
-                else if (q.x > q.y) m = float2(1.0, 0.0);
-                else m = float2(0.0, 1.0);
-                m *= float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
-                float h = clamp(0.5 + 0.5 * (s.z - e) / melt, 0.0, 1.0);
-                return float3(mix(s.xy, m, h), mix(s.z, e, h) - melt * h * (1.0 - h));
-            }
-
-            // Written out instead of a loop: weak GPUs read an array fastest at places known in advance.
             half4 main(float2 xy) {
-                float3 s = float3(0.0, 1.0, 1e5);
-                s = join(xy, box[0], corner[0], s);
-                s = join(xy, box[1], corner[1], s);
-                s = join(xy, box[2], corner[2], s);
-                s = join(xy, box[3], corner[3], s);
-                s = join(xy, box[4], corner[4], s);
-                s = join(xy, box[5], corner[5], s);
-                s = join(xy, box[6], corner[6], s);
-                s = join(xy, box[7], corner[7], s);
-                s = join(xy, box[8], corner[8], s);
-                s = join(xy, box[9], corner[9], s);
-                s = join(xy, box[10], corner[10], s);
-                s = join(xy, box[11], corner[11], s);
-                float l = length(s.xy);
-                return glass(xy, s.z, l > 0.01 ? s.xy / l : float2(0.0, 1.0));
+                float d = 1e5;
+                float2 n = float2(0.0, 1.0);
+                for (int i = 0; i < 12; i++) {
+                    float2 halfSize = box[i].zw;
+                    if (halfSize.x > 0.5) {
+                        float2 p = xy - box[i].xy;
+                        float r = min(corner[i], min(halfSize.x, halfSize.y));
+                        float2 q = abs(p) - halfSize + r;
+                        float e = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+                        float2 m;
+                        if (q.x > 0.0 && q.y > 0.0) m = normalize(q);
+                        else if (q.x > q.y) m = float2(1.0, 0.0);
+                        else m = float2(0.0, 1.0);
+                        m *= float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+                        float h = clamp(0.5 + 0.5 * (d - e) / melt, 0.0, 1.0);
+                        n = mix(n, m, h);
+                        d = mix(d, e, h) - melt * h * (1.0 - h);
+                    }
+                }
+                float l = length(n);
+                return glass(xy, d, l > 0.01 ? n / l : float2(0.0, 1.0));
             }
         """
     }
