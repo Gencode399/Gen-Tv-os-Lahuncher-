@@ -129,7 +129,7 @@ adb shell dumpsys input_method | grep -E "mCurMethodId|mInputShown|mCurId"
 A=$(find_ "First name"); [ -n "$A" ] && adb shell input tap $A
 shot t41-contact-keyboard 4
 # The keyboard is a window of its own, which uiautomator does not look into: H, I, and E held down.
-adb shell input tap 501 1906; sleep 1; adb shell input tap 736 1791; shot t41b-contact-typed 1; seen Hi
+adb shell input tap 501 1906; sleep 1; adb shell input tap 657 1791; shot t41b-contact-typed 1; seen Hi
 adb shell input swipe 267 1791 267 1791 900; shot t41c-variants 1
 adb shell input keyevent 4; sleep 1; adb shell input keyevent 3; sleep 3
 go settings/keyboard; shot t42-keyboard-settings 4

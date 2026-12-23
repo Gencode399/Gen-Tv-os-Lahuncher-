@@ -34,14 +34,14 @@ class TryPage(stage: Stage) : Page(stage) {
         back.show("w") { Art.wallpaper(context, Art.current()) }
         ground.fill(back)
         fill(ground)
-        place(context.label(context.getString(R.string.keyboard_try), 54, 700), 460, 70, 1000, 76)
-        field(180, R.string.try_text, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, EditorInfo.IME_ACTION_NEXT)
-        field(284, R.string.try_email, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, EditorInfo.IME_ACTION_NEXT)
-        field(388, R.string.try_password, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, EditorInfo.IME_ACTION_DONE)
+        place(context.label(context.getString(R.string.keyboard_try), 54, 700), 460, 48, 1000, 76)
+        field(146, R.string.try_text, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, EditorInfo.IME_ACTION_NEXT)
+        field(242, R.string.try_email, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, EditorInfo.IME_ACTION_NEXT)
+        field(338, R.string.try_password, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, EditorInfo.IME_ACTION_DONE)
     }
 
     private fun field(y: Int, name: Int, type: Int, action: Int) {
-        val box = GlassPanel(context, ground, 44).apply {
+        val box = GlassPanel(context, ground, 41).apply {
             tint = white(0.08f)
             blur = 14.u
             chill = 0.6f
@@ -64,7 +64,7 @@ class TryPage(stage: Stage) : Page(stage) {
             setOnFocusChangeListener { _, has -> box.apply { tint = white(if (has) 0.26f else 0.08f) }.stale() }
         }
         box.fill(e)
-        place(box, 460, y, 1000, 86)
+        place(box, 460, y, 1000, 82)
         fields += e
     }
 

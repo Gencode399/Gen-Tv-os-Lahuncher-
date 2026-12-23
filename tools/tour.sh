@@ -5,7 +5,7 @@ mkdir -p "$OUT"
 set -x
 # A stuck device command must not stop the whole tour.
 adb() { timeout "${T:-15}" "$(type -P adb)" "$@" < /dev/null; }
-shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; }
+shot() { sleep "${2:-2}"; free -m | awk 'NR==2 { print "host memory free: " $7 " MB" }'; adb exec-out screencap -p > "$OUT/$1.png"; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
 # Injected keys skip accessibility services and long presses, so hold a key on a real input device:
@@ -180,7 +180,7 @@ key $R; press 28 1; shot 86-keyboard-variants 2
 key $BACK $D $D $D $R $OK; shot 86b-keyboard-phone 3
 key $BACK; adb shell am force-stop com.android.tv.settings
 adb shell am force-stop $P; sleep 1
-prefs "$DONE${M}keyboard.layout\">line</string>"
+prefs "$DONE<string name=\"keyboard.layout\">line</string>"
 adb shell ime set $P/.keyboard.GenKeyboard # Stopping an app by force also puts its keyboard away.
 sleep 4; other; shot 87-keyboard-line 4
 adb shell am force-stop com.android.tv.settings

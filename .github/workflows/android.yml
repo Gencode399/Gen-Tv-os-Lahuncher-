@@ -84,8 +84,15 @@ jobs:
         run: |
           pip install -q pillow opencv-python-headless
           python3 tools/frames.py shots || true
-          python3 -c "import glob;from PIL import Image;[Image.open(f).convert('RGB').resize((1920,2160) if 'film' in f else (1280,720)).save(f[:-3]+'jpg',quality=85) for f in glob.glob('shots/*.png')]" || true
-          rm -f shots/*.png shots/*.mp4; tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log
+          python3 -c "
+          import glob
+          from PIL import Image
+          for f in glob.glob('shots/*.png'):
+              try: Image.open(f).convert('RGB').resize((1920, 2160) if 'film' in f else (1280, 720)).save(f[:-3] + 'jpg', quality=85)
+              except OSError as e: print(f, e)" || true
+          rm -f shots/*.png shots/*.mp4
+          { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
+          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:
