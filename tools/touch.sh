@@ -46,6 +46,8 @@ prefs() {
 
 T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
+# Android explains full screen once, on top of whatever is there.
+adb shell settings put secure immersive_mode_confirmations confirmed
 shape 1080x2400 420
 adb shell am start -n $P/.HomeActivity
 shot t01-hello 8
@@ -81,7 +83,7 @@ tapon "Gen Cinema"; shot t20-cinema 14
 swipe 1400 700 500 700; shot t21-cinema-across
 swipe 960 900 960 480; shot t22-cinema-down 3
 tap 900 700; shot t23-detail 8
-tapon "Add an add-on by address"; shot t24-link
+tapon "Add an add-on"; shot t24-link
 tapon Back; sleep 1; tapon Back; sleep 1; tapon Back; sleep 1
 go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"
 sleep 14
