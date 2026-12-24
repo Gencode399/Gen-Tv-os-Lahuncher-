@@ -191,6 +191,9 @@ object Motion : Choreographer.FrameCallback {
             }
         }
 
+    /** How long to wait for something that should stay [ms] on screen: far longer while a camera holds the clock. */
+    fun stay(ms: Long) = if (hand) ms * 25 else ms
+
     /** One step of [dt] seconds while [hand] holds the clock. */
     fun turn(dt: Float) {
         if (hand && running) step(dt)

@@ -6,6 +6,7 @@ HERE=$(dirname "$0")
 mkdir -p "$OUT"; set -x
 adb() { timeout "${T:-30}" "$(type -P adb)" "$@" < /dev/null; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.8; done; }
+back() { adb shell am start -n $P/.HomeActivity > /dev/null; sleep 6; }
 U=19 D=20 L=21 R=22 OK=23 BACK=4
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" > /dev/null; }
 T=200 adb install -r -g "$APK" || exit 1
@@ -25,10 +26,9 @@ prefs() {
     wall=*) W=${s#*=};;
     ask) N='<string name="profiles">'$PEOPLE'</string>';;
     line) MORE="$MORE<string name=\"keyboard.layout\">line</string>";;
-    old=*) MORE="$MORE${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>";;
   esac; done
   [ -n "$ADDON" ] && MORE="$MORE${M}cinema.addons\">[{&quot;url&quot;:&quot;http://10.0.2.2:8098/manifest.json&quot;,&quot;from&quot;:&quot;&quot;,&quot;manifest&quot;:$ADDON}]</string>"
-  echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map><boolean name=\"setup.done\" value=\"true\" /><string name=\"glass.quality\">ultra</string><string name=\"glass.engine\">shader</string><boolean name=\"boost.auto\" value=\"false\" /><boolean name=\"update.auto\" value=\"false\" /><int name=\"main/saver.after\" value=\"0\" /><boolean name=\"main/sounds\" value=\"false\" />${M}home.recent\">gen:cinema&#10;gen:settings&#10;gen:search</string>${M}home.wallpaper\">$W</string>$N$MORE</map>" > /tmp/gen.xml
+  echo "<?xml version='1.0' encoding='utf-8' standalone='yes'?><map><boolean name=\"setup.done\" value=\"true\" /><string name=\"glass.quality\">ultra</string><string name=\"glass.engine\">shader</string><boolean name=\"boost.auto\" value=\"false\" /><boolean name=\"update.auto\" value=\"false\" /><int name=\"main/saver.after\" value=\"0\" /><boolean name=\"main/sounds\" value=\"false\" />${M}home.recent\">gen:cinema&#10;com.nuvio.tv&#10;org.jellyfin.androidtv&#10;org.videolan.vlc&#10;com.limelight&#10;gen:search</string>${M}home.wallpaper\">$W</string>$N$MORE</map>" > /tmp/gen.xml
   adb push /tmp/gen.xml /data/local/tmp/gen.xml
   adb shell chmod 644 /data/local/tmp/gen.xml
   adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cat /data/local/tmp/gen.xml > shared_prefs/gen.xml'"

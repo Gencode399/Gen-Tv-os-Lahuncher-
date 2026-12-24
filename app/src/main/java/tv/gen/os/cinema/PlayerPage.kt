@@ -629,7 +629,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         if (next != null) offer(false)
         hud.to(1f)
         removeCallbacks(hide)
-        postDelayed(hide, 5000)
+        postDelayed(hide, Motion.stay(5000))
         stage.refreshBack()
     }
 
@@ -674,7 +674,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
                 if (zone != Zone.FILM) {
                     removeCallbacks(hide)
-                    postDelayed(hide, 5000)
+                    postDelayed(hide, Motion.stay(5000))
                     return super.dispatchKeyEvent(e)
                 }
                 if (first) next.let { n -> if (n != null) follow()?.let { goOn(it) } else toggle() }

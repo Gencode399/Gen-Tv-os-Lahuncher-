@@ -6,6 +6,7 @@ on:
     paths: ["film/todo"]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: film-${{ github.ref }}
   cancel-in-progress: true
@@ -17,14 +18,14 @@ jobs:
       - uses: actions/checkout@v5
       - id: t
         run: |
-          echo "todo=$(tr '\n' ' ' < film/todo)" >> $GITHUB_OUTPUT
-          echo "scenes=$(tr ' ' '\n' < film/todo | sed '1,/^capture$/d' | grep . | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
+          echo "todo=$(awk '{print $1}' film/todo | tr '\n' ' ')" >> $GITHUB_OUTPUT
+          echo "scenes=$(sed -n 's/^capture //p' film/todo | tr ' ' '\n' | grep . | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
 
   scout:
     needs: plan
     if: contains(needs.plan.outputs.todo, 'scout')
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
@@ -37,11 +38,31 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: "films-${{ matrix.part }}", path: films, compression-level: 0 }
 
+  library:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'library')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
+          pip install --break-system-packages -q pillow
+          python3 -u film/library.py make library > library.log 2>&1 || true
+          ls -la library >> library.log
+          mkdir look; mv library/sheet-*.jpg look || true
+          montage library/*-poster.jpg -resize 300x -geometry +6+6 -tile 7x look/posters.jpg
+          montage $(ls library/*.jpg | grep -v poster) -resize 640x -geometry +6+6 -tile 4x look/wide.jpg
+          tools/return.sh library library.log look
+      - uses: actions/upload-artifact@v5
+        with: { name: library, path: library, compression-level: 0 }
+
   build:
     needs: plan
     if: contains(needs.plan.outputs.todo, 'capture')
     runs-on: ubuntu-latest
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v5
@@ -56,10 +77,11 @@ jobs:
         with: { name: film-app, path: app/build/outputs/apk/debug/app-debug.apk }
 
   capture:
-    needs: [plan, build]
+    needs: [plan, build, library]
+    if: always() && needs.build.result == 'success' && needs.library.result != 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 340
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     strategy: { fail-fast: false, matrix: { scene: "${{ fromJSON(needs.plan.outputs.scenes) }}" } }
     env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
     steps:
@@ -69,7 +91,9 @@ jobs:
       - name: Free software for the Home Screen
         run: |
           mkdir -p apps; cd apps
-          for r in jellyfin/jellyfin-androidtv moonlight-stream/moonlight-android tapframe/NuvioTV; do gh release download -R $r -p '*.apk' || gh release view -R $r | head -40 || true; done
+          gh release download -R jellyfin/jellyfin-androidtv -p '*-release.apk'
+          gh release download -R moonlight-stream/moonlight-android -p '*nonRoot-release.apk'
+          gh release download -R tapframe/NuvioTV -p '*full-x86-release.apk'
           curl -sfLO https://get.videolan.org/vlc-android/3.6.5/VLC-Android-3.6.5-x86.apk || true
           ls -la
       - name: Start Android TV in 4K
@@ -90,7 +114,9 @@ jobs:
           $ANDROID_HOME/platform-tools/adb shell wm size; $ANDROID_HOME/platform-tools/adb shell wm density
       - name: Film
         run: |
-          [ -f film/library.py ] && { nohup python3 film/library.py > library.log 2>&1 & sleep 5; }
+          film/fetch.sh library library
+          nohup python3 film/library.py serve library > library.log 2>&1 &
+          sleep 3
           PATH=$ANDROID_HOME/platform-tools:$PATH film/capture.sh app-debug.apk raw ${{ matrix.scene }} > capture.log 2>&1
       - name: Return a look at it
         if: always()

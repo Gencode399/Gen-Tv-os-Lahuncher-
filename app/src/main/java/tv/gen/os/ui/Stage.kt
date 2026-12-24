@@ -405,7 +405,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
                 removeView(p)
                 if (note === p) note = null
             }
-        }, 3200)
+        }, Motion.stay(3200))
     }
 
     /** Asks Android to make Gen TV OS the Home app, and says so when the TV does not allow it. */

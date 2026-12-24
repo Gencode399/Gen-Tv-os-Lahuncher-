@@ -1,4 +1,9 @@
 # name | settings | walk before the film starts (real time) | pictures | keys: picture:step;... | place in the played film (ms)
-home     | wall=alpine   |  | 330 | 40:R;75:R;110:R;150:L;185:D;230:R;275:U
-control  | wall=alpine   |  | 270 | 20:go/control;110:D;140:R;170:D;210:B
-switcher | wall=aurora   |  | 240 | 15:go/switcher;90:L;140:L;190:B
+home     | wall=alpine | go cinema; sleep 14; back    | 420 | 40:R;80:R;125:L;170:L;225:O;330:R;365:R |
+control  | wall=alpine |                              | 270 | 15:go/control;80:D;115:R;150:D;215:B |
+switcher | wall=aurora |                              | 270 | 15:go/switcher;75:L;105:L;135:L;165:L;225:B |
+profiles | wall=dunes ask |                           | 270 | 40:R;75:R;110:L;150:L;195:O |
+cinema   | wall=alpine | go cinema; sleep 14          | 420 | 40:R;75:R;110:R;150:D;190:R;225:R;270:O |
+keyboard | wall=aurora | go search; sleep 5           | 240 | 10:D;22:R;34:R;46:O;58:U;70:R;82:O;94:D;104:L;114:L;124:L;136:O |
+player   | wall=alpine | go "play:http://10.0.2.2:8098/played.mp4#Singularity"; sleep 12 | 420 | 100:U;190:U;225:R;255:R;330:B;345:B | 204000
+boost    | wall=alpine | go settings/boost; sleep 4   | 240 | 30:O |

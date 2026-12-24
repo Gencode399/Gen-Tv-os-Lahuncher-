@@ -12,6 +12,7 @@ import android.view.PixelCopy
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
@@ -91,19 +92,36 @@ class FilmCamera : BroadcastReceiver() {
             }
             act(n)
             Motion.turn(1 / 60f)
-            var wait = 0L
-            if (film != null) {
-                (film.tag as? ExoPlayer)?.let {
-                    it.setSeekParameters(SeekParameters.EXACT)
-                    it.seekTo(play + n * 1000L / 60)
-                }
-                wait = 320
-            }
-            Os.main.postDelayed({
+            val look = {
                 root.invalidate()
                 root.viewTreeObserver.registerFrameCommitCallback { Os.main.post { shoot(n, 0) } }
-            }, wait)
+            }
+            val player = film?.tag as? ExoPlayer ?: return look()
+            // The film has 24 pictures a second: only go on when the next one is due, and wait until it is on screen.
+            val picture = (play + n * 1000L / 60) * 24 / 1000
+            if (picture == shown) return look()
+            shown = picture
+            var done = false
+            var eye: Player.Listener? = null
+            val go = { late: Boolean ->
+                if (!done) {
+                    done = true
+                    eye?.let(player::removeListener)
+                    if (late) log("$name $n: the film was late")
+                    Os.main.postDelayed(look, 50)
+                }
+            }
+            eye = object : Player.Listener {
+                override fun onRenderedFirstFrame() = go(false)
+            }
+            player.addListener(eye)
+            player.setSeekParameters(SeekParameters.EXACT)
+            player.setPlaybackSpeed(0.1f)
+            player.seekTo(picture * 1000 / 24 + 12)
+            Os.main.postDelayed({ go(true) }, 4000)
         }
+
+        private var shown = -1L
 
         private fun shoot(n: Int, tries: Int) {
             if (film == null) return window(n, tries)
