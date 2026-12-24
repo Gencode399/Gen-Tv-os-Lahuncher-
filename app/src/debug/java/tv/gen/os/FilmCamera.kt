@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.util.Log
 import android.view.KeyEvent
 import android.view.PixelCopy
@@ -47,7 +46,6 @@ class FilmCamera : BroadcastReceiver() {
         private val pool = ArrayBlockingQueue<Bitmap>(3)
         private val disk = Executors.newFixedThreadPool(2)
         private val film: SurfaceView? = if (play >= 0) find(root) else null
-        private val picture = film?.let { Bitmap.createBitmap(it.width, it.height, Bitmap.Config.ARGB_8888) }
         private val up = HashMap<Int, Int>()
 
         private fun find(v: View): SurfaceView? = if (v is SurfaceView) v else (v as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
@@ -100,42 +98,33 @@ class FilmCamera : BroadcastReceiver() {
                 root.viewTreeObserver.registerFrameCommitCallback { Os.main.post { shoot(n, 0) } }
             }
             val player = film?.tag as? ExoPlayer ?: return look()
-            // The film has 24 pictures a second: only go on when the next one is due, and wait until it is on screen.
+            // The film has 24 pictures a second. The glass and the clock follow it; a slow decoder is not waited for long.
             val picture = (play + n * 1000L / 60) * 24 / 1000
             if (picture == shown) return look()
             shown = picture
             var done = false
             var eye: Player.Listener? = null
-            val go = { late: Boolean ->
+            val go = {
                 if (!done) {
                     done = true
                     eye?.let(player::removeListener)
-                    if (late) log("$name $n: the film was late, state ${player.playbackState} ${player.playerError?.errorCodeName}")
                     Os.main.postDelayed(look, 50)
                 }
             }
             eye = object : Player.Listener {
-                override fun onRenderedFirstFrame() = go(false)
+                override fun onRenderedFirstFrame() = go()
             }
             player.addListener(eye)
             player.setSeekParameters(SeekParameters.EXACT)
             player.setPlaybackSpeed(0.02f)
             player.seekTo(picture * 1000 / 24 + 12)
-            Os.main.postDelayed({ go(true) }, 12000)
+            Os.main.postDelayed({ go() }, 1500)
         }
 
         private var shown = -1L
 
         private fun shoot(n: Int, tries: Int) {
-            if (film == null) return window(n, tries)
-            PixelCopy.request(film, picture!!, { r ->
-                if (r != PixelCopy.SUCCESS) log("$name $n: film copy $r")
-                window(n, tries)
-            }, Os.main)
-        }
-
-        private fun window(n: Int, tries: Int) {
-            val b = pool.poll() ?: return Os.main.postDelayed({ window(n, tries) }, 20).let {}
+            val b = pool.poll() ?: return Os.main.postDelayed({ shoot(n, tries) }, 20).let {}
             PixelCopy.request(a.window, b, { r ->
                 if (r != PixelCopy.SUCCESS) {
                     pool.put(b)
@@ -143,15 +132,10 @@ class FilmCamera : BroadcastReceiver() {
                     if (tries < 5) Os.main.postDelayed({ shoot(n, tries + 1) }, 100) else frame(n + 1)
                     return@request
                 }
-                val whole = if (film == null) b else Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888).also {
-                    val c = Canvas(it)
-                    c.drawColor(0xff000000.toInt())
-                    val at = IntArray(2).also(film::getLocationInWindow)
-                    c.drawBitmap(picture!!, null, android.graphics.Rect(at[0], at[1], at[0] + film.width, at[1] + film.height), null)
-                    c.drawBitmap(b, 0f, 0f, null)
-                }
                 disk.execute {
-                    File(dir, "%05d.jpg".format(n)).outputStream().buffered().use { whole.compress(Bitmap.CompressFormat.JPEG, 97, it) }
+                    // The film itself lies in a hole of the window: film/library.py puts its true picture there afterwards.
+                    val (kind, how) = if (film == null) "jpg" to Bitmap.CompressFormat.JPEG else "png" to Bitmap.CompressFormat.PNG
+                    File(dir, "%05d.$kind".format(n)).outputStream().buffered().use { b.compress(how, 97, it) }
                     pool.put(b)
                 }
                 if (n % 20 == 0) log("$name $n")

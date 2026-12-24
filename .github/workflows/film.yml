@@ -121,6 +121,7 @@ jobs:
           $ANDROID_HOME/platform-tools/adb shell wm size; $ANDROID_HOME/platform-tools/adb shell wm density
       - name: Film
         run: |
+          pip install --break-system-packages -q pillow
           film/fetch.sh library library
           nohup python3 film/library.py serve library > library.log 2>&1 &
           sleep 3

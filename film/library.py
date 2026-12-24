@@ -82,6 +82,25 @@ def make(d):
     for f in d.glob("*-tall.jpg"): f.unlink()
 
 
+def under(d, scene, play):
+    """Lays the pictures of the played film under the captured controls, each one exactly where 60 pictures a second need it."""
+    from concurrent.futures import ProcessPoolExecutor
+    ui = sorted(scene.glob("*.png")); at = [(play + int(p.stem) * 1000 // 60) * 24 // 1000 for p in ui]
+    raw = d / "pictures"; raw.mkdir(exist_ok=True)
+    run("ffmpeg", "-v", "error", "-y", "-i", str(d / "played.mp4"), "-vf", f"select=between(n\\,{at[0]}\\,{at[-1]})", "-fps_mode", "passthrough", "-start_number", str(at[0]), "-q:v", "1", "-qmin", "1", str(raw / "%05d.jpg"))
+    with ProcessPoolExecutor() as e: list(e.map(lay, ui, [raw / f"{n:05d}.jpg" for n in at]))
+    print(len(ui), "controls over pictures", at[0], "to", at[-1])
+
+
+def lay(ui, picture):
+    from PIL import Image
+    top = Image.open(ui).convert("RGBA"); film = Image.open(picture).convert("RGB")
+    h = round(film.height * top.width / film.width)
+    if film.width != top.width: film = film.resize((top.width, h), Image.LANCZOS)
+    base = Image.new("RGBA", top.size, (0, 0, 0, 255)); base.paste(film, (0, (top.height - h) // 2))
+    Image.alpha_composite(base, top).convert("RGB").save(ui.with_suffix(".jpg"), quality=96, subsampling=0); ui.unlink()
+
+
 HOST = "http://10.0.2.2:8098/"
 
 
@@ -133,4 +152,5 @@ class Serve(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     folder = pathlib.Path(sys.argv[2])
     if sys.argv[1] == "make": make(folder)
+    elif sys.argv[1] == "under": under(folder, pathlib.Path(sys.argv[3]), int(sys.argv[4]))
     else: http.server.ThreadingHTTPServer(("0.0.0.0", 8098), functools.partial(Serve, directory=str(folder))).serve_forever()

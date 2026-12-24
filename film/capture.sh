@@ -65,6 +65,7 @@ for want in "$@"; do
     adb logcat -d -s GenFilm | tail -6
     T=900 adb pull "/sdcard/Android/data/$P/files/film/$name" "$OUT/$name"
     adb shell rm -rf "/sdcard/Android/data/$P/files/film/$name"
+    [ -n "$(trim "$play")" ] && python3 "$HERE/library.py" under library "$OUT/$name" "$(trim "$play")"
   done < <(grep -v '^#' "$HERE/shots.txt")
 done
 adb logcat -d | grep -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" | head -5
