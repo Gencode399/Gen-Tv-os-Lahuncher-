@@ -898,7 +898,9 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         fun tab(name: Int, make: () -> View) {
             val i = tabs.size
             val b = GlassButton(context, ground, 0, context.getString(name)) {
-                if (this.tab == i) closePanel() else {
+                // Moving to a tab has opened it already; pressing leads into it.
+                if (this.tab == i && !Touch.active && stops().isNotEmpty()) enter(Zone.PANEL)
+                else if (this.tab == i) closePanel() else {
                     openPanel(i)
                     zone = Zone.TABS
                 }
@@ -1011,8 +1013,6 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
     private fun size(v: VideoSize) {
         if (v.width == 0 || v.height == 0 || width == 0) return
         shape = v
-        // From Android 12 on the system scales the film by the size it was told, and some decoders tell a changed one too late.
-        if (android.os.Build.VERSION.SDK_INT >= 31) surface.holder.setFixedSize(v.width, v.height)
         val ratio = v.width * v.pixelWidthHeightRatio / v.height
         val screen = width.toFloat() / height
         val wide = ratio > screen
@@ -1026,7 +1026,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
     }
 
     override fun onCues(group: CueGroup) {
-        captions.text = captionLook.boxed(group.cues.mapNotNull { it.text }.joinToString("\n"))
+        captions.text = captionLook.boxed(group.cues.mapNotNull { it.text?.toString() }.distinct().joinToString("\n"))
     }
 
     override fun onIsPlayingChanged(playing: Boolean) {
