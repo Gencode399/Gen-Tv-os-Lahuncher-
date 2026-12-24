@@ -212,7 +212,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
         name.text = t.name
         facts.text = t.facts
         story.text = t.description
-        if (t.background.isNotEmpty()) backdrop.show(t.id) { Art.of(t.id, Images.load(t.background, 1280)) }
+        if (t.background.isNotEmpty()) backdrop.show(t.id) { Art.of(t.id, Images.load(t.background, Art.wide)) }
     }
 
     // Sidebar ------------------------------------------------------------------------------------
@@ -635,7 +635,7 @@ class DetailPage(
             scene = ground
             dim = 0.3f
         }
-        if (title.background.isNotEmpty()) back.show(title.id) { Art.of(title.id, Images.load(title.background, 1280)) }
+        if (title.background.isNotEmpty()) back.show(title.id) { Art.of(title.id, Images.load(title.background, Art.wide)) }
         ground.fill(back)
         fill(ground)
         fill(Shade(context, 0.75f, 0.8f, 0.5f))

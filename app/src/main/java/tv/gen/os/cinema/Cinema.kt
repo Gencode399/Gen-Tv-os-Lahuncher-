@@ -129,7 +129,7 @@ object Cinema {
     private const val LINK = "https://link.stremio.com/api/v2"
 
     class Hero(val key: String, val title: String, val note: String, private val url: String) {
-        fun art() = Art.of("c:$key", Images.load(url, 1280))
+        fun art() = Art.of("c:$key", Images.load(url, Art.wide))
     }
 
     /** Artwork for the Top Shelf, filled once the first catalog has loaded. */

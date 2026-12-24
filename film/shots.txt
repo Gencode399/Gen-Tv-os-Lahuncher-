@@ -1,0 +1,4 @@
+# name | settings | walk before the film starts (real time) | pictures | keys: picture:step;... | place in the played film (ms)
+home     | wall=alpine   |  | 330 | 40:R;75:R;110:R;150:L;185:D;230:R;275:U
+control  | wall=alpine   |  | 270 | 20:go/control;110:D;140:R;170:D;210:B
+switcher | wall=aurora   |  | 240 | 15:go/switcher;90:L;140:L;190:B

@@ -21,7 +21,8 @@ import tv.gen.os.ui.Stage
 
 /** The only activity. Android starts it for the Home button; everything inside is drawn by [Stage]. */
 class HomeActivity : Activity() {
-    private lateinit var stage: Stage
+    internal lateinit var stage: Stage
+        private set
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -135,7 +136,8 @@ class HomeActivity : Activity() {
 
     companion object {
         private const val GO = "tv.gen.os.GO"
-        private var current: HomeActivity? = null
+        internal var current: HomeActivity? = null
+            private set
 
         /** True when the launcher is in front and showed its own Control Center. */
         @JvmStatic

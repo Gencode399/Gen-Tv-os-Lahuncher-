@@ -281,6 +281,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
             .build()
         player.addListener(this)
         player.setVideoSurfaceView(surface)
+        if (tv.gen.os.BuildConfig.DEBUG) surface.tag = player // For the film camera.
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setPreferredTextLanguage(language).build()
         player.playWhenReady = true
         keepScreenOn = true

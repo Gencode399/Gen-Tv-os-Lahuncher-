@@ -181,20 +181,44 @@ object Motion : Choreographer.FrameCallback {
         loops -= l
     }
 
+    /** The film camera of debug builds turns the clock itself, one picture at a time (src/debug/FilmCamera.kt). */
+    var hand = false
+        set(on) {
+            field = on
+            if (!on && running) {
+                last = 0L
+                next()
+            }
+        }
+
+    /** One step of [dt] seconds while [hand] holds the clock. */
+    fun turn(dt: Float) {
+        if (hand && running) step(dt)
+    }
+
     private fun wake() {
         if (running) return
         running = true
         last = 0L
-        Choreographer.getInstance().postFrameCallback(this)
+        next()
+    }
+
+    private fun next() {
+        if (!hand) Choreographer.getInstance().postFrameCallback(this)
     }
 
     override fun doFrame(now: Long) {
+        if (hand) return
         val raw = if (last == 0L) 1 / 60f else (now - last) / 1e9f
         if (last != 0L) Glass.pacing(raw)
         last = now
         // The exact solution stays right over long steps, so on a slow TV everything still arrives in time.
         // The limit only keeps a single hiccup from swallowing a whole animation.
-        val dt = raw.coerceIn(0.001f, 0.15f)
+        step(raw.coerceIn(0.001f, 0.15f))
+        if (running) next()
+    }
+
+    private fun step(dt: Float) {
         if (loops.isNotEmpty()) for (l in loops.toList()) l(dt)
         val n = active.size
         val m = bodies.size
@@ -205,7 +229,6 @@ object Motion : Choreographer.FrameCallback {
         settle()
         Glass.sync()
         if (active.isEmpty() && bodies.isEmpty() && loops.isEmpty()) running = false
-        else Choreographer.getInstance().postFrameCallback(this)
     }
 
     /** Lets go of what came to rest and closes the gaps, keeping the order. */
