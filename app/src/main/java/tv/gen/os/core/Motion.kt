@@ -191,6 +191,13 @@ object Motion : Choreographer.FrameCallback {
             }
         }
 
+    /** The time of day; it stands still while a camera takes minutes over a few seconds. */
+    val clock: Long get() {
+        if (!hand) stopped = System.currentTimeMillis()
+        return stopped
+    }
+    private var stopped = 0L
+
     /** How long to wait for something that should stay [ms] on screen: far longer while a camera holds the clock. */
     fun stay(ms: Long) = if (hand) ms * 25 else ms
 

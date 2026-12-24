@@ -8,7 +8,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: film-${{ github.ref }}
+  group: film-${{ github.sha }} # Runs beside each other: one may repair parts while another still makes the rest.
   cancel-in-progress: true
 jobs:
   plan:

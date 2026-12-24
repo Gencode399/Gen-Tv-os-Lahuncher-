@@ -737,7 +737,7 @@ class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel
 object Clock {
     fun now(ctx: Context): String {
         val pattern = if (Os.store[Prefs.clock24]) "HH:mm" else "h:mm a"
-        return java.text.SimpleDateFormat(pattern, ctx.resources.configuration.locales[0]).format(java.util.Date())
+        return java.text.SimpleDateFormat(pattern, ctx.resources.configuration.locales[0]).format(java.util.Date(tv.gen.os.core.Motion.clock))
     }
 
     fun date(ctx: Context): String {

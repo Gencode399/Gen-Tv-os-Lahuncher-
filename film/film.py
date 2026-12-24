@@ -241,7 +241,7 @@ def wall(o, t, u):
     for n, first, x, y in spots:
         a = x * 27.0; r = 380.0
         rise = settle((t - .12 * abs(x) - .22 * y) / 1.1)
-        o.tv(scene(n, first + t * 60), (r * math.sin(math.radians(a)), y * 100 - 40 * (1 - rise) * (y + abs(x) > 0), r * (1 - math.cos(math.radians(a)))), -a, 1 if y + abs(x) == 0 else rise, foot=y == 0)
+        o.tv(scene(n, first + t * 60), (r * math.sin(math.radians(a)), y * (100 + 70 * (1 - rise)), r * (1 - math.cos(math.radians(a)))), -a, 1 if y + abs(x) == 0 else rise, foot=y == 0)
     o.stage(); o.add("look", .06, 1 - step(4.05, 4.5, t))
 
 
