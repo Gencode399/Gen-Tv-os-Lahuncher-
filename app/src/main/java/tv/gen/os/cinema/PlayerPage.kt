@@ -1031,7 +1031,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
     }
 
     override fun onIsPlayingChanged(playing: Boolean) {
-        if (started) wake()
+        if (started && !Motion.hand) wake()
     }
 
     override fun onPlayWhenReadyChanged(play: Boolean, reason: Int) {

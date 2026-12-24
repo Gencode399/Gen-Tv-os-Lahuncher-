@@ -83,7 +83,7 @@ jobs:
 
   capture:
     needs: [plan, build, library]
-    if: always() && needs.build.result == 'success' && needs.library.result != 'failure'
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.library.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
     permissions: { contents: write, actions: read }
@@ -168,7 +168,7 @@ jobs:
 
   render:
     needs: [plan, studio, capture]
-    if: always() && contains(needs.plan.outputs.todo, 'render') && needs.studio.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped')
+    if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'render') && needs.studio.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy: { fail-fast: false, matrix: { p: "${{ fromJSON(needs.plan.outputs.parts || '[]') }}" } }
@@ -193,7 +193,7 @@ jobs:
   # join <width> <parts>
   join:
     needs: [plan, studio, render]
-    if: always() && contains(needs.plan.outputs.todo, 'join') && needs.studio.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped')
+    if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'join') && needs.studio.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
     permissions: { contents: write, actions: read }
