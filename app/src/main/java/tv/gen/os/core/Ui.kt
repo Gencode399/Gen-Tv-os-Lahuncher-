@@ -13,6 +13,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import kotlin.math.min
 import kotlin.math.roundToInt
+import tv.gen.os.BuildConfig
 
 /**
  * Every measurement in Gen TV OS is written for a 1920 x 1080 canvas and scaled to the panel,
@@ -33,14 +34,17 @@ object Ui {
 
     private var pixels = 0L
 
+    /** Android TV draws interfaces in 1080p even on 4K panels. The film camera of debug builds asks for a window twice as large. */
+    val zoom get() = if (BuildConfig.DEBUG && Os.store.raw("film.zoom") == "2") 2 else 1
+
     /** Returns true when the screen changed since the last call. */
     @Suppress("DEPRECATION")
     fun measure(ctx: Context): Boolean {
         val m = DisplayMetrics()
         ctx.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealMetrics(m)
         // The interface is always landscape, also when it starts before the screen has turned.
-        val w = maxOf(m.widthPixels, m.heightPixels)
-        val h = min(m.widthPixels, m.heightPixels)
+        val w = maxOf(m.widthPixels, m.heightPixels) * zoom
+        val h = min(m.widthPixels, m.heightPixels) * zoom
         scale = min(w / 1920f, h / 1080f)
         width = w / scale
         height = h / scale

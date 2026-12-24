@@ -116,8 +116,7 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -partition-size 8192 > emulator.log 2>&1 &
           timeout 600 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 25
-          # Android TV draws its interface in 1080p, whatever the panel is.
-          $ANDROID_HOME/platform-tools/adb shell wm size 3840x2160; $ANDROID_HOME/platform-tools/adb shell wm density 640; sleep 15
+          $ANDROID_HOME/platform-tools/adb shell wm density 640; sleep 15 # The size stays 1080p whatever one asks for; see zoom in Ui.kt.
           $ANDROID_HOME/platform-tools/adb shell wm size; $ANDROID_HOME/platform-tools/adb shell wm density
       - name: Film
         run: |
@@ -134,9 +133,10 @@ jobs:
           N=$(ls raw/$S | wc -l); echo "$N pictures" >> capture.log
           montage $(ls raw/$S/*.jpg | awk -v n=$N 'NR % int(n / 24 + 1) == 1') -resize 640x -geometry +4+4 -tile 4x look/$S.jpg
           cp raw/$S/$(printf %05d $((N / 2))).jpg look/$S-4k.jpg
-          SIZE=$(identify -format %wx%h look/$S-4k.jpg); echo "$SIZE" >> capture.log; [ "$SIZE" = 3840x2160 ] || echo "::error::$S is only $SIZE"
+          SIZE=$(identify -format %wx%h look/$S-4k.jpg); echo "$SIZE" >> capture.log; [ "$SIZE" = 3840x2160 ] || { echo "::error::$S is only $SIZE"; BAD=1; }
           ffmpeg -v error -framerate 60 -i raw/$S/%05d.jpg -vf scale=960:-2 -c:v libx264 -crf 26 -pix_fmt yuv420p look/$S.mp4
           tools/return.sh cap-$S capture.log setup.log emulator.log library.log look || true
+          [ -z "$BAD" ]
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "raw-${{ matrix.scene }}", path: raw, compression-level: 0 }

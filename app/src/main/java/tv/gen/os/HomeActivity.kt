@@ -43,6 +43,10 @@ class HomeActivity : Activity() {
         Ui.measure(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
+        if (Ui.zoom > 1) {
+            window.setGravity(android.view.Gravity.TOP or android.view.Gravity.LEFT)
+            window.setLayout((Ui.width * Ui.scale).toInt(), (Ui.height * Ui.scale).toInt())
+        }
         fullscreen()
         stage = Stage(this) { recreate() }
         setContentView(stage)
