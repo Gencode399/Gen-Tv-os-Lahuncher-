@@ -171,7 +171,7 @@ jobs:
     if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'render') && needs.studio.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 340
-    strategy: { fail-fast: false, matrix: { p: "${{ fromJSON(needs.plan.outputs.parts || '[]') }}" } }
+    strategy: { fail-fast: false, max-parallel: 18, matrix: { p: "${{ fromJSON(needs.plan.outputs.parts || '[]') }}" } }
     env: { GH_TOKEN: "${{ github.token }}", W: "${{ needs.plan.outputs.width }}", N: "${{ needs.plan.outputs.samples }}" }
     steps:
       - uses: actions/checkout@v5
