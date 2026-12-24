@@ -53,7 +53,7 @@ object Os {
             profiles = Profiles(store)
             booted = true
         },
-        Core.Service("screen", R.string.core_screen, state = { "${Ui.width.roundToInt()} × ${Ui.height.roundToInt()}" }) {
+        Core.Service("screen", R.string.core_screen, listOf("store"), state = { "${Ui.width.roundToInt()} × ${Ui.height.roundToInt()}" }) {
             Ui.measure(app)
             Touch.detect(app)
         },

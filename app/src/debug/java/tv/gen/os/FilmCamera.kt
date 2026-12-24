@@ -68,7 +68,8 @@ class FilmCamera : BroadcastReceiver() {
                 else -> if (s.startsWith("go/settings")) a.stage.openSettings(s.removePrefix("go/settings").trimStart('/'))
                 else KEYS[s]?.let {
                     key(it, KeyEvent.ACTION_DOWN)
-                    up[n + 1] = it // Drawing is slow, and a key held for half a second means something else.
+                    // Drawing a picture can take longer than a long press, which means something else.
+                    if (s == "O") key(it, KeyEvent.ACTION_UP) else up[n + 1] = it
                 } ?: log("unknown step $s")
             }
         }
