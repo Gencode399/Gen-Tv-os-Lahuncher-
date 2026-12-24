@@ -417,6 +417,11 @@ internal class Strip(ctx: Context) : HorizontalScrollView(ctx) {
         clipToPadding = false
         isHorizontalFadingEdgeEnabled = true
         setFadingEdgeLength(50.ui)
+        // Cards end where the sheet of glass they lie on ends, round corners included.
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(2.ui, 2.ui, v.width - 2.ui, v.height - 2.ui, 46.u)
+        }
+        clipToOutline = true
         addView(row, LayoutParams(-2, -1))
     }
 
