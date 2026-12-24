@@ -3,13 +3,40 @@
 
   scout.py <folder> <number of machines> <this machine>
 """
-import json, pathlib, subprocess, sys, urllib.parse, urllib.request
+import json, pathlib, subprocess, sys, time, urllib.parse, urllib.request
 
 WHO = {"User-Agent": "GenTVOSFilm/1.0 (https://github.com/Gencode399/Gen-Tv-os-Lahuncher-)"}
 API = "https://commons.wikimedia.org/w/api.php?format=json&"
-FILMS = ["Big Buck Bunny", "Sintel", "Tears of Steel", "Elephants Dream", "Cosmos Laundromat", "Spring Blender Open Movie", "Sprite Fright",
-         "Charge Blender Open Movie", "Coffee Run Blender", "Agent 327 Operation Barbershop", "Caminandes Llamigos", "Hero Blender Grease Pencil", "Wing It Blender", "Glass Half Blender",
-         "Caminandes Gran Dillama", "The Daily Dweebs", "Singularity Blender", "Project Gold Blender", "Big Buck Bunny 4K"]
+# What to look for, and a word that has to be in the name of the file.
+FILMS = {
+    "big-buck-bunny": (["Big Buck Bunny 4K", "Big Buck Bunny"], "bunny"),
+    "cosmos-laundromat": (["Cosmos Laundromat First Cycle", "Cosmos Laundromat"], "cosmos"),
+    "spring": (["Spring Blender Open Movie full movie", "Spring Blender animated short"], "spring"),
+    "sprite-fright": (["Sprite Fright Blender Open Movie full movie", "Sprite Fright"], "sprite"),
+    "charge": (["CHARGE Blender Open Movie full movie", "Charge Blender Studio"], "charge"),
+    "agent-327": (["Agent 327 Operation Barbershop", "Agent 327 Blender"], "327"),
+    "caminandes": (["Caminandes 3 Llamigos", "Caminandes"], "caminandes"),
+    "elephants-dream": (["Elephants Dream 1080p", "Elephants Dream"], "elephant"),
+    "hero": (["HERO Blender Open Movie full movie", "Hero Blender Grease Pencil"], "hero"),
+    "wing-it": (["WING IT Blender Open Movie full movie", "Wing It Blender Studio"], "wing"),
+    "daily-dweebs": (["The Daily Dweebs Blender"], "dweebs"),
+    "project-gold": (["Project Gold Blender Studio", "Gold Blender Open Movie full movie"], "gold"),
+}
+
+
+def search(words):
+    for tries in range(4):
+        for kind in (" filetype:video", " filemime:webm", ""):
+            try:
+                r = get({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrsearch": words + kind, "gsrlimit": 20, "prop": "imageinfo", "iiprop": "url|size|extmetadata"})
+            except OSError as e:
+                print("  ", words + kind, e); time.sleep(15); continue
+            pages = [p for p in r.get("query", {}).get("pages", {}).values() if p["imageinfo"][0].get("duration", 0) > 40]
+            if pages:
+                return pages
+            print("  nothing for", words + kind, str(r)[:200])
+            time.sleep(5)
+    return []
 
 
 def get(q):
@@ -17,13 +44,16 @@ def get(q):
 
 
 out = pathlib.Path(sys.argv[1]); out.mkdir(exist_ok=True)
-for n, film in enumerate(FILMS):
+for n, (film, (asks, word)) in enumerate(FILMS.items()):
     if n % int(sys.argv[2]) != int(sys.argv[3]):
         continue
     print("==", film)
-    r = get({"action": "query", "generator": "search", "gsrnamespace": 6, "gsrsearch": film + " filetype:video", "gsrlimit": 12, "prop": "imageinfo", "iiprop": "url|size|extmetadata"})
-    pages = sorted(r.get("query", {}).get("pages", {}).values(), key=lambda p: -p["imageinfo"][0]["width"] * 10**6 - p["imageinfo"][0]["size"] / 1e6)
-    word = film.split()[0].lower()
+    pages = []
+    for words in asks:
+        pages = [p for p in search(words) if word in p["title"].lower()]
+        if pages:
+            break
+    pages.sort(key=lambda p: -p["imageinfo"][0]["width"] * 10**6 - p["imageinfo"][0]["size"] / 1e6)
     good = []
     for p in pages:
         i = p["imageinfo"][0]; m = i["extmetadata"]
@@ -33,7 +63,7 @@ for n, film in enumerate(FILMS):
     if not good:
         print("MISSING:", film); continue
     url, length = good[0]
-    f = out / (film.replace(" ", "-").lower() + ".webm")
+    f = out / (film + ".webm")
     try:
         urllib.request.install_opener(urllib.request.build_opener())
         with urllib.request.urlopen(urllib.request.Request(url, headers=WHO), timeout=60) as s, open(f, "wb") as d:
