@@ -1,3 +1,4 @@
-capture home player
-render 960 10 10
-join 960 10
+draft 960 10
+render 3840 14 40
+join 3840 40
+publish

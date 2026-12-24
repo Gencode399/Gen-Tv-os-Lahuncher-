@@ -144,7 +144,7 @@ jobs:
   # The models, the words, the music and the renderer: everything the pictures need besides the captured screens.
   studio:
     needs: plan
-    if: contains(needs.plan.outputs.todo, 'render') || contains(needs.plan.outputs.todo, 'join')
+    if: contains(needs.plan.outputs.todo, 'render') || contains(needs.plan.outputs.todo, 'join') || contains(needs.plan.outputs.todo, 'draft')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -190,6 +190,21 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: "part-${{ needs.plan.outputs.width }}-${{ matrix.p.part }}", path: "part-*.mkv", compression-level: 0 }
 
+  # draft <width> <parts>: joins parts that are there already, while others are still being made.
+  draft:
+    needs: [plan, studio]
+    if: contains(needs.plan.outputs.todo, 'draft')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: studio, path: studio }
+      - run: |
+          film/join.sh $(sed -n 's/^draft //p' film/todo) > run.log 2>&1 || true
+          cat run.log >> join.log; tools/return.sh draft join.log look
+
   # join <width> <parts>
   join:
     needs: [plan, studio, render]
@@ -203,22 +218,23 @@ jobs:
       - uses: actions/download-artifact@v6
         with: { name: studio, path: studio }
       - run: |
-          set -eo pipefail
-          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
-          J=($(sed -n 's/^join //p' film/todo)); W=${J[0]}
-          for ((i = 0; i < J[1]; i++)); do P=$(printf %02d $i); film/fetch.sh part-$W-$P parts; echo "file 'parts/part-$W-$P.mkv'" >> list; done
-          mkdir film-out look
-          C="-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv -movflags +faststart -c:a aac -b:a 320k"
-          IN="-v error -f concat -safe 0 -i list -i studio/music.wav -map 0:v -map 1:a"
-          if [ $W = 3840 ]; then
-            ffmpeg $IN -c:v libx265 -preset medium -crf 16 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=error:aq-mode=3:keyint=120 $C film-out/Gen-TV-OS-4K60-HEVC.mp4
-            ffmpeg $IN -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -profile:v high -level 5.2 -x264-params aq-mode=3 $C film-out/Gen-TV-OS-4K60.mp4
-            ffmpeg $IN -vf scale=1920:-2:flags=lanczos -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -x264-params aq-mode=3 $C film-out/Gen-TV-OS-1080p60.mp4
-          fi
-          ffmpeg $IN -vf scale=960:-2:flags=lanczos -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p $C look/film.mp4
-          for f in film-out/*.mp4 look/film.mp4; do echo "$f"; ffprobe -v error -count_packets -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,nb_read_packets:format=duration,size -of compact $f; done > join.log
-          ffmpeg -hide_banner -nostats -i studio/music.wav -af ebur128=peak=true -f null - 2>&1 | tail -14 >> join.log
-          for m in 0 1 2 3; do ffmpeg -v error -ss $((m * 15)) -t 15 -i look/film.mp4 -vf fps=4,scale=480:-2,tile=6x10 -frames:v 1 -q:v 3 look/sheet-$m.jpg; done
+          film/join.sh $(sed -n 's/^join //p' film/todo) || BAD=1
           tools/return.sh join join.log look
+          [ -z "$BAD" ]
       - uses: actions/upload-artifact@v5
         with: { name: film, path: film-out, compression-level: 0, if-no-files-found: ignore }
+
+  # Puts the newest finished film into a release of its own. A pre-release, so the app's updater never sees it.
+  publish:
+    needs: [plan, join]
+    if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'publish') && (needs.join.result == 'success' || needs.join.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          film/fetch.sh film out; ls -la out
+          [ $(ls out/*.mp4 | wc -l) = 3 ]
+          gh release delete film-1 --yes --cleanup-tag || true
+          gh release create film-1 out/*.mp4 --prerelease --target "$GITHUB_SHA" --title "Gen TV OS · Your TV. All new." --notes-file .github/film-notes.md
