@@ -118,7 +118,7 @@ jobs:
           B=$ANDROID_HOME/cmdline-tools/latest/bin I="system-images;android-34;android-tv;x86"
           yes | $B/sdkmanager emulator platform-tools "$I" > /dev/null
           echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_4k
-          printf 'hw.keyboard=yes\ndisk.dataPartition.size=16G\n' >> $ANDROID_AVD_HOME/tv.avd/config.ini
+          printf 'hw.keyboard=yes\nhw.cpu.ncore=4\ndisk.dataPartition.size=16G\n' >> $ANDROID_AVD_HOME/tv.avd/config.ini
           cat $ANDROID_AVD_HOME/tv.avd/config.ini
           mkdir -p ~/.android; $ANDROID_HOME/platform-tools/adb keygen ~/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
           nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -partition-size 8192 > emulator.log 2>&1 &

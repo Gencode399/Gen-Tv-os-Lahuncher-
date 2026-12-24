@@ -35,6 +35,15 @@ prefs() {
   adb shell am force-stop $P; sleep 1
   adb shell am start -n $P/.HomeActivity; sleep 9
 }
+# Lets Gen in once, as a person does in the setup, and leaves some apps waiting in the background.
+trust() {
+  go settings/boost; sleep 4; key $D $OK; sleep 3; key $OK; sleep 4
+  adb shell dumpsys window | grep mCurrentFocus | grep -qi usb && { key $OK $D $L; sleep 1; key $OK; }
+  sleep 14; adb exec-out screencap -p > "$OUT/trust-start.png"
+  adb shell run-as $P cat shared_prefs/gen.xml | grep -c access.trusted
+  for a in com.nuvio.tv org.jellyfin.androidtv org.videolan.vlc com.limelight; do adb shell monkey -p $a -c android.intent.category.LEANBACK_LAUNCHER 1 > /dev/null; sleep 9; done
+  back
+}
 trim() { echo "$1" | sed 's/^ *//; s/ *$//'; }
 for want in "$@"; do
   while IFS='|' read -r name set walk frames keys play; do
