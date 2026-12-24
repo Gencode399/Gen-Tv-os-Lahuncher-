@@ -58,6 +58,19 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: library, path: library, compression-level: 0 }
 
+  look:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'look')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
+          python3 -u film/library.py look sheets > look.log 2>&1 || true
+          tools/return.sh look look.log sheets
+
   build:
     needs: plan
     if: contains(needs.plan.outputs.todo, 'capture')

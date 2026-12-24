@@ -136,8 +136,8 @@ F = ("F#1", "F#2 C#3 A3 E4", "C#4 F#4 A4 C#5")
 bars = [None, None, None, D, A, B, G, D, F, G, D, A, B, G, D, A, G, D]
 
 # Bars 1 to 3: darkness, one low tone, and light touching glass.
-put(strings(hz("D2"), 11.5, 420, 5.0, 3.0), 0, 0.50, room=0.5)
-put(strings(hz("A2"), 10.5, 600, 5.0, 3.0), 1, 0.30, room=0.5)
+put(strings(hz("D2"), 11.5, 420, 5.0, 3.0), 0, 0.32, room=0.5)
+put(strings(hz("A2"), 10.5, 600, 5.0, 3.0), 1, 0.24, room=0.5)
 put(strings(hz("E4"), 7.0, 1500, 4.0, 2.5), 5, 0.10, room=0.7)
 for b, n, l, p in ((0.6, "A5", .10, -.5), (2.5, "E6", .07, .5), (3.75, "D6", .06, -.2), (5, "F#6", .075, .35), (6, "A6", .05, -.6), (6.75, "E6", .06, .6), (7.5, "B5", .07, 0), (8.25, "D7", .035, .4)):
     put(glass(hz(n)), b, l, p, 0.85)
@@ -146,7 +146,7 @@ for b, n, v in ((3, "D4", .42), (4.5, "A4", .40), (6, "E5", .46), (7, "F#5", .38
 put(breath(2.4, 7000), 12 - 3.2, 0.085, room=0.5)
 
 # Bar 4: the TV wakes. From here every bar has its chord.
-put(boom(1.0), 12, 0.62, room=0.45)
+put(boom(1.0), 12, 0.55, room=0.45)
 for i, c in enumerate(bars):
     if not c: continue
     beat, late = i * 4, i >= 10
@@ -155,7 +155,7 @@ for i, c in enumerate(bars):
         put(strings(hz(n), 4 * BEAT + 1.6, 1100 + 900 * late, 0.7, 1.7), beat, 0.155 * lift, room=0.45, late=-0.12)
     if late:
         put(strings(hz(c[1].split()[-1]) * 2, 4 * BEAT + 1.4, 2600, 1.0, 1.5), beat, 0.055, room=0.65, late=-0.1)
-    put(sub(hz(c[0]) * (2 if hz(c[0]) < 40 else 1), 4 * BEAT + 0.2), beat, 0.17 * lift, room=0.05)
+    put(sub(hz(c[0]) * (2 if hz(c[0]) < 40 else 1), 4 * BEAT + 0.2), beat, 0.075 * lift, room=0.05)
 # The melody, for the piano. (beat, tone, force)
 for b, n, v in ((12, "F#4", .55), (12, "D3", .5), (13.5, "E5", .5), (15, "D5", .42), (16, "C#5", .5), (16, "A3", .4), (17.5, "A4", .42), (19, "E5", .5),
                 (20, "D5", .55), (20, "B2", .45), (21.5, "F#5", .5), (23, "E5", .42), (24, "D5", .5), (24, "G3", .42), (26, "B4", .42), (27, "A4", .4),
@@ -165,7 +165,7 @@ for b, n, v in ((12, "F#4", .55), (12, "D3", .5), (13.5, "E5", .5), (15, "D5", .
                 (48, "B5", .7), (48, "B2", .58), (49.5, "A5", .58), (51, "F#5", .55), (52, "G5", .66), (52, "G3", .55), (53.5, "F#5", .55), (55, "D5", .55),
                 (56, "F#5", .68), (56, "D3", .58), (57.5, "A5", .6), (59, "D6", .6), (60, "C#6", .66), (60, "A3", .55), (61.5, "A5", .56), (63, "E5", .55),
                 (64, "D6", .74), (64, "G2", .62), (64, "B4", .5), (65.5, "B5", .58), (67, "A5", .58), (68, "F#5", .62), (68, "D3", .55), (69, "E5", .5), (69.5, "D5", .46)):
-    put(piano(hz(n), 5.0, v), b, 0.52, room=0.4, late=rng.uniform(0, 0.012))
+    put(piano(hz(n), 5.0, v), b, 0.66, room=0.4, late=rng.uniform(0, 0.012))
 # Plucks like drops, soft at first, then carrying everything.
 for i, c in enumerate(bars):
     if not c or i < 5: continue
@@ -173,14 +173,14 @@ for i, c in enumerate(bars):
     for k in range(8):
         b = i * 4 + k / 2
         if b >= 69.5: break
-        l = (0.022 + 0.02 * min(1, (i - 5) / 6)) * (1.35 if i >= 10 else 1) * (1.0 if k % 2 == 0 else 0.72)
+        l = (0.032 + 0.028 * min(1, (i - 5) / 6)) * (1.35 if i >= 10 else 1) * (1.0 if k % 2 == 0 else 0.72)
         for echo in range(3):
             put(pluck(hz(tones[(k * 3 + i) % 4]) * (2 if k % 3 == 2 else 1)), b + echo * 0.75, l * 0.45 ** echo, (-1) ** (k + echo) * (0.35 + 0.2 * echo), 0.45)
 # A heartbeat, from the middle on.
 for b in range(28, 70):
     late = b >= 40
     if late or b % 2 == 0:
-        put(kick(), b, 0.30 if late and b % 2 == 0 else 0.17, room=0.06)
+        put(kick(), b, 0.20 if late and b % 2 == 0 else 0.11, room=0.06)
     if late:
         t = np.arange(int(R * 0.09)) / R
         for h in (0.5, 0.75):
@@ -195,7 +195,7 @@ for b in (20, 26, 32, 37, 48, 52, 60):  # The cuts between scenes.
 
 # The end: silence, one line, the logo and its three tones.
 put(breath(1.6, 5000, back=True), 70, 0.05, room=0.8)
-put(strings(hz("D2"), 8.0, 380, 2.0, 3.0), 70, 0.30, room=0.5)
+put(strings(hz("D2"), 8.0, 380, 2.0, 3.0), 70, 0.18, room=0.5)
 put(strings(hz("A3"), 7.0, 900, 2.0, 3.0), 71, 0.10, room=0.6)
 put(boom(0.8), 73, 0.5, room=0.6)
 for b, n, v in ((73, "D3", .6), (73, "A4", .62), (73.75, "E5", .6), (74.5, "F#5", .66), (74.5, "D4", .5), (74.5, "D2", .55)):
@@ -226,4 +226,4 @@ fade = np.ones(N); fade[-int(R * 1.1):] = np.cos(np.linspace(0, np.pi / 2, int(R
 mix *= fade[:, None]
 mix /= np.abs(mix).max()
 mix = np.tanh(mix * 1.9) / np.tanh(1.9)  # A little glue, no clipping.
-wavfile.write(sys.argv[1], R, (mix / np.abs(mix).max() * 0.84 * 32767).astype(np.int16))
+wavfile.write(sys.argv[1], R, (mix / np.abs(mix).max() * 0.70 * 32767).astype(np.int16))

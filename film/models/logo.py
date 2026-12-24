@@ -8,7 +8,7 @@ from shapely.geometry import LineString, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
-HALF, THICK, BEVEL = 11.5, 24.0, 3.2
+HALF, THICK, BEVEL, DOME = 11.5, 24.0, 9.4, 8.6  # BEVEL: how far the rounding reaches in from the edge. DOME: how high it is.
 
 
 def arc(cx, cy, rx, ry, a0, sweep, n=128):
@@ -54,8 +54,8 @@ def orient_ring(r):
 
 def profile():
     """Height and inset of the rounded edge, from the back of the plate to its front."""
-    n = 7
-    side = [(THICK / 2 - BEVEL + BEVEL * math.sin(a), BEVEL - BEVEL * math.cos(a)) for a in (math.pi / 2 * i / n for i in range(n + 1))]
+    n = 18
+    side = [(THICK / 2 - DOME + DOME * math.sin(a), BEVEL - BEVEL * math.cos(a)) for a in (math.pi / 2 * i / n for i in range(n + 1))]
     return [(-z, d) for z, d in reversed(side)] + side
 
 

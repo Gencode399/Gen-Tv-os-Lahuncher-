@@ -70,14 +70,17 @@ class FilmCamera : BroadcastReceiver() {
                 else -> if (s.startsWith("go/settings")) a.stage.openSettings(s.removePrefix("go/settings").trimStart('/'))
                 else KEYS[s]?.let {
                     key(it, KeyEvent.ACTION_DOWN)
-                    up[n + 5] = it
+                    up[n + 1] = it // Drawing is slow, and a key held for half a second means something else.
                 } ?: log("unknown step $s")
             }
         }
 
         private fun key(code: Int, action: Int) {
             val t = android.os.SystemClock.uptimeMillis()
-            a.dispatchKeyEvent(KeyEvent(t, t, action, code, 0))
+            val used = a.dispatchKeyEvent(KeyEvent(t, t, action, code, 0))
+            // What nobody handles moves the focus. Android does this above the activity, where this key never was.
+            val way = WAYS[code] ?: return
+            if (!used && action == KeyEvent.ACTION_DOWN) root.findFocus()?.let { it.focusSearch(way)?.requestFocus(way) }
         }
 
         private fun frame(n: Int) {
@@ -107,7 +110,7 @@ class FilmCamera : BroadcastReceiver() {
                 if (!done) {
                     done = true
                     eye?.let(player::removeListener)
-                    if (late) log("$name $n: the film was late")
+                    if (late) log("$name $n: the film was late, state ${player.playbackState} ${player.playerError?.errorCodeName}")
                     Os.main.postDelayed(look, 50)
                 }
             }
@@ -118,7 +121,7 @@ class FilmCamera : BroadcastReceiver() {
             player.setSeekParameters(SeekParameters.EXACT)
             player.setPlaybackSpeed(0.1f)
             player.seekTo(picture * 1000 / 24 + 12)
-            Os.main.postDelayed({ go(true) }, 4000)
+            Os.main.postDelayed({ go(true) }, 6000)
         }
 
         private var shown = -1L
@@ -159,6 +162,7 @@ class FilmCamera : BroadcastReceiver() {
 
     private companion object {
         val KEYS = mapOf("U" to 19, "D" to 20, "L" to 21, "R" to 22, "O" to 23, "B" to 4, "P" to 85)
+        val WAYS = mapOf(19 to View.FOCUS_UP, 20 to View.FOCUS_DOWN, 21 to View.FOCUS_LEFT, 22 to View.FOCUS_RIGHT)
         fun log(s: String) = Log.i("GenFilm", s).let {}
     }
 }

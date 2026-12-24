@@ -233,13 +233,16 @@ static void parallel(int n, const std::function<void(int)> &f) {
 
 static void render(const Scene &s, std::vector<V> &out) {
     out.assign((size_t)s.w * s.h, {});
+    std::vector<V> doubt((size_t)s.w * s.h); // how far two halves of the samples disagree, squared
     V f = unit(s.look - s.eye), r = unit(cross(f, V{0, 1, 0})), u = cross(r, f); float cr = cos(s.roll * .0174533f), sr = sin(s.roll * .0174533f); V R = r * cr + u * sr, U = u * cr - r * sr;
+    V air = s.hazeColor; // below zero: the colour of the screen, thrown on the room behind it
+    if (air.x < 0 && !s.screens.empty()) { air = {}; const auto &l = s.screens[0].pic->small.back(); float n = l.w * l.h * .444f; for (int i = 0; i < l.w * l.h; i++) air += V{l.p[i * 3], l.p[i * 3 + 1], l.p[i * 3 + 2]} * (s.screens[0].gain / n); }
     float half = std::tan(s.fov * .0087266f); // of the height
     bool any = !s.things.empty() || !s.screens.empty();
     if (any) parallel(s.h, [&](int y) {
         for (int x = 0; x < s.w; x++) {
             uint32_t seed = (uint32_t)(y * s.w + x) * 2654435761u; float j = hash(seed), jx = hash(seed + 7), jy = hash(seed + 13);
-            V sum, weight; int n = s.spp; const int first = std::min(4, n); bool split = false; V plain;
+            V sum, weight, sums[2], weights[2]; int n = s.spp; const int first = std::min(4, n); bool split = false; V plain;
             for (int i = 0; i < n; i++) {
                 // Even points over the pixel, the lens and the colours of the rainbow.
                 float a = std::fmod(jx + i * .7548777f, 1.f), b = std::fmod(jy + i * .5698403f, 1.f), l = (std::fmod(i * .6180340f + j, 1.f));
@@ -248,14 +251,28 @@ static void render(const Scene &s, std::vector<V> &out) {
                 float wave = 410 + 280 * l; bool glass; V c = s.trace(o, d, wave, glass);
                 auto g = [&](float m, float k) { float q = (wave - m) / k; return std::exp(-q * q); };
                 V e = {g(615, 48) + .12f * g(425, 25), g(545, 44), g(460, 38)};
-                sum += c * e; weight += e; plain += c; split |= glass;
+                sum += c * e; weight += e; sums[i & 1] += c * e; weights[i & 1] += e; plain += c; split |= glass;
                 if (i == first - 1 && !split && s.aperture == 0) { bool flat = s.things.empty() && s.screens.size() == 1; if (n <= 8 || flat) { if (n <= first) {} else continue; } }
             }
             V c = split ? V{sum.x / weight.x, sum.y / weight.y, sum.z / weight.z} : plain * (1.f / n);
-            if (s.haze > 0) { float X = (x + .5f) / s.w - .5f, Y = (y + .5f) / s.h - .5f; c += s.hazeColor * (s.haze * std::exp(-(X * X * 5 + Y * Y * 9))); }
+            if (n > 7) { V a{sums[0].x / weights[0].x - sums[1].x / weights[1].x, sums[0].y / weights[0].y - sums[1].y / weights[1].y, sums[0].z / weights[0].z - sums[1].z / weights[1].z}; if (split) doubt[(size_t)y * s.w + x] = a * a * .25f; }
+            if (s.haze > 0) { float X = (x + .5f) / s.w - .5f, Y = (y + .5f) / s.h - .5f; c += air * (s.haze * std::exp(-(X * X * 5 + Y * Y * 9))); }
             out[(size_t)y * s.w + x] = c;
         }
     });
+    // Grain: a point may borrow from its neighbours as far as they differ no more than the samples themselves do.
+    if (any && s.spp > 7) {
+        std::vector<V> far(out.size()), from = out;
+        // With an open lens both halves can be wrong in the same way: there, what stands out from its four neighbours counts as grain too.
+        if (s.aperture > 0) parallel(s.h - 2, [&](int k) { int y = k + 1; for (int x = 1; x < s.w - 1; x++) { size_t p = (size_t)y * s.w + x; V &d = doubt[p]; if (d.x + d.y + d.z == 0) continue; V r = from[p] - (from[p - 1] + from[p + 1] + from[p - s.w] + from[p + s.w]) * .25f; d = d + r * r * .8f; } });
+        parallel(s.h, [&](int y) { for (int x = 0; x < s.w; x++) { V q; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) q += doubt[(size_t)clamp(y + j, 0, s.h - 1) * s.w + (int)clamp(x + i, 0, s.w - 1)]; far[(size_t)y * s.w + x] = q * (1 / 25.f); } });
+        parallel(s.h, [&](int y) { for (int x = 0; x < s.w; x++) {
+            const V &d = far[(size_t)y * s.w + x], &c = from[(size_t)y * s.w + x]; if (std::max({d.x, d.y, d.z}) < 3e-6f) continue;
+            V q; float t = 0;
+            for (int j = -4; j <= 4; j++) for (int i = -4; i <= 4; i++) { int X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= s.w || Y >= s.h) continue; const V &e = far[(size_t)Y * s.w + X], &f = from[(size_t)Y * s.w + X]; V g = c - f;
+                float k = g.x * g.x / (d.x + e.x + 1e-6f) + g.y * g.y / (d.y + e.y + 1e-6f) + g.z * g.z / (d.z + e.z + 1e-6f), w = std::exp(-k * .09f - (i * i + j * j) * .06f); q += f * w; t += w; }
+            out[(size_t)y * s.w + x] = q * (1 / t); } });
+    }
     // Glow of the lens: the bright parts, spread wide.
     if (any && s.bloom > 0) {
         int W = s.w / 8, H = s.h / 8; std::vector<V> a((size_t)W * H), b;
