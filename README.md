@@ -112,6 +112,8 @@ Arapça, Farsça, İbranice ve Urducada düzen sağdan sola aynalanır. Ekran kl
 
 Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içermez. Stremio hesabı QR ile Stremio'nun kendi sayfasından bağlanır. Stremio protokolünü konuşan eklentiler adresle eklenir. Yalnızca doğrudan bağlantılar oynatılır, torrent desteklenmez.
 
+`cinema/Stream.kt` oynatmadan önce adresin arkasında ne olduğuna bakar (HLS, DASH, dosya), çünkü birçok sunucu listesini uzantısız adreslerin arkasına koyar. Eklentinin verdiği başlıklar, tarayıcı kimliği ve sunucunun çerezleri oynatıcıya aktarılır. Bir kaynak başlamazsa aynı yerden sıradaki denenir. Oynatıcı (`PlayerPage.kt`, `PlayerParts.kt`) tvOS 27'nin yerleşimini izler; filmin üzerindeki cam, görüntünün küçük kopyalarına bakar.
+
 **Nuvio** hesabı QR ile Nuvio'nun kendi sayfasından bağlanır; resmî sunucunun açık protokolü kullanılır, kod kopyalanmamıştır. Hesaptaki profil seçilince eklentiler, kaynak eklentileri, kitaplık ve kalınan yerler gelir; burada izlenenler hesaba geri yazılır. Kaynak eklentileri (JavaScript) dosya sistemi ve sistem erişimi olmayan bir odada çalışır, ev ağındaki adreslere ulaşamaz. CloudStream (`.cs3`) depoları desteklenmez.
 
 **Plex, Jellyfin ve Emby** kendi sunucundaki filmleri, dizileri ve kaldığın yerleri getirir. Plex, Plex'in kendi sayfasında onaylanır. Jellyfin ev ağında kendiliğinden bulunur ve Hızlı Bağlan koduyla bağlanır; Emby adres, ad ve parola ister. Form televizyondan yerel ağda, şifresiz HTTP ile sunulur; televizyon parolayı saklamaz, yalnızca sunucunun verdiği anahtarı şifreli tutar. Bir filmin sayfasında sunucular, eklentiler ve kaynak eklentileri birlikte görünür.
@@ -121,6 +123,14 @@ Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içe
 `core/Core.kt` sistemin bütün parçalarını (cam ve hareket, ayarlar, profiller, ses, uygulamalar, izinler, ağ, görseller, hesaplar) birer hizmet olarak tanır. Sırayı Rust çıkarır (`native/rust/src/kernel.rs`); ilk görüntü için gerekenler hemen, kalanlar arka planda başlar. Duran hizmet yeniden denenir, bellek azalınca hepsinden geri istenir. Durumu **Ayarlar > Genel > Gen OS Çekirdeği** gösterir.
 
 Animasyonları Rust yürütür (`motion.rs`): Kotlin, hareket eden her şeyi her karede tek çağrıyla ortak bellekten verir. Hafif cam motorunun ağını C++ hesaplar (`native/cpp/net.cpp`).
+
+### Gen Boost
+
+`core/Boost.kt`, çekirdeğin bellek ve hız parçasıdır (Ayarlar > Gen Boost ve Denetim Merkezi).
+
+- **Belleği temizle** Gen'in önbelleğini bırakır, arka planda bekleyen uygulamaları bitirir. **Ultra temizlik** kullanılmayan uygulamaları tamamen durdurur. Ekrandaki uygulamaya, çalan müziğe, klavyelere, VPN'lere, erişilebilirlik hizmetlerine ve "Asla kapatma" listesine dokunmaz. Gösterilen sayılar önce ve sonra ölçülür.
+- **Tüm uygulamaları optimize et** Android'e her uygulamayı bu işlemci için derletir. Belleği az cihazlarda nadiren açılan uygulamalar arka planda daha seyrek uyanır. Hepsi geri alınabilir.
+- Android 14'ten beri bir uygulama başkalarını kapatamaz. Bu yüzden iki işlem de "İzinler tek seferde" adımındaki izinle, televizyonun kendi hata ayıklaması üzerinden çalışır; kapalıysa yalnızca o sırada açılır.
 
 ## Kısıtlamalar
 

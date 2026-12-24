@@ -109,7 +109,6 @@
     <string name="addons">Extensions</string>
     <string name="add_addon">Ajouter une extension</string>
     <string name="resume">Reprendre là où vous en étiez</string>
-    <string name="audio_subtitles">Audio et sous-titres</string>
     <string name="no_results">Aucun résultat</string>
     <string name="search_hint">Rechercher des applis</string>
     <string name="setup_phone">Configurer avec votre téléphone</string>
@@ -241,4 +240,21 @@
     <string name="child">Profil enfant</string>
     <string name="blocked_apps">Apps bloquées</string>
     <string name="app_blocked">Cette app est bloquée dans votre profil.</string>
+    <string name="audio_track">Piste audio</string>
+    <string name="boost_clean">Nettoyer la mémoire</string>
+    <string name="boost_ultra">Nettoyage ultra</string>
+    <string name="boost_optimise">Optimiser toutes les apps</string>
+    <string name="caption_style">Style</string>
+    <string name="cast">Distribution</string>
+    <string name="continue_watching">Reprendre</string>
+    <string name="episodes">Épisodes</string>
+    <string name="from_start">Depuis le début</string>
+    <string name="info">Infos</string>
+    <string name="next_episode">Épisode suivant</string>
+    <string name="no_subtitles">Aucun sous-titre</string>
+    <string name="picture">Image</string>
+    <string name="soft_sound">Réduire les sons forts</string>
+    <string name="sources">Sources</string>
+    <string name="speech">Renforcer les dialogues</string>
+    <string name="speed">Vitesse</string>
 </resources>

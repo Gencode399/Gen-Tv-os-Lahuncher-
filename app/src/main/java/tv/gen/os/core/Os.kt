@@ -63,6 +63,7 @@ object Os {
         Core.Service("access", R.string.core_access, listOf("store"), early = false) { tv.gen.os.setup.Access.heal(app) },
         Core.Service("network", R.string.network, early = false, state = { localized(app).getString(if (online) R.string.connected else R.string.not_connected) }) { watchNetwork() },
         Core.Service("pictures", R.string.core_pictures, early = false, trim = { Images.trim(it) }, state = { "${Images.held() shr 20} MB" }) {},
+        Core.Service("boost", R.string.boost, listOf("apps"), early = false, state = { Boost.memory().let { (free, _) -> Boost.size(free) } }) { Boost.start() },
         Core.Service("accounts", R.string.core_accounts, listOf("profiles", "network"), early = false, trim = { if (it) Accounts.trim() },
             state = { Accounts.all.count { a -> a.linked }.toString() + "/" + Accounts.all.size }) { Accounts.start() },
     )

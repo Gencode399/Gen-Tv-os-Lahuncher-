@@ -38,7 +38,6 @@ specials	Épisodes spéciaux
 addons	Extensions
 add_addon	Ajouter une extension
 resume	Reprendre là où vous en étiez
-audio_subtitles	Audio et sous-titres
 no_results	Aucun résultat
 search_hint	Rechercher des applis
 setup_phone	Configurer avec votre téléphone
@@ -170,3 +169,20 @@ restrictions	Restrictions
 child	Profil enfant
 blocked_apps	Apps bloquées
 app_blocked	Cette app est bloquée dans votre profil.
+audio_track	Piste audio
+boost_clean	Nettoyer la mémoire
+boost_ultra	Nettoyage ultra
+boost_optimise	Optimiser toutes les apps
+caption_style	Style
+cast	Distribution
+continue_watching	Reprendre
+episodes	Épisodes
+from_start	Depuis le début
+info	Infos
+next_episode	Épisode suivant
+no_subtitles	Aucun sous-titre
+picture	Image
+soft_sound	Réduire les sons forts
+sources	Sources
+speech	Renforcer les dialogues
+speed	Vitesse

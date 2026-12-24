@@ -128,11 +128,48 @@ object Access {
             Os.main.postDelayed({
                 remember(c)
                 turn(when (r.exceptionOrNull()) {
-                    null -> Phase.DONE
+                    null -> Phase.DONE.also { Os.store.raw("access.trusted", "1", Unit) }
                     is Adb.Closed -> Phase.NO_PORT
                     else -> Phase.REFUSED.also { Log.w("Gen", "access: ${r.exceptionOrNull()}") }
                 })
             }, 900)
+        }
+    }
+
+    /** The user let Gen in once and the TV remembers it, so it can come back without asking. */
+    val trusted get() = Os.store.raw("access.trusted").isNotEmpty() && (stand(Os.app) == Stand.READY || secure(Os.app))
+
+    private val gate = Any()
+
+    /**
+     * Blocking: runs [work] with a way to give commands. Where debugging is off it is on only for as
+     * long as that takes. Never shows a question; when the TV would ask again, the trust is over.
+     */
+    fun run(work: ((String) -> Adb.Out) -> Unit) = synchronized(gate) {
+        val c = Os.app
+        val shut = stand(c) != Stand.READY
+        if (shut) Settings.Global.putInt(c.contentResolver, Settings.Global.ADB_ENABLED, 1)
+        try {
+            var adb: Adb? = null
+            for (i in 0 until 8) {
+                try {
+                    adb = Adb.connect(key(), "Gen TV OS") { it.close() }
+                    break
+                } catch (e: Adb.Closed) {
+                    // The service needs a moment to start.
+                    if (!shut || i == 7) throw e
+                    Thread.sleep(500)
+                } catch (e: java.io.IOException) {
+                    Os.store.raw("access.trusted", "", Unit)
+                    throw e
+                }
+            }
+            adb!!.use { a ->
+                a.patience(300_000) // Compiling a large app takes minutes on a slow TV.
+                work { a.shell(it) }
+            }
+        } finally {
+            if (shut) closeDebugging(c)
         }
     }
 

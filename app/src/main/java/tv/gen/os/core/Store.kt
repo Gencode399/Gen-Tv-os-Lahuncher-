@@ -23,6 +23,11 @@ object Prefs {
     val controlKey = Pref("control.key", "home", false)
     val sleepAfter = Pref("sleep.after", 0, false)
     val updateCheck = Pref("update.auto", true, false)
+    val boostAuto = Pref("boost.auto", true, false)
+    /** Packages Gen Boost never closes, one per line. */
+    val boostKeep = Pref("boost.keep", "", false)
+    /** How many apps were optimised, empty = none. */
+    val boostDone = Pref("boost.done", "", false)
 
     // Profile
     val wallpaper = Pref("home.wallpaper", "alpine")
@@ -87,6 +92,9 @@ object Prefs {
     val captionColor = Pref("captions.color", "white")
     val captionBack = Pref("captions.back", "black")
     val captionOpacity = Pref("captions.opacity", 60)
+    /** Clearer speech in films: 0 off, 1 more, 2 most. */
+    val speech = Pref("cinema.speech", 0)
+    val softSound = Pref("cinema.soft", false)
 }
 
 class Store(ctx: Context) {

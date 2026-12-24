@@ -38,7 +38,6 @@ specials	Especiais
 addons	Complementos
 add_addon	Adicionar complemento
 resume	Continuar de onde parou
-audio_subtitles	Áudio e legendas
 no_results	Nenhum resultado
 search_hint	Buscar apps
 setup_phone	Configurar com o celular
@@ -170,3 +169,20 @@ restrictions	Restrições
 child	Perfil infantil
 blocked_apps	Apps bloqueados
 app_blocked	Este app está bloqueado no seu perfil.
+audio_track	Faixa de áudio
+boost_clean	Limpar memória
+boost_ultra	Limpeza ultra
+boost_optimise	Otimizar todos os apps
+caption_style	Estilo
+cast	Elenco
+continue_watching	Continuar assistindo
+episodes	Episódios
+from_start	Desde o início
+info	Informações
+next_episode	Próximo episódio
+no_subtitles	Sem legendas
+picture	Imagem
+soft_sound	Reduzir sons altos
+sources	Fontes
+speech	Realçar diálogos
+speed	Velocidade

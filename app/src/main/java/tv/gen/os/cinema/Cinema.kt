@@ -63,8 +63,12 @@ class Title(private val o: JSONObject) {
     val tmdb = o.text("moviedb_id").ifEmpty { o.text("tmdb_id") }
     val facts = listOf(o.text("releaseInfo"), o.text("runtime"), o.text("imdbRating").let { if (it.isEmpty()) "" else "IMDb $it" }).filter { it.isNotEmpty() }.joinToString("   ")
     val episodes: List<Episode> = o.optJSONArray("videos").objects().map {
-        Episode(it.text("id"), it.optInt("season"), it.optInt("episode", it.optInt("number")), it.text("title").ifEmpty { it.text("name") }, it.text("overview").ifEmpty { it.text("description") }, it.text("released"))
+        Episode(it.text("id"), it.optInt("season"), it.optInt("episode", it.optInt("number")), it.text("title").ifEmpty { it.text("name") }, it.text("overview").ifEmpty { it.text("description") }, it.text("released"), it.text("thumbnail"))
     }.sortedWith(compareBy({ if (it.season == 0) Int.MAX_VALUE else it.season }, { it.number }))
+
+    /** Cinemeta keeps the pictures of the actors beside the plain list of names. */
+    val cast: List<Actor> = o.optJSONObject("app_extras")?.optJSONArray("cast").objects().map { Actor(it.text("name"), it.text("character"), it.text("photo")) }
+        .ifEmpty { o.optJSONArray("cast").let { a -> List(a?.length() ?: 0) { Actor(a!!.optString(it), "", "") } } }.filter { it.name.isNotEmpty() }.take(20)
 
     /** Enough of it to draw a poster and open its page again. */
     fun json(): JSONObject = JSONObject().apply {
@@ -73,34 +77,43 @@ class Title(private val o: JSONObject) {
     }
 }
 
-class Episode(val id: String, val season: Int, val number: Int, val name: String, val overview: String, val released: String)
+class Episode(val id: String, val season: Int, val number: Int, val name: String, val overview: String, val released: String, val picture: String = "")
 
 class Subtitle(val url: String, val language: String)
 
+/** Somebody who plays in it. */
+class Actor(val name: String, val role: String, val photo: String)
+
 class Source(o: JSONObject, val addon: String) {
-    val url = o.text("url")
+    /** Some add-ons hang the headers on the address, as Kodi does: `address|Referer=…&User-Agent=…`. */
+    private val parts = o.text("url").trim().split('|', limit = 2)
+    val url = Stream.clean(parts[0])
+
+    /** What the add-on says it is: "hls", "dash", "mp4". Addresses often do not show it. */
+    val kind = o.text("type").lowercase()
     val subtitles = o.optJSONArray("subtitles").objects().mapNotNull { s -> s.text("url").takeIf { it.startsWith("http") }?.let { Subtitle(it, s.text("lang").ifEmpty { s.text("language") }) } }
     val name = listOf(o.text("name"), o.text("description").ifEmpty { o.text("title") }).filter { it.isNotEmpty() }.joinToString("  ").replace('\n', ' ')
-    val headers: Map<String, String> = o.optJSONObject("behaviorHints")?.optJSONObject("proxyHeaders")?.optJSONObject("request")?.let { h ->
-        h.keys().asSequence().associateWith { h.optString(it) }
-    }.orEmpty()
+    val headers: Map<String, String> = Stream.headers(o.optJSONObject("behaviorHints")?.optJSONObject("proxyHeaders")?.optJSONObject("request") ?: o.optJSONObject("headers")) +
+        Stream.hung(parts.getOrElse(1) { "" })
 
     /** Comes from the user's own server: the headers hold its key and must not reach anyone else. */
     val own = o.optBoolean("own")
 
-    /** Gen plays direct links. Torrent-only and website-only entries are listed but cannot be opened. */
+    /** Gen plays direct links. Torrent-only and website-only entries cannot be opened. */
     val playable get() = url.startsWith("https://") || url.startsWith("http://")
 
     companion object {
         /** A stream as plugins describe it, or null when it has no address. */
         fun of(o: JSONObject, plugin: String): Source? {
-            val url = o.optJSONObject("url")?.text("url") ?: o.text("url")
+            val inner = o.optJSONObject("url")
+            val url = inner?.text("url") ?: o.text("url")
             if (url.isBlank() || "[object" in url) return null
             val name = o.text("name").ifEmpty { plugin }
             val about = listOf(o.text("title").takeIf { it != name }.orEmpty(), o.text("quality").takeIf { q -> q.isNotEmpty() && q !in name && q !in o.text("title") }.orEmpty(), o.text("size")).filter { it.isNotBlank() && "[object" !in it }
             val out = JSONObject().put("url", url).put("name", name).put("description", about.joinToString("  "))
+            o.text("type").ifEmpty { o.text("format") }.let { if (it.isNotEmpty()) out.put("type", it) }
             o.optJSONArray("subtitles")?.let { out.put("subtitles", it) }
-            o.optJSONObject("headers")?.let { out.put("behaviorHints", JSONObject().put("proxyHeaders", JSONObject().put("request", it))) }
+            (o.optJSONObject("headers") ?: inner?.optJSONObject("headers"))?.let { out.put("headers", it) }
             return Source(out, plugin)
         }
     }

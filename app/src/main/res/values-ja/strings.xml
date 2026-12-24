@@ -109,7 +109,6 @@
     <string name="addons">アドオン</string>
     <string name="add_addon">アドオンを追加</string>
     <string name="resume">続きから再生</string>
-    <string name="audio_subtitles">オーディオと字幕</string>
     <string name="no_results">結果なし</string>
     <string name="search_hint">アプリを検索</string>
     <string name="setup_phone">スマートフォンで設定</string>
@@ -241,4 +240,21 @@
     <string name="child">子ども用プロフィール</string>
     <string name="blocked_apps">ブロックしたアプリ</string>
     <string name="app_blocked">このアプリはあなたのプロフィールではブロックされています。</string>
+    <string name="audio_track">音声トラック</string>
+    <string name="boost_clean">メモリを解放</string>
+    <string name="boost_ultra">ウルトラクリーン</string>
+    <string name="boost_optimise">すべてのアプリを最適化</string>
+    <string name="caption_style">スタイル</string>
+    <string name="cast">キャスト</string>
+    <string name="continue_watching">続きを見る</string>
+    <string name="episodes">エピソード</string>
+    <string name="from_start">最初から再生</string>
+    <string name="info">情報</string>
+    <string name="next_episode">次のエピソード</string>
+    <string name="no_subtitles">字幕なし</string>
+    <string name="picture">映像</string>
+    <string name="soft_sound">大きな音を抑える</string>
+    <string name="sources">ソース</string>
+    <string name="speech">会話を強調</string>
+    <string name="speed">速度</string>
 </resources>

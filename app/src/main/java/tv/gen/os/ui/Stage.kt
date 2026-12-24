@@ -62,6 +62,7 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
 
     /** Whether Back leads somewhere, which shows the back button on touchscreens. */
     open val backable get() = stage.depth > 1
+    open val heading get() = ""
 
     override fun dispatchTouchEvent(e: MotionEvent) = !leaving && super.dispatchTouchEvent(e)
 
@@ -202,6 +203,9 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
     }
 
     fun isTop(p: Page) = pages.lastOrNull() === p
+
+    /** Heading of the page in view, where it has one. */
+    val showing get() = pages.lastOrNull()?.heading.orEmpty()
 
     /** Something behind the page in view changed, such as an account that finished loading. */
     fun changed() {

@@ -8,12 +8,16 @@ async function getStreams(tmdbId, mediaType, season, episode) {
   await new Promise((done) => setTimeout(done, 200));
   let home = "open";
   try { await fetch("http://10.0.2.2:8099/manifest.json"); } catch (e) { home = "closed"; }
-  return [{
-    name: "Gen Check · " + title,
+  const about = {
     title: mediaType + " " + tmdbId + (season ? " " + season + "x" + episode : ""),
     quality: "1080p",
     size: "home " + home + " · " + CryptoJS.MD5("gen").toString().slice(0, 6),
-    url: "https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8",
-  }];
+    type: "hls",
+  };
+  // As in life: the first host is dead, the second hides its film (see serve.py).
+  return [
+    { ...about, name: "Gen Check · " + title, url: "http://10.0.2.2:8099/dead/film.m3u8" },
+    { ...about, name: "Gen Check · 2", type: "mp4", url: "http://10.0.2.2:8099/hls/film", headers: { Referer: "https://films.example/", "User-Agent": "Mozilla/5.0 (Gen Check)" } },
+  ];
 }
 module.exports = { getStreams };

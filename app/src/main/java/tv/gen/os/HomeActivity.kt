@@ -107,7 +107,7 @@ class HomeActivity : Activity() {
             go == "cinema" -> stage.openCinema()
             // Test hook for tools/tour.sh; absent from release builds.
             BuildConfig.DEBUG && go.startsWith("play:") ->
-                tv.gen.os.cinema.play(stage, "test", "Test", go.removePrefix("play:"))
+                tv.gen.os.cinema.play(stage, tv.gen.os.cinema.Film("test", "Test", "", tv.gen.os.cinema.Source(org.json.JSONObject().put("url", go.removePrefix("play:")), "Test")))
             BuildConfig.DEBUG && go.startsWith("link:") ->
                 stage.push(tv.gen.os.cinema.LinkPage(stage, tv.gen.os.cinema.LinkPage.Mode.valueOf(go.removePrefix("link:"))))
             go.startsWith("settings") -> stage.openSettings(go.substringAfter('/', ""))
@@ -118,6 +118,8 @@ class HomeActivity : Activity() {
         super.onResume()
         current = this
         stage.active = true
+        // Whatever ran before may have left the TV short of memory. First the Home Screen, then the cleaning.
+        tv.gen.os.core.Os.main.postDelayed({ if (stage.active) tv.gen.os.core.Boost.ifShort() }, 1500)
     }
 
     override fun onPause() {

@@ -613,7 +613,11 @@ class CinemaPage(stage: Stage) : Page(stage) {
 
 /** A film with its sources, a series with its episodes, or one episode with its sources. */
 @SuppressLint("ViewConstructor")
-class DetailPage(stage: Stage, private val title: Title, private val episode: Episode? = null) : Page(stage) {
+class DetailPage(
+    stage: Stage, private val title: Title, private val episode: Episode? = null,
+    /** Starts by itself with the first source of this add-on, or with any other when it has none. */
+    private var auto: String? = null,
+) : Page(stage) {
     private val ground = GlassScene(context)
     private val list = PillList(context)
     private val name = context.label(title.name, 62, 750).lines(2).apply { gravity = Gravity.BOTTOM }
@@ -642,14 +646,14 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         place(list, 1010, 120, 850, 960 + Ui.below)
         if (episode != null) facts.text = "${label(episode)}  ${episode.name}"
         loading()
-        if (episode != null) loadSources(Watch(title, episode), title.name + "  " + label(episode))
+        if (episode != null) loadSources(Watch(title, episode))
         else Os.async({ Cinema.details(title) }) { r ->
             if (closed) return@async
             val t = r.getOrNull() ?: title
             facts.text = t.facts
             if (t.description.isNotEmpty()) story.text = t.description
             if (t.episodes.isNotEmpty() && t.type != "movie") episodes(t)
-            else loadSources(Watch(t, null), t.name)
+            else loadSources(Watch(t, null))
         }
     }
 
@@ -689,7 +693,7 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
     }
 
     /** Add-ons and plugins are all asked at once; whoever answers appears, the first one gets the focus. */
-    private fun loadSources(w: Watch, heading: String) {
+    private fun loadSources(w: Watch) {
         val type = w.title.type
         // What only a server at home knows is nobody else's business.
         val home = Accounts.homemade(w.title.id)
@@ -700,6 +704,24 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
         var left = servers.size + from.size + scripts.size
         var first = true
         val seen = HashSet<String>()
+        val all = ArrayList<Source>()
+        fun start(s: Source) {
+            auto = null
+            play(stage, Film(w.id, w.episode?.name?.ifEmpty { w.title.name } ?: w.title.name, w.episode?.let { w.title.name + "  ·  " + label(it) } ?: w.title.facts, s, w, { all.toList() }, { extra }) { t, e, addon ->
+                // The player and this page both make room for the next title.
+                stage.pop()
+                if (stage.isTop(this) && (e != null || t.id != title.id)) stage.pop()
+                stage.push(DetailPage(stage, t, e, addon))
+            })
+        }
+
+        /** Waits a little for the add-on that was used last before it takes somebody else's. */
+        fun chain(late: Boolean) {
+            val want = auto ?: return
+            if (closed || !stage.isTop(this)) return
+            (all.firstOrNull { it.addon == want } ?: all.firstOrNull().takeIf { late || left == 0 })?.let { start(it) }
+        }
+
         fun count() {
             state.text = if (left > 0) context.getString(R.string.still_searching, left) else ""
         }
@@ -715,14 +737,15 @@ class DetailPage(stage: Stage, private val title: Title, private val episode: Ep
                     rows.clear()
                 }
                 list.header(name)
-                playable.take(40).forEach { s ->
-                    add(PillRow(context, s.name.ifEmpty { name }) { play(stage, w.id, heading, s.url, s.headers, w, s.subtitles + extra, s.own) })
-                }
+                all += playable
+                playable.take(40).forEach { s -> add(PillRow(context, s.name.ifEmpty { name }) { start(s) }) }
                 if (first && stage.isTop(this)) rows.first().requestFocus()
                 first = false
             }
             if (left == 0 && first) none(R.string.no_sources)
+            chain(false)
         }
+        if (auto != null) postDelayed({ chain(true) }, 9000)
         count()
         servers.forEach { m ->
             Os.async({ m.sources(w) }) {

@@ -17,6 +17,7 @@ import android.widget.ImageView
 import tv.gen.os.core.Ui
 import tv.gen.os.HomeActivity
 import tv.gen.os.R
+import tv.gen.os.core.Boost
 import tv.gen.os.core.Jelly
 import tv.gen.os.core.Motion
 import tv.gen.os.core.Os
@@ -495,9 +496,23 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         round.forEachIndexed { i, (icon, name, act) ->
             add(Tile(ctx, scene, 48, icon, s(name), "", Tile.Shape.ROUND, act), X + i * 115, TOP + 345, 95, 95)
         }
+        // Memory of the TV, freed with one press. Runs from here above other apps, too.
+        val ultra = tv.gen.os.setup.Access.trusted
+        lateinit var boost: Tile
+        fun free() = ctx.getString(R.string.boost_free, Boost.size(Boost.memory().first))
+        boost = Tile(ctx, scene, 48, R.drawable.ic_gauge_fill, s(if (ultra) R.string.boost_ultra else R.string.boost_clean), free(), Tile.Shape.PILL, {
+            if (!Boost.working) {
+                boost.update(sub = s(R.string.boost_working))
+                Boost.clean(ultra) {
+                    boost.update(sub = free())
+                    host.message(Boost.told(ctx, it))
+                }
+            }
+        })
+        add(boost, X, TOP + 460, 440, 95)
         // Only there while something is restricted, like the tab of parental controls on Apple TV.
         if (Os.profiles.current.restricted) add(
-            Tile(ctx, scene, 48, R.drawable.ic_lock_simple_fill, s(R.string.restrictions), Os.profiles.current.name, Tile.Shape.PILL, { go { host.settings("restrictions") } }), X, TOP + 460, 440, 95,
+            Tile(ctx, scene, 48, R.drawable.ic_lock_simple_fill, s(R.string.restrictions), Os.profiles.current.name, Tile.Shape.PILL, { go { host.settings("restrictions") } }), X, TOP + 575, 440, 95,
         )
     }
 

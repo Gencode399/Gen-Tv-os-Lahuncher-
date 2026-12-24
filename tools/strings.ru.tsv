@@ -38,7 +38,6 @@ specials	Спецвыпуски
 addons	Дополнения
 add_addon	Добавить дополнение
 resume	Продолжать с места остановки
-audio_subtitles	Звук и субтитры
 no_results	Ничего не найдено
 search_hint	Поиск приложений
 setup_phone	Настройка с телефона
@@ -170,3 +169,20 @@ restrictions	Ограничения
 child	Детский профиль
 blocked_apps	Заблокированные приложения
 app_blocked	Это приложение заблокировано в вашем профиле.
+audio_track	Звуковая дорожка
+boost_clean	Очистить память
+boost_ultra	Ультраочистка
+boost_optimise	Оптимизировать все приложения
+caption_style	Стиль
+cast	Актёры
+continue_watching	Продолжить просмотр
+episodes	Серии
+from_start	С начала
+info	Инфо
+next_episode	Следующая серия
+no_subtitles	Нет субтитров
+picture	Изображение
+soft_sound	Приглушать громкие звуки
+sources	Источники
+speech	Усилить диалоги
+speed	Скорость

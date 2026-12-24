@@ -109,7 +109,6 @@
     <string name="addons">الإضافات</string>
     <string name="add_addon">إضافة ملحق</string>
     <string name="resume">المتابعة من حيث توقفت</string>
-    <string name="audio_subtitles">الصوت والترجمة</string>
     <string name="no_results">لا توجد نتائج</string>
     <string name="search_hint">البحث عن التطبيقات</string>
     <string name="setup_phone">الإعداد بواسطة هاتفك</string>
@@ -241,4 +240,21 @@
     <string name="child">ملف طفل</string>
     <string name="blocked_apps">التطبيقات المحظورة</string>
     <string name="app_blocked">هذا التطبيق محظور في ملفك الشخصي.</string>
+    <string name="audio_track">المسار الصوتي</string>
+    <string name="boost_clean">تنظيف الذاكرة</string>
+    <string name="boost_ultra">تنظيف فائق</string>
+    <string name="boost_optimise">تحسين كل التطبيقات</string>
+    <string name="caption_style">النمط</string>
+    <string name="cast">طاقم التمثيل</string>
+    <string name="continue_watching">متابعة المشاهدة</string>
+    <string name="episodes">الحلقات</string>
+    <string name="from_start">من البداية</string>
+    <string name="info">معلومات</string>
+    <string name="next_episode">الحلقة التالية</string>
+    <string name="no_subtitles">لا توجد ترجمة</string>
+    <string name="picture">الصورة</string>
+    <string name="soft_sound">خفض الأصوات العالية</string>
+    <string name="sources">المصادر</string>
+    <string name="speech">تحسين الحوار</string>
+    <string name="speed">السرعة</string>
 </resources>

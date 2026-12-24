@@ -41,6 +41,8 @@ bench() {
 }
 docker pause jellyfin emby # They must not disturb the measurements.
 U=19 D=20 L=21 R=22 OK=23 BACK=4
+# Out of a film: paused the controls stay, Back puts them away, Back again leaves.
+quit() { key 127; sleep 1; key $BACK; sleep 1; key $BACK; }
 
 T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
@@ -73,6 +75,8 @@ rights() {
   for S in enabled_accessibility_services default_input_method screensaver_components; do adb shell settings get secure $S; done
 }
 rights debug
+# The key the TV just accepted, for the part about memory further down.
+KEPT=$(adb shell run-as $P cat shared_prefs/gen.xml | grep 'name="access' | tr -d '\r')
 key $D $OK; shot 09-after-access
 adb shell cmd package set-home-activity $P/.HomeActivity
 # The first run is covered; continue from a finished setup whatever happened above.
@@ -118,8 +122,13 @@ key $BACK $BACK $BACK $BACK
 press 28 2; shot 29-menu 2
 key $BACK
 go "play:https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8"; shot 30-player 8
-key $D; shot 31-tracks 2
-key $BACK $BACK
+key 127; sleep 1; key $D; shot 31-player-tabs 2
+key $OK; shot 31b-player-info 2
+key $BACK $U $OK; shot 31c-player-subtitles 2
+key $D $D $OK; shot 31d-player-languages 2
+key $BACK $BACK; sleep 1; key $R $OK; shot 31e-player-audio 2
+key $BACK; sleep 1; key $D $R $R $R; shot 31f-player-search 3
+key 85; sleep 2; quit
 prefs '<boolean name="setup.done" value="true" /><string name="language">tr</string>'
 shot 32-turkish 5
 go settings/general; shot 33-turkish-settings 3
@@ -201,8 +210,8 @@ go settings/cinema; shot 94-accounts 3
 go cinema; shot 95-server-shelves 14
 key $OK; shot 96-server-sources 14
 key $OK; sleep 45; shot 97-server-plays 2
-key $BACK; sleep 3; key $D $D; shot 97b-second-server 1; key $OK; sleep 45; shot 97c-second-plays 2
-key $BACK; sleep 1; key $BACK; shot 98-server-continue 8
+quit; sleep 3; key $D $D; shot 97b-second-server 1; key $OK; sleep 45; shot 97c-second-plays 2
+quit; sleep 1; key $BACK; shot 98-server-continue 8
 python3 "$HERE/home_server.py" resume jellyfin; python3 "$HERE/home_server.py" resume emby
 go settings/core; shot 99-core-accounts 4
 go search; sleep 3; adb shell input text bunny; shot 99b-search-titles 8
@@ -246,16 +255,27 @@ press $HK 0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
+# Memory: what Android allows by itself, and everything where the TV gave its permission.
+prefs "$DONE$KEPT"
+sleep 6; adb shell am start -a android.settings.SETTINGS > /dev/null; sleep 3; go settings/boost; shot 60-boost 3
+key $OK; shot 61-boost-clean 3
+key $D $OK; shot 62-boost-ultra 4
+adb shell dumpsys package $P | grep -q 'WRITE_SECURE_SETTINGS: granted=true' && [ -n "$KEPT" ] && { key $D $D $OK; shot 63-boost-optimise 5; key $OK; shot 63b-boost-optimised 25; }
+go control; key $D; shot 64-boost-tile 3
+adb logcat -d -s GenCore | tail -20
 # Everything up to here must have worked. Folders come at the very end, see below.
 FOLDER="$DONE${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"
 # A plugin as in Nuvio: loaded, run in its sealed room, its film played.
-(cd "$(dirname "$0")/plugin" && exec python3 -m http.server 8099) > /dev/null 2>&1 & WEB=$!
+python3 "$(dirname "$0")/plugin/serve.py" > "$OUT/plugin-host.txt" 2>&1 & WEB=$!
 MANIFEST=$(tr -d '\n' < "$(dirname "$0")/plugin/manifest.json" | sed 's/"/\&quot;/g')
 PLUGIN="${M}cinema.plugins\">[{&quot;url&quot;:&quot;http://10.0.2.2:8099/manifest.json&quot;,&quot;manifest&quot;:$MANIFEST}]</string>"
 prefs "$DONE$PLUGIN"
 sleep 4; go cinema; sleep 10; key $OK; shot 76-plugin 12
-key $OK; sleep 10; key $R $R $R $R $R; shot 77-plugin-plays 6
-key $BACK; sleep 1; key $BACK; shot 78-continue 6
+key $OK; shot 77a-plugin-next-source 5; sleep 14; key $R $R $R $R $R; shot 77-plugin-plays 6
+key 127; sleep 1; key $D $R $OK; shot 77b-player-cast 5
+key $R $OK; shot 77c-player-sources 2
+key $BACK; sleep 1; quit; sleep 1; key $BACK; shot 78-continue 6
+adb logcat -d -s Gen | grep -E "source|stream|player" | tail -12
 go settings/cinema; key $U; shot 79-plugin-settings 2
 adb logcat -d | grep "plugin Gen Check" | tail -3
 adb shell dumpsys meminfo $P | grep -E "TOTAL|Native Heap|Graphics" > "$OUT/meminfo-cinema.txt"

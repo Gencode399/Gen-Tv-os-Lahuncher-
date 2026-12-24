@@ -15,7 +15,6 @@ apps	Apps	Uygulamalar
 ask_profile	Who is watching	Kim izliyor ekranı
 ask_profile_note	Asks for a profile each time Gen TV OS starts.	Gen TV OS her açıldığında profil sorar.
 audio	Audio	Ses
-audio_subtitles	Audio and Subtitles	Ses ve Altyazı
 automatic	Automatic	Otomatik
 bold_text	Bold text	Kalın yazı
 button	Button	Tuş
@@ -92,7 +91,6 @@ no_local_network	Not connected to a local network	Yerel ağ bağlantısı yok
 no_results	No results	Sonuç yok
 no_source_addon	None of your add-ons offers sources for this title. You can add one that does.	Eklentilerinden hiçbiri bu yapım için kaynak sunmuyor. Sunan bir eklenti ekleyebilirsin.
 no_sources	No source that can be played directly was found. Torrent sources are not supported.	Doğrudan oynatılabilen bir kaynak bulunamadı. Torrent kaynakları desteklenmiyor.
-no_tracks	No other audio or subtitles	Başka ses veya altyazı yok
 not_allowed	Not allowed	İzinli değil
 not_connected	Not connected	Bağlı değil
 not_supported	This TV does not offer that screen	Bu televizyonda böyle bir ekran yok
@@ -108,7 +106,6 @@ phone_type_title	Type on your TV	Televizyonuna yaz
 pin	PIN	PIN
 pin_note	Four digits, asked when switching to this profile.	Bu profile geçerken sorulan dört rakam.
 play_failed	Could not play this	Bu oynatılamadı
-play_failed_note	The source may be offline or in a format this TV cannot play. (%1$s)	Kaynak çevrimdışı olabilir veya biçimi bu televizyonda oynatılamıyor. (%1$s)
 power_off	Power Off	Kapat
 press_ok	Press OK to start	Başlamak için OK'e bas
 profile_name	Profile name	Profil adı
@@ -414,3 +411,55 @@ blocked_apps	Blocked apps	Engellenen uygulamalar
 blocked_note	These only open from Gen TV OS with the PIN of the first profile. Another app can still open them.	Bunlar Gen TV OS'ten yalnızca ilk profilin PIN'iyle açılır. Başka bir uygulama yine de açabilir.
 app_blocked	This app is blocked in your profile.	Bu uygulama senin profilinde engelli.
 owner_needs_pin	First give %1$s a PIN. Without one, anybody could lift the restrictions.	Önce %1$s için bir PIN belirle. PIN olmadan herkes kısıtlamaları kaldırabilir.
+audio_track	Audio track	Ses parçası
+boost	Gen Boost	Gen Boost
+boost_apps	Apps	Uygulamalar
+boost_auto	Clean by itself	Kendiliğinden temizle
+boost_auto_note	When memory runs short: as the Home Screen comes back and before a film starts. Gentle, nothing in use is closed.	Bellek azaldığında: ana ekrana dönünce ve film başlamadan önce. Nazikçe yapar, kullanılan hiçbir şeyi kapatmaz.
+boost_chip	Processor	İşlemci
+boost_clean	Clean memory	Belleği temizle
+boost_clean_note	Gives back what Gen does not need and ends apps that wait in the background.	Gen'in gerek duymadığını geri verir, arka planda bekleyen uygulamaları bitirir.
+boost_done	%1$s apps optimised	%1$s uygulama optimize edildi
+boost_free	%1$s free	%1$s boş
+boost_grade	Class of this TV	Bu TV'nin sınıfı
+boost_grade_note	Worked out from memory and processor. It decides how much apps may do in the background.	Bellek ve işlemciden hesaplanır. Uygulamaların arka planda ne kadar çalışabileceğini belirler.
+boost_keep	Never close	Asla kapatma
+boost_keep_note	Apps switched on here are left alone. Keyboards, VPNs and accessibility services always are.	Burada açılan uygulamalara dokunulmaz. Klavyelere, VPN'lere ve erişilebilirlik hizmetlerine zaten hiç dokunulmaz.
+boost_locked	Needs the one-time permission. Press OK to give it.	Tek seferlik izin gerekir. Vermek için OK'e bas.
+boost_note	Frees memory and fits every app to this TV.	Belleği boşaltır ve her uygulamayı bu TV'ye göre ayarlar.
+boost_optimise	Optimise all apps	Tüm uygulamaları optimize et
+boost_optimise_note	Android compiles every app for this processor, so apps open faster. Takes a few minutes. On TVs with little memory, apps you rarely open also wake up less often.	Android her uygulamayı bu işlemci için derler, böylece daha hızlı açılırlar. Birkaç dakika sürer. Belleği az TV'lerde nadiren açtığın uygulamalar da daha seyrek uyanır.
+boost_stop	Stop	Durdur
+boost_told	%1$s freed · %2$s free now	%1$s boşaltıldı · şimdi %2$s boş
+boost_told_none	Memory was already clean · %1$s free	Bellek zaten temizdi · %1$s boş
+boost_told_own	Gen itself was cleaned · %1$s free. Other apps need the one-time permission.	Gen'in kendisi temizlendi · %1$s boş. Diğer uygulamalar için tek seferlik izin gerekir.
+boost_ultra	Ultra clean	Ultra temizlik
+boost_ultra_note	Stops every app that is not in use, at once. They start fresh when you open them; until then they send no notifications.	Kullanılmayan her uygulamayı anında durdurur. Açtığında baştan başlarlar; o zamana kadar bildirim göndermezler.
+boost_undo	Undo optimising	Optimizasyonu geri al
+boost_undo_note	Puts every app back to how Android had it.	Her uygulamayı Android'in ilk haline döndürür.
+boost_working	Cleaning…	Temizleniyor…
+caption_style	Style	Stil
+cast	Cast	Oyuncular
+continue_watching	Continue Watching	İzlemeye Devam Et
+episodes	Episodes	Bölümler
+fit_fill	Fill the screen	Ekranı doldur
+fit_stretch	Stretch	Esnet
+fit_whole	Whole picture	Görüntünün tamamı
+from_start	From the beginning	Baştan başlat
+info	Info	Bilgi
+manage_styles	Manage styles…	Stilleri yönet…
+next_episode	Next episode	Sonraki bölüm
+no_decoder	picture format not supported by this TV	bu TV görüntü biçimini desteklemiyor
+no_sound_format	This TV cannot play the sound of this source. Another source may work.	Bu TV bu kaynağın sesini çözemiyor. Başka bir kaynak çalışabilir.
+no_subtitles	No subtitles	Altyazı yok
+picture	Picture	Görüntü
+play_failed_all	%1$d sources were tried and none of them started. The last answer was: %2$s. Try again later or choose another source.	%1$d kaynak denendi, hiçbiri başlamadı. Son yanıt: %2$s. Daha sonra tekrar dene ya da başka bir kaynak seç.
+playing_now	Playing now	Şimdi oynuyor
+soft_sound	Reduce loud sounds	Yüksek sesleri azalt
+sources	Sources	Kaynaklar
+speech	Enhance dialogue	Diyaloğu güçlendir
+speech_more	Enhance	Güçlendir
+speech_most	Enhance more	Daha çok güçlendir
+speed	Speed	Hız
+speed_normal	Normal	Normal
+trying_next	Trying source %1$d…	%1$d. kaynak deneniyor…

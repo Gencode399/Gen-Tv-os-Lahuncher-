@@ -38,7 +38,6 @@ specials	حلقات خاصة
 addons	الإضافات
 add_addon	إضافة ملحق
 resume	المتابعة من حيث توقفت
-audio_subtitles	الصوت والترجمة
 no_results	لا توجد نتائج
 search_hint	البحث عن التطبيقات
 setup_phone	الإعداد بواسطة هاتفك
@@ -170,3 +169,20 @@ restrictions	القيود
 child	ملف طفل
 blocked_apps	التطبيقات المحظورة
 app_blocked	هذا التطبيق محظور في ملفك الشخصي.
+audio_track	المسار الصوتي
+boost_clean	تنظيف الذاكرة
+boost_ultra	تنظيف فائق
+boost_optimise	تحسين كل التطبيقات
+caption_style	النمط
+cast	طاقم التمثيل
+continue_watching	متابعة المشاهدة
+episodes	الحلقات
+from_start	من البداية
+info	معلومات
+next_episode	الحلقة التالية
+no_subtitles	لا توجد ترجمة
+picture	الصورة
+soft_sound	خفض الأصوات العالية
+sources	المصادر
+speech	تحسين الحوار
+speed	السرعة

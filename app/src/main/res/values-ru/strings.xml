@@ -109,7 +109,6 @@
     <string name="addons">Дополнения</string>
     <string name="add_addon">Добавить дополнение</string>
     <string name="resume">Продолжать с места остановки</string>
-    <string name="audio_subtitles">Звук и субтитры</string>
     <string name="no_results">Ничего не найдено</string>
     <string name="search_hint">Поиск приложений</string>
     <string name="setup_phone">Настройка с телефона</string>
@@ -241,4 +240,21 @@
     <string name="child">Детский профиль</string>
     <string name="blocked_apps">Заблокированные приложения</string>
     <string name="app_blocked">Это приложение заблокировано в вашем профиле.</string>
+    <string name="audio_track">Звуковая дорожка</string>
+    <string name="boost_clean">Очистить память</string>
+    <string name="boost_ultra">Ультраочистка</string>
+    <string name="boost_optimise">Оптимизировать все приложения</string>
+    <string name="caption_style">Стиль</string>
+    <string name="cast">Актёры</string>
+    <string name="continue_watching">Продолжить просмотр</string>
+    <string name="episodes">Серии</string>
+    <string name="from_start">С начала</string>
+    <string name="info">Инфо</string>
+    <string name="next_episode">Следующая серия</string>
+    <string name="no_subtitles">Нет субтитров</string>
+    <string name="picture">Изображение</string>
+    <string name="soft_sound">Приглушать громкие звуки</string>
+    <string name="sources">Источники</string>
+    <string name="speech">Усилить диалоги</string>
+    <string name="speed">Скорость</string>
 </resources>

@@ -103,6 +103,11 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         return Out(all.substringBeforeLast('#').trim(), all.substringAfterLast('#', "").trim().toIntOrNull() ?: -1)
     }
 
+    /** How long a command may stay silent. */
+    fun patience(ms: Int) {
+        socket.soTimeout = ms
+    }
+
     override fun close() = socket.close()
 
     companion object {
