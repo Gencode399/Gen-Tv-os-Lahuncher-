@@ -450,7 +450,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
     }
 
     private fun spin() {
-        val on = !released && scrub < 0 && (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE)
+        val on = !Motion.hand && !released && scrub < 0 && (player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE)
         wheel.alpha = if (on) 1f else 0f
         if (on) wheel.invalidate()
         // The finger's pause button lies in the same place.

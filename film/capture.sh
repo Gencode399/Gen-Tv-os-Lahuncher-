@@ -55,9 +55,9 @@ for want in "$@"; do
     B=$(date +%s)
     adb shell am broadcast -n $P/.FilmCamera --es name "$name" --ei frames "$(trim "$frames")" --es keys "'$(trim "$keys")'" $([ -n "$(trim "$play")" ] && echo --ei play "$(trim "$play")")
     LAST="" SAME=0
-    for i in $(seq 1 900); do
+    for i in $(seq 1 2400); do
       NOW=$(adb logcat -d -s GenFilm | tail -1); [ "$NOW" = "$LAST" ] && SAME=$((SAME + 1)) || SAME=0; LAST=$NOW
-      [ $SAME -gt 60 ] && { echo "MISSING: $name stands still at: $NOW"; adb logcat -d | grep -iE "codec|exo|GenFilm|avc" | tail -80; adb exec-out screencap -p > "$OUT/$name-stuck-start.png"; break; }
+      [ $SAME -gt 90 ] && { echo "MISSING: $name stands still at: $NOW"; adb logcat -d | grep -iE "codec|exo|GenFilm|avc" | tail -80; adb exec-out screencap -p > "$OUT/$name-stuck-start.png"; break; }
       sleep 4; adb logcat -d -s GenFilm | grep -q "FILMED $name" && break
       adb shell pidof $P > /dev/null || { echo "MISSING: $name, the app is gone"; adb logcat -d | grep -E "AndroidRuntime|DEBUG  " | tail -40; break; }
     done

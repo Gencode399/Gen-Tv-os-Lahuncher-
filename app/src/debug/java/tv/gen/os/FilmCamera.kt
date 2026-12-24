@@ -119,9 +119,9 @@ class FilmCamera : BroadcastReceiver() {
             }
             player.addListener(eye)
             player.setSeekParameters(SeekParameters.EXACT)
-            player.setPlaybackSpeed(0.1f)
+            player.setPlaybackSpeed(0.02f)
             player.seekTo(picture * 1000 / 24 + 12)
-            Os.main.postDelayed({ go(true) }, 6000)
+            Os.main.postDelayed({ go(true) }, 12000)
         }
 
         private var shown = -1L

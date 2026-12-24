@@ -25,9 +25,9 @@ F = {
     "elephants": ("Elephants Dream", 2006, 11, "CC BY 2.5", "a/a2/Elephants_Dream_%282006%29.webm", 40.3, 26.9, .5, "#d8fff6", "Science fiction", "Two men walk through a machine that has no end, and only one of them can see it."),
     "glass": ("Glass Half", 2015, 3, "CC BY 4.0", "0/02/Glass_Half_-_Blender_Open_Movie-full_movie.webm", 60, 90, .5, "#ffffff", "Comedy", "Two art critics, one gallery, and no agreement about anything."),
 }
-ROWS = [("popular", "Popular", ["sintel", "singularity", "spring", "sprite", "tears", "bunny", "charge", "wingit", "llama", "hero"]),
-        ("scifi", "Science Fiction", ["charge", "singularity", "tears", "elephants", "hero", "sintel", "wingit"]),
-        ("family", "For Everyone", ["bunny", "llama", "spring", "wingit", "coffee", "sprite", "glass", "sintel"])]
+ROWS = [("popular", "Popular", ["sintel", "singularity", "spring", "sprite", "tears", "bunny", "charge", "wingit", "coffee", "elephants"]),
+        ("scifi", "Science Fiction", ["charge", "singularity", "tears", "elephants", "sintel", "wingit", "sprite"]),
+        ("family", "For Everyone", ["bunny", "spring", "wingit", "coffee", "llama", "sprite", "glass", "sintel"])]
 PLAYED, FROM, TO = "singularity", 170, 250  # What the player shows, and the seconds in which every picture can be reached at once.
 
 
@@ -82,19 +82,6 @@ def make(d):
     for f in d.glob("*-tall.jpg"): f.unlink()
 
 
-LOOK = {"sintel": [(140, 12), (264, 20), (320, 12), (355, 16), (684, 24)], "spring": [(366, 30), (222, 12)], "tears": [(10, 10), (205, 12), (334, 20), (500, 16)], "charge": [(84, 16), (126, 20), (176, 10)], "sprite": [(0, 12), (160, 14), (194, 20)],
-        "bunny": [(84, 14), (100, 12), (150, 12), (394, 12)], "hero": [(24, 12), (60, 24), (92, 16)], "llama": [(66, 18), (104, 20)], "wingit": [(108, 24), (128, 14)], "singularity": [(44, 12), (124, 12), (180, 10), (228, 12), (306, 16), (324, 10)], "elephants": [(22, 12)], "coffee": [(30, 40)]}
-
-
-def look(d):
-    """Sheets with one picture for every second around the good places."""
-    d.mkdir(exist_ok=True)
-    for k, spans in LOOK.items():
-        for i, (a, n) in enumerate(spans):
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-user_agent", WHO, "-ss", str(a), "-t", str(n), "-i", C + F[k][4], "-vf", f"fps=1:round=down,scale=360:-2,drawtext=text='{k} %{{eif\\:t+{a}\\:d}}':fontcolor=yellow:fontsize=20:x=6:y=6:box=1:boxcolor=black,tile=8x{(n + 7) // 8}", "-frames:v", "1", "-q:v", "4", str(d / f"{k}-{i}.jpg")], stdin=subprocess.DEVNULL)
-        subprocess.run(["ffprobe", "-v", "error", "-user_agent", WHO, "-select_streams", "v", "-show_entries", "stream=codec_name,width,height,pix_fmt,color_range,color_space,color_transfer,color_primaries", "-of", "csv", C + F[k][4]])
-
-
 HOST = "http://10.0.2.2:8098/"
 
 
@@ -109,7 +96,8 @@ def answer(path):
                 "catalogs": [{"type": "movie", "id": i, "name": n, **({"extra": [{"name": "search"}]} if i == "popular" else {})} for i, n, _ in ROWS]}
     if m := re.match(r"/catalog/movie/popular/search=(.*)\.json", path):
         q = m[1].lower()
-        return {"metas": [meta(k) for k in F if q in F[k][0].lower()] + [meta(k) for k in F if q not in F[k][0].lower() and q in (F[k][-1] + F[k][-2]).lower()]}
+        shown = [k for k in F if k != "hero"]  # Its film has no picture that works as a poster.
+        return {"metas": sorted((meta(k) for k in shown if q in F[k][0].lower()), key=lambda m: m["name"].lower().index(q)) + [meta(k) for k in shown if q not in F[k][0].lower() and q in (F[k][-1] + F[k][-2]).lower()]}
     if m := re.match(r"/catalog/movie/(\w+)\.json", path):
         return {"metas": [meta(k) for i, _, l in ROWS if i == m[1] for k in l]}
     if m := re.match(r"/meta/movie/open(?::|%3A)(\w+)\.json", path):
@@ -145,5 +133,4 @@ class Serve(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     folder = pathlib.Path(sys.argv[2])
     if sys.argv[1] == "make": make(folder)
-    elif sys.argv[1] == "look": look(folder)
     else: http.server.ThreadingHTTPServer(("0.0.0.0", 8098), functools.partial(Serve, directory=str(folder))).serve_forever()

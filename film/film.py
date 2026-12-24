@@ -3,6 +3,7 @@
 
   film.py words <folder>                                   draws the words (needs pillow)
   film.py frames <from> <to> <step> <width> <samples>      writes the commands for film/render/render.cpp
+  film.py parts <count>                                    cuts the work into parts that take equally long, as JSON
   film.py list                                             the shots
 
 Lengths are centimetres: the TV is 163 wide, its feet stand on a black polished floor. Seconds follow the music,
@@ -78,7 +79,8 @@ def scene(name, n):
         d = pathlib.Path(RAW) / name
         scene.sizes[name] = len(list(d.glob("*.jpg"))) if d.is_dir() else 0
     count = scene.sizes[name]
-    return f"{RAW}/{name}/{clamp(int(round(n)), 0, count - 1):05d}.jpg" if count else None
+    if not count: sys.exit(f"{RAW}/{name} is missing")
+    return f"{RAW}/{name}/{clamp(int(round(n)), 0, count - 1):05d}.jpg"
 
 
 scene.sizes = {}
@@ -326,9 +328,38 @@ def frames(a, b, by, width, samples):
         print("\n".join(o.lines), flush=True)
 
 
+# How long one picture takes, next to the others.
+WEIGHT = {"dark_one": 5.5, "dark_two": 5.5, "full_logo": 4, "awake": 3, "capsule": 3, "wall": 3, "last": 4.5, "line_end": .1, "black": .1}
+
+
+def parts(count):
+    import json
+    w = []
+    for n in range(int(FPS * LENGTH)):
+        t = (n + .5) / FPS
+        w.append(WEIGHT.get(next(s for s in SHOTS if s[0] <= t < s[1])[2].__name__, 1.0))
+    whole, out, at, done = sum(w), [], 0, 0.0
+    for n, x in enumerate(w):
+        done += x
+        if done >= whole * (len(out) + 1) / count - 1e-6 or n == len(w) - 1: out.append([at, n + 1]); at = n + 1
+    global scene
+    real, seen = scene, set()
+    def scene(name, n): seen.add(name); return "x"
+    here = []
+    for i, (a, b) in enumerate(out):
+        seen.clear()
+        for n in range(a, b):
+            t = (n + .5) / FPS
+            s = next(s for s in SHOTS if s[0] <= t < s[1])
+            s[2](Out(3840, 1), t - s[0], (t - s[0]) / (s[1] - s[0]))
+        here.append({"part": f"{i:02d}", "from": a, "to": b, "scenes": " ".join(sorted(seen))})
+    print(json.dumps(here))
+
+
 if __name__ == "__main__":
     what = sys.argv[1]
     if what == "words": draw(sys.argv[2])
+    elif what == "parts": parts(int(sys.argv[2]))
     elif what == "list":
         for a, b, f in SHOTS: print(f"{a:7.3f} {b:7.3f} {f.__qualname__.split('.')[0]}")
     else: frames(*map(int, sys.argv[2:7]))

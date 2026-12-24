@@ -13,13 +13,18 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    outputs: { todo: "${{ steps.t.outputs.todo }}", scenes: "${{ steps.t.outputs.scenes }}" }
+    outputs: { todo: "${{ steps.t.outputs.todo }}", scenes: "${{ steps.t.outputs.scenes }}", parts: "${{ steps.t.outputs.parts }}", width: "${{ steps.t.outputs.width }}", samples: "${{ steps.t.outputs.samples }}" }
     steps:
       - uses: actions/checkout@v5
       - id: t
         run: |
           echo "todo=$(awk '{print $1}' film/todo | tr '\n' ' ')" >> $GITHUB_OUTPUT
           echo "scenes=$(sed -n 's/^capture //p' film/todo | tr ' ' '\n' | grep . | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
+          # render <width> <samples> <parts> [only these parts ...]
+          R=($(sed -n 's/^render //p' film/todo)); [ -n "$R" ] || exit 0
+          pip install --break-system-packages -q pillow; python3 film/film.py words words
+          echo "width=${R[0]}" >> $GITHUB_OUTPUT; echo "samples=${R[1]}" >> $GITHUB_OUTPUT
+          echo "parts=$(WORDS=words python3 film/film.py parts ${R[2]} | jq -c --arg o " ${R[*]:3} " 'if ($o | test("[0-9]")) then map(select(.part as $p | $o | contains(" " + $p + " "))) else . end')" >> $GITHUB_OUTPUT
 
   scout:
     needs: plan
@@ -57,19 +62,6 @@ jobs:
           tools/return.sh library library.log look
       - uses: actions/upload-artifact@v5
         with: { name: library, path: library, compression-level: 0 }
-
-  look:
-    needs: plan
-    if: contains(needs.plan.outputs.todo, 'look')
-    runs-on: ubuntu-latest
-    permissions: { contents: write, actions: read }
-    env: { GH_TOKEN: "${{ github.token }}" }
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
-          python3 -u film/library.py look sheets > look.log 2>&1 || true
-          tools/return.sh look look.log sheets
 
   build:
     needs: plan
@@ -124,6 +116,8 @@ jobs:
           nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -partition-size 8192 > emulator.log 2>&1 &
           timeout 600 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 25
+          # Android TV draws its interface in 1080p, whatever the panel is.
+          $ANDROID_HOME/platform-tools/adb shell wm size 3840x2160; $ANDROID_HOME/platform-tools/adb shell wm density 640; sleep 15
           $ANDROID_HOME/platform-tools/adb shell wm size; $ANDROID_HOME/platform-tools/adb shell wm density
       - name: Film
         run: |
@@ -139,8 +133,91 @@ jobs:
           N=$(ls raw/$S | wc -l); echo "$N pictures" >> capture.log
           montage $(ls raw/$S/*.jpg | awk -v n=$N 'NR % int(n / 24 + 1) == 1') -resize 640x -geometry +4+4 -tile 4x look/$S.jpg
           cp raw/$S/$(printf %05d $((N / 2))).jpg look/$S-4k.jpg
+          SIZE=$(identify -format %wx%h look/$S-4k.jpg); echo "$SIZE" >> capture.log; [ "$SIZE" = 3840x2160 ] || echo "::error::$S is only $SIZE"
           ffmpeg -v error -framerate 60 -i raw/$S/%05d.jpg -vf scale=960:-2 -c:v libx264 -crf 26 -pix_fmt yuv420p look/$S.mp4
           tools/return.sh cap-$S capture.log setup.log emulator.log library.log look || true
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "raw-${{ matrix.scene }}", path: raw, compression-level: 0 }
+
+  # The models, the words, the music and the renderer: everything the pictures need besides the captured screens.
+  studio:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'render') || contains(needs.plan.outputs.todo, 'join')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          pip install --break-system-packages -q pillow numpy scipy shapely
+          mkdir studio; cd studio
+          npm pack -s sculta-3d@0.5.0; tar xzf sculta-3d-*.tgz
+          python3 ../film/models/logo.py > logo.sculta
+          python3 ../film/models/shapes.py glass > glass.sculta
+          python3 ../film/models/shapes.py tv > tv.sculta
+          for m in logo glass tv; do
+            node package/bin/sculta.mjs eval --strict --scene --out $m.glb $m.sculta
+            python3 ../film/render/glb.py $m.glb tri
+          done
+          python3 ../film/film.py words words
+          python3 ../film/music.py music.wav
+          curl -sfLO https://raw.githubusercontent.com/nothings/stb/5c205738c191bcb0abc65c4febfa9bd25ff35234/stb_image.h || curl -sfLO https://raw.githubusercontent.com/nothings/stb/master/stb_image.h
+          rm -rf package *.tgz *.glb; ls -la . tri
+      - uses: actions/upload-artifact@v5
+        with: { name: studio, path: studio }
+
+  render:
+    needs: [plan, studio, capture]
+    if: always() && contains(needs.plan.outputs.todo, 'render') && needs.studio.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: { fail-fast: false, matrix: { p: "${{ fromJSON(needs.plan.outputs.parts || '[]') }}" } }
+    env: { GH_TOKEN: "${{ github.token }}", W: "${{ needs.plan.outputs.width }}", N: "${{ needs.plan.outputs.samples }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: studio, path: studio }
+      - run: |
+          set -eo pipefail
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg; }
+          for s in ${{ matrix.p.scenes }}; do film/fetch.sh raw-$s raw; done
+          clang++ -std=c++17 -O3 -march=native -ffast-math -Istudio film/render/render.cpp -o render -lpthread
+          export RAW=raw TRI=studio/tri WORDS=studio/words
+          time python3 film/film.py frames ${{ matrix.p.from }} ${{ matrix.p.to }} 1 $W $N | ./render |
+            ffmpeg -v error -f rawvideo -pix_fmt rgb48le -s ${W}x$((W * 9 / 16)) -r 60 -i - -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset veryfast -crf 6 -pix_fmt yuv444p10le part-$W-${{ matrix.p.part }}.mkv
+          HAVE=$(ffprobe -v error -count_packets -show_entries stream=nb_read_packets -of csv=p=0 part-*.mkv | tr -d ,)
+          [ "$HAVE" = $((${{ matrix.p.to }} - ${{ matrix.p.from }})) ] || { echo "::error::$HAVE pictures"; exit 1; }
+      - uses: actions/upload-artifact@v5
+        with: { name: "part-${{ needs.plan.outputs.width }}-${{ matrix.p.part }}", path: "part-*.mkv", compression-level: 0 }
+
+  # join <width> <parts>
+  join:
+    needs: [plan, studio, render]
+    if: always() && contains(needs.plan.outputs.todo, 'join') && needs.studio.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: studio, path: studio }
+      - run: |
+          set -eo pipefail
+          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
+          J=($(sed -n 's/^join //p' film/todo)); W=${J[0]}
+          for ((i = 0; i < J[1]; i++)); do P=$(printf %02d $i); film/fetch.sh part-$W-$P parts; echo "file 'parts/part-$W-$P.mkv'" >> list; done
+          mkdir film-out look
+          C="-color_primaries bt709 -color_trc bt709 -colorspace bt709 -color_range tv -movflags +faststart -c:a aac -b:a 320k"
+          IN="-v error -f concat -safe 0 -i list -i studio/music.wav -map 0:v -map 1:a"
+          if [ $W = 3840 ]; then
+            ffmpeg $IN -c:v libx265 -preset medium -crf 16 -pix_fmt yuv420p10le -tag:v hvc1 -x265-params log-level=error:aq-mode=3:keyint=120 $C film-out/Gen-TV-OS-4K60-HEVC.mp4
+            ffmpeg $IN -c:v libx264 -preset medium -crf 17 -pix_fmt yuv420p -profile:v high -level 5.2 -x264-params aq-mode=3 $C film-out/Gen-TV-OS-4K60.mp4
+            ffmpeg $IN -vf scale=1920:-2:flags=lanczos -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -x264-params aq-mode=3 $C film-out/Gen-TV-OS-1080p60.mp4
+          fi
+          ffmpeg $IN -vf scale=960:-2:flags=lanczos -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p $C look/film.mp4
+          for f in film-out/*.mp4 look/film.mp4; do echo "$f"; ffprobe -v error -count_packets -show_entries stream=codec_name,profile,width,height,pix_fmt,r_frame_rate,nb_read_packets:format=duration,size -of compact $f; done > join.log
+          ffmpeg -hide_banner -nostats -i studio/music.wav -af ebur128=peak=true -f null - 2>&1 | tail -14 >> join.log
+          for m in 0 1 2 3; do ffmpeg -v error -ss $((m * 15)) -t 15 -i look/film.mp4 -vf fps=4,scale=480:-2,tile=6x10 -frames:v 1 -q:v 3 look/sheet-$m.jpg; done
+          tools/return.sh join join.log look
+      - uses: actions/upload-artifact@v5
+        with: { name: film, path: film-out, compression-level: 0, if-no-files-found: ignore }
