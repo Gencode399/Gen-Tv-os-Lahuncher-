@@ -2,6 +2,14 @@
 
 Android TV (Android 9 ve üstü) için tvOS 27 tarzında bir ana ekran: Sıvı Cam arayüz, akışkan animasyonlar, Denetim Merkezi, klasörler, uygulama değiştirici, profiller, telefonla kurulum ve **Gen Sinema**.
 
+## Tanıtım filmi
+
+[![Gen TV OS tanıtım filminden kareler](design/film/preview.webp)](https://github.com/Gencode399/Gen-Tv-os-Lahuncher-/releases/tag/film-1)
+
+60 saniye, 4K, saniyede 60 kare. **[İzle ve indir](https://github.com/Gencode399/Gen-Tv-os-Lahuncher-/releases/tag/film-1)**
+
+Ekranlardaki her görüntü çalışan uygulamadan kare kare alındı. Modeller Sculta ile, ışık ve cam kendi işleyicimizle (`film/render`), müzik Python ile yapıldı. Ekrandaki filmler Blender Foundation'ın açık filmleridir (CC BY); listesi sürüm sayfasındadır.
+
 ## Yapı
 
 | Bölüm | Dil | Yer |
