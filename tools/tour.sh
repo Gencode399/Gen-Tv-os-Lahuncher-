@@ -260,7 +260,7 @@ prefs "$DONE$KEPT"
 sleep 6; adb shell am start -a android.settings.SETTINGS > /dev/null; sleep 3; go settings/boost; shot 60-boost 3
 key $OK; shot 61-boost-clean 3
 key $D $OK; shot 62-boost-ultra 4
-adb shell dumpsys package $P | grep -q 'WRITE_SECURE_SETTINGS: granted=true' && [ -n "$KEPT" ] && { key $D $D $OK; shot 63-boost-optimise 5; key $OK; shot 63b-boost-optimised 25; }
+adb shell dumpsys package $P | grep -q 'WRITE_SECURE_SETTINGS: granted=true' && [ -n "$KEPT" ] && { key $D $D $OK; shot 63-boost-optimise 5; shot 63b-boost-optimised 50; }
 go control; key $D; shot 64-boost-tile 3
 adb logcat -d -s GenCore | tail -20
 # Everything up to here must have worked. Folders come at the very end, see below.
@@ -275,6 +275,11 @@ key $OK; shot 77a-plugin-next-source 5; sleep 14; key $R $R $R $R $R; shot 77-pl
 key 127; sleep 1; key $D $R $OK; shot 77b-player-cast 5
 key $R $OK; shot 77c-player-sources 2
 key $BACK; sleep 1; quit; sleep 1; key $BACK; shot 78-continue 6
+# A series: the first episode, its tabs, and from there straight into the second.
+go cinema; sleep 9; key $D $D $OK; sleep 7; key $OK; sleep 12; key $OK; sleep 14
+key 127; sleep 1; key $D $R $OK; shot 77d-player-series 5
+key $R $OK; shot 77e-player-episodes 5
+key $D $R $OK; shot 77f-player-next-episode 32
 adb logcat -d -s Gen | grep -E "source|stream|player" | tail -12
 go settings/cinema; key $U; shot 79-plugin-settings 2
 adb logcat -d | grep "plugin Gen Check" | tail -3

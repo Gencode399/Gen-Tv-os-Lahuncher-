@@ -211,7 +211,7 @@ class Catalog(private val stage: Stage) {
             if (store[Prefs.boostDone].isNotEmpty()) add(Row.Act(s(R.string.boost_undo), note = s(R.string.boost_undo_note)) { Boost.undo { ok -> stage.toast(s(if (ok) R.string.done else R.string.not_supported)) } })
             add(Row.Link(s(R.string.boost_keep), Boost.kept().size.let { if (it > 0) it.toString() else "" }, s(R.string.boost_keep_note)) { keep() })
             add(Row.Header(s(R.string.about)))
-            add(Row.Act(s(R.string.core_memory), Boost.size(all), s(R.string.boost_free, Boost.size(free))) { stage.renew(true) })
+            add(Row.Act(s(R.string.boost_memory), Boost.size(all), s(R.string.boost_free, Boost.size(free))) { stage.renew(true) })
             add(Row.Act(s(R.string.boost_chip), "${d.cores} × ${d.abi}", Build.HARDWARE) {})
             add(Row.Act(s(R.string.boost_grade), s(when (d.grade) {
                 Boost.Grade.LIGHT -> R.string.q_low

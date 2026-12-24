@@ -301,9 +301,8 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         deaf = false
         side = choose(s.subtitles + film.subtitles())
         busy(if (failed.isEmpty()) "" else context.getString(R.string.trying_next, failed.size + 1))
-        val kind = Stream.guess(s.url, s.kind)
-        // Where the kind is plain the film may start at once. Everything else gets a look first.
-        if (s.own || kind != Stream.Kind.UNKNOWN) load(kind, at) else look(at)
+        // One short look saves the player its long tries at a host that is dead or wants a cookie.
+        if (s.own || !s.url.startsWith("http")) load(Stream.guess(s.url, s.kind), at) else look(at)
     }
 
     private fun look(at: Long) {
@@ -398,7 +397,6 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         }
         val broken = e.errorCode in 4000..4999 // The TV itself cannot decode it; no other way of asking helps.
         when {
-            !broken && !source.own && looked == null -> look(at)
             // A dead subtitle address must not cost the film: once more without them.
             !broken && side.isNotEmpty() -> {
                 side = emptyList()
@@ -782,7 +780,15 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
 
     private fun tongue(lang: String?, label: String?): String {
         val l = lang?.takeIf { it != "und" }?.let { Locale.forLanguageTag(it).getDisplayLanguage(resources.configuration.locales[0]) }
-        return listOfNotNull(l, label?.takeIf { it != lang }).distinct().joinToString("  ").ifEmpty { context.getString(R.string.unknown) }
+        val own = lang?.let { Locale.forLanguageTag(it) }?.let { it.getDisplayLanguage(it) }.orEmpty()
+        val more = label?.takeIf { it != lang }.orEmpty()
+        return when {
+            l == null -> more
+            more.startsWith(l, true) -> more
+            // "Türkçe (Zorunlu)" behind "Turkish" says the same thing twice.
+            own.isNotEmpty() && more.startsWith(own, true) -> l + more.drop(own.length)
+            else -> "$l  $more"
+        }.trim().ifEmpty { context.getString(R.string.unknown) }
     }
 
     private fun groups(type: Int) = player.currentTracks.groups.filter { it.type == type && it.isSupported }
@@ -973,7 +979,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         // From one before this episode on: what comes next is what people look for.
         return strip(Card.Shape.PICTURE, all.drop((at - 1).coerceAtLeast(0)).take(40).map { e ->
             Card(context, Card.Shape.PICTURE, "${e.number}. ${e.name}", if (e.id == now.id) context.getString(R.string.playing_now) else "", e.picture.ifEmpty { t.background }) {
-                if (e.id != now.id) film.onward?.invoke(t, e, null)
+                if (e.id != now.id) film.onward?.invoke(t, e, source.addon)
             }
         })
     }
@@ -1005,6 +1011,8 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
     private fun size(v: VideoSize) {
         if (v.width == 0 || v.height == 0 || width == 0) return
         shape = v
+        // From Android 12 on the system scales the film by the size it was told, and some decoders tell a changed one too late.
+        if (android.os.Build.VERSION.SDK_INT >= 31) surface.holder.setFixedSize(v.width, v.height)
         val ratio = v.width * v.pixelWidthHeightRatio / v.height
         val screen = width.toFloat() / height
         val wide = ratio > screen

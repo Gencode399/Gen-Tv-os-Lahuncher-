@@ -430,6 +430,7 @@
     <string name="boost_keep">Never close</string>
     <string name="boost_keep_note">Apps switched on here are left alone. Keyboards, VPNs and accessibility services always are.</string>
     <string name="boost_locked">Needs the one-time permission. Press OK to give it.</string>
+    <string name="boost_memory">Memory</string>
     <string name="boost_note">Frees memory and fits every app to this TV.</string>
     <string name="boost_optimise">Optimise all apps</string>
     <string name="boost_optimise_note">Android compiles every app for this processor, so apps open faster. Takes a few minutes. On TVs with little memory, apps you rarely open also wake up less often.</string>

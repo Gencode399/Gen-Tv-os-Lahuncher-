@@ -429,6 +429,7 @@
     <string name="boost_keep">Asla kapatma</string>
     <string name="boost_keep_note">Burada açılan uygulamalara dokunulmaz. Klavyelere, VPN\'lere ve erişilebilirlik hizmetlerine zaten hiç dokunulmaz.</string>
     <string name="boost_locked">Tek seferlik izin gerekir. Vermek için OK\'e bas.</string>
+    <string name="boost_memory">Bellek</string>
     <string name="boost_note">Belleği boşaltır ve her uygulamayı bu TV\'ye göre ayarlar.</string>
     <string name="boost_optimise">Tüm uygulamaları optimize et</string>
     <string name="boost_optimise_note">Android her uygulamayı bu işlemci için derler, böylece daha hızlı açılırlar. Birkaç dakika sürer. Belleği az TV\'lerde nadiren açtığın uygulamalar da daha seyrek uyanır.</string>

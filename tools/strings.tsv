@@ -426,6 +426,7 @@ boost_grade_note	Worked out from memory and processor. It decides how much apps 
 boost_keep	Never close	Asla kapatma
 boost_keep_note	Apps switched on here are left alone. Keyboards, VPNs and accessibility services always are.	Burada açılan uygulamalara dokunulmaz. Klavyelere, VPN'lere ve erişilebilirlik hizmetlerine zaten hiç dokunulmaz.
 boost_locked	Needs the one-time permission. Press OK to give it.	Tek seferlik izin gerekir. Vermek için OK'e bas.
+boost_memory	Memory	Bellek
 boost_note	Frees memory and fits every app to this TV.	Belleği boşaltır ve her uygulamayı bu TV'ye göre ayarlar.
 boost_optimise	Optimise all apps	Tüm uygulamaları optimize et
 boost_optimise_note	Android compiles every app for this processor, so apps open faster. Takes a few minutes. On TVs with little memory, apps you rarely open also wake up less often.	Android her uygulamayı bu işlemci için derler, böylece daha hızlı açılırlar. Birkaç dakika sürer. Belleği az TV'lerde nadiren açtığın uygulamalar da daha seyrek uyanır.
