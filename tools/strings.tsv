@@ -522,3 +522,23 @@ phone_link_adb_address	Valid ADB address required	Geçerli bir ADB adresi gerekl
 phone_link_connection	TV address, port and key are required	TV adresi, port ve anahtar gerekli
 phone_link_discovery	No TV answered. Open Gen TV OS on the TV and allow its accessibility service.	TV yanıt vermedi. Gen TV OS'u TV'de açın ve erişilebilirlik hizmetine izin verin.
 phone_link_http	TV: HTTP %1$d %2$s	TV: HTTP %1$d %2$s
+phone_home_title	Home	Ana Sayfa
+phone_tab_gen_tv	Gen TV	Gen TV
+phone_tab_store	Store	Mağaza
+phone_tab_library	Library	Kütüphane
+phone_top_series	Top 10: series	Top 10: diziler
+phone_top_movies	Top 10: movies	Top 10: filmler
+phone_new_popular	New & popular	Yeni ve popüler
+phone_store_note	Browse your own catalogs. Purchases are not available in this beta.	Kendi kataloglarınızı göz atın. Bu betada satın alma bulunmuyor.
+phone_series_chart	Top TV Chart	Dizi listesi
+phone_movies_chart	Top Movies Chart	Film listesi
+phone_search_media_hint	Shows, movies, and more	Diziler, filmler ve daha fazlası
+phone_searching	Searching…	Aranıyor…
+phone_no_results	No results found	Sonuç bulunamadı
+phone_direct	Add a stream	Video ekle
+phone_rewind	Rewind 10 seconds	10 saniye geri
+phone_forward	Forward 10 seconds	10 saniye ileri
+phone_pause	Pause	Duraklat
+phone_home_empty	Load your library to see featured titles.	Kitaplığınızı yükleyerek öne çıkan içerikleri görün.
+phone_all_titles	All titles	Tüm başlıklar
+phone_browse	Browse	Göz at

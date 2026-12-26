@@ -525,4 +525,24 @@
     <string name="phone_link_connection">TV adresi, port ve anahtar gerekli</string>
     <string name="phone_link_discovery">TV yanıt vermedi. Gen TV OS\'u TV\'de açın ve erişilebilirlik hizmetine izin verin.</string>
     <string name="phone_link_http">TV: HTTP %1$d %2$s</string>
+    <string name="phone_home_title">Ana Sayfa</string>
+    <string name="phone_tab_gen_tv">Gen TV</string>
+    <string name="phone_tab_store">Mağaza</string>
+    <string name="phone_tab_library">Kütüphane</string>
+    <string name="phone_top_series">Top 10: diziler</string>
+    <string name="phone_top_movies">Top 10: filmler</string>
+    <string name="phone_new_popular">Yeni ve popüler</string>
+    <string name="phone_store_note">Kendi kataloglarınızı göz atın. Bu betada satın alma bulunmuyor.</string>
+    <string name="phone_series_chart">Dizi listesi</string>
+    <string name="phone_movies_chart">Film listesi</string>
+    <string name="phone_search_media_hint">Diziler, filmler ve daha fazlası</string>
+    <string name="phone_searching">Aranıyor…</string>
+    <string name="phone_no_results">Sonuç bulunamadı</string>
+    <string name="phone_direct">Video ekle</string>
+    <string name="phone_rewind">10 saniye geri</string>
+    <string name="phone_forward">10 saniye ileri</string>
+    <string name="phone_pause">Duraklat</string>
+    <string name="phone_home_empty">Kitaplığınızı yükleyerek öne çıkan içerikleri görün.</string>
+    <string name="phone_all_titles">Tüm başlıklar</string>
+    <string name="phone_browse">Göz at</string>
 </resources>

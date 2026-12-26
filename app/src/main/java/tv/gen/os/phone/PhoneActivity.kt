@@ -2,21 +2,21 @@ package tv.gen.os.phone
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
+import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
 import tv.gen.os.R
 import tv.gen.os.cinema.Cinema
+import tv.gen.os.cinema.Episode
 import tv.gen.os.cinema.Film
+import tv.gen.os.cinema.History
 import tv.gen.os.cinema.Source
 import tv.gen.os.cinema.Title
 import tv.gen.os.cinema.Watch
@@ -28,17 +28,36 @@ import tv.gen.os.setup.Adb
 import tv.gen.os.ui.Wordmark
 import java.io.IOException
 
-/** Gen TV's companion: a touch-first cinema, TV remote, and a phone-originated ADB setup. */
+/** Gen TV's touch-first cinema, with the Apple TV-style phone navigation and local TV tools. */
 class PhoneActivity : Activity() {
+    private enum class Tab(val label: Int, val icon: Int) {
+        HOME(R.string.phone_home_title, R.drawable.ic_house_simple_fill),
+        GEN(R.string.phone_tab_gen_tv, R.drawable.ic_television_simple_fill),
+        STORE(R.string.phone_tab_store, R.drawable.ic_folder_simple_fill),
+        LIBRARY(R.string.phone_tab_library, R.drawable.ic_film_slate_fill),
+        SEARCH(R.string.search, R.drawable.ic_magnifying_glass_bold),
+    }
+
     private lateinit var scene: GlassScene
     private lateinit var scroll: ScrollView
     private lateinit var body: LinearLayout
-    private var status: TextView? = null
+    private var tabs: FrameLayout? = null
     private var player: PhonePlayer? = null
-    private var playerBack: Button? = null
+    private var playerReturn: (() -> Unit)? = null
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
+
+    private var tab = Tab.HOME
+    private var screen = "home"
+    private var navigation = 0
+    private var destroyed = false
+    private var titles: List<Title> = emptyList()
+    private var catalogsLoaded = false
+    private var loadingLibrary = false
+    private val libraryWaiters = ArrayList<() -> Unit>()
+    private var detailTitle: Title? = null
+    private var storeSeries = false
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(Os.localized(base))
@@ -57,7 +76,7 @@ class PhoneActivity : Activity() {
         }
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24.dp(this@PhoneActivity), 28.dp(this@PhoneActivity), 24.dp(this@PhoneActivity), 40.dp(this@PhoneActivity))
+            setPadding(20.dp(this@PhoneActivity), 24.dp(this@PhoneActivity), 20.dp(this@PhoneActivity), 120.dp(this@PhoneActivity))
         }
         scroll.addView(body, FrameLayout.LayoutParams(-1, -2))
         scene.addView(scroll, FrameLayout.LayoutParams(-1, -1))
@@ -67,87 +86,392 @@ class PhoneActivity : Activity() {
 
     /** The shared core starts its services in the background; the phone waits for its store. */
     private fun ready(tries: Int) {
+        if (destroyed) return
         if (Os.booted) {
-            showHome()
+            showTab(Tab.HOME)
             return
         }
         if (tries >= 40) {
-            body.removeAllViews()
+            begin("error")
             body.addView(this.mobileText(s(R.string.phone_core_failed), 18f))
             return
         }
         Os.main.postDelayed({ ready(tries + 1) }, 250)
     }
 
+    private fun changed() {
+        if (destroyed) return
+        scene.touch()
+        scene.invalidate()
+        Glass.sync()
+    }
+
     private fun clear() {
         player?.view?.let { scene.removeView(it) }
-        playerBack?.let { scene.removeView(it) }
-        playerBack = null
+        playerReturn = null
         player?.release()
         player = null
+        tabs?.let { scene.removeView(it) }
+        tabs = null
         scroll.visibility = View.VISIBLE
         body.removeAllViews()
-        status = null
         adbHost = null
         adbPort = null
         adbCommand = null
-        // A new screen must not refract the previous screen's cached snapshot.
-        body.post {
-            scene.touch()
-            scene.invalidate()
-            Glass.sync()
-        }
+    }
+
+    private fun begin(name: String) {
+        navigation++
+        clear()
+        screen = name
+        addTabs()
+        body.post { changed() }
+    }
+
+    private fun addTabs() {
+        val visible = Tab.values().filter { it != Tab.SEARCH }
+        val selected = visible.indexOf(tab).coerceAtLeast(0)
+        val bar = mobileTabBar(this, scene, visible.map { s(it.label) to it.icon }, selected, tab == Tab.SEARCH,
+            { index -> showTab(visible[index]) }, { showTab(Tab.SEARCH) })
+        tabs = bar
+        scene.addView(bar, FrameLayout.LayoutParams(-1, 94.dp(this)).apply { gravity = Gravity.BOTTOM })
     }
 
     private fun heading(title: String, subtitle: String = "") {
+        body.addView(this.mobileText(title, 34f, true))
+        if (subtitle.isNotEmpty()) body.addView(this.mobileText(subtitle, 15f, dim = true).apply {
+            setPadding(0, 7.dp(this@PhoneActivity), 0, 0)
+            maxLines = 3
+        })
+    }
+
+    private fun brand() {
         val mark = Wordmark(this)
-        body.addView(mark, LinearLayout.LayoutParams(220.dp(this), 92.dp(this)))
+        mark.contentDescription = s(R.string.app_name)
         mark.write()
-        body.addView(this.mobileText(title, 30f, true).apply { setPadding(0, 4.dp(this@PhoneActivity), 0, 0) })
-        if (subtitle.isNotEmpty()) body.addView(this.mobileText(subtitle, 16f, dim = true).apply { setPadding(0, 6.dp(this@PhoneActivity), 0, 0) })
+        body.addView(mark, LinearLayout.LayoutParams(150.dp(this), 40.dp(this)).apply { bottomMargin = 12.dp(this@PhoneActivity) })
     }
 
     private fun back() {
-        body.addView(mobileButton(this, scene, s(R.string.button_back)) { showHome() })
+        body.addView(mobileButton(this, s(R.string.button_back), R.drawable.ic_caret_left, wide = false) { goBack() })
     }
 
-    private fun card(title: String, text: String = ""): tv.gen.os.glass.GlassPanel {
-        val card = mobileCard(this, scene, title, text)
+    private fun card(title: String, text: String = ""): FrameLayout {
+        val card = mobileCard(this, title, text)
         card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp(this@PhoneActivity) }
         body.addView(card)
         return card
     }
 
-    private fun button(text: String, action: () -> Unit) {
-        body.addView(mobileButton(this, scene, text, action))
+    private fun button(text: String, icon: Int? = null, primary: Boolean = false, action: () -> Unit) {
+        body.addView(mobileButton(this, text, icon, primary = primary, onClick = action))
     }
 
     private fun say(text: String) {
-        status?.text = text
-        if (status == null) Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+        if (!destroyed) Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+    }
+
+    private fun showTab(next: Tab) {
+        if (destroyed) return
+        tab = next
+        detailTitle = null
+        when (next) {
+            Tab.HOME -> showHome()
+            Tab.GEN -> showGen()
+            Tab.STORE -> showStore()
+            Tab.LIBRARY -> showLibrary()
+            Tab.SEARCH -> showSearch()
+        }
     }
 
     private fun showHome() {
-        clear()
-        heading(s(R.string.app_name), s(R.string.phone_home_subtitle))
+        begin("home")
+        brand()
+        heading(s(R.string.phone_home_title), s(R.string.phone_home_subtitle))
+        val featured = titles.firstOrNull { it.background.isNotEmpty() } ?: titles.firstOrNull()
+        if (featured != null) addHero(featured, { playTitle(featured) }, { showDetail(featured) })
+        else addHero(placeholder(s(R.string.cinema), s(R.string.phone_home_empty)), { showDirect() }, { loadLibrary() }, showInfo = false)
+
+        val history = History.open().filter { it.named }.distinctBy { it.content }
+        if (history.isNotEmpty()) addPosterSection(s(R.string.continue_watching), history.map { it.title },
+            parts = history.associate { it.content to it.part }, more = { showHistory() })
+        val series = titles.filter { it.type == "series" }.take(10)
+        val movies = titles.filter { it.type == "movie" }.take(10)
+        if (series.isNotEmpty()) addPosterSection(s(R.string.phone_top_series), series, ranked = true, more = { browseType("series") })
+        if (movies.isNotEmpty()) addPosterSection(s(R.string.phone_top_movies), movies, ranked = true, more = { browseType("movie") })
+        if (titles.isNotEmpty() && series.isEmpty() && movies.isEmpty()) addPosterSection(s(R.string.phone_new_popular), titles.take(12), more = { showLibrary() })
+        if (titles.isEmpty()) {
+            card(s(R.string.phone_empty), s(R.string.phone_home_empty))
+            button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
+            button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
+        }
+        ensureLibrary()
+    }
+
+    private fun showGen() {
+        begin("gen")
+        heading(s(R.string.phone_tab_gen_tv), s(R.string.phone_home_subtitle))
+        val featured = titles.firstOrNull { it.background.isNotEmpty() } ?: titles.firstOrNull()
+        if (featured != null) addHero(featured, { playTitle(featured) }, { showDetail(featured) })
+        card(s(R.string.cinema), s(R.string.phone_cinema_subtitle))
+        button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
+        button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
+
         val target = PhoneLink.tv
-        val card = card(s(R.string.phone_tv), target?.let { "${it.name}\n${it.host}:${it.port}" } ?: s(R.string.phone_no_tv))
-        // The card's second child is the status line when a body was supplied.
-        status = if (target == null) null else (card.getChildAt(0) as LinearLayout).getChildAt(1) as TextView
-        button(if (target == null) s(R.string.phone_find_tv) else s(R.string.phone_refresh)) { findTV() }
-        button(s(R.string.phone_connect_address)) { showConnect() }
+        card(s(R.string.phone_tv), target?.let { "${it.name}\n${it.host}:${it.port}" } ?: s(R.string.phone_no_tv))
+        button(if (target == null) s(R.string.phone_find_tv) else s(R.string.phone_refresh), R.drawable.ic_wifi_high_fill) { findTV() }
+        button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
         button(s(R.string.phone_finish_setup)) { openOnTv("access") }
-        button(s(R.string.cinema)) { showCinema() }
-        button(s(R.string.phone_remote)) { showRemote() }
-        button(s(R.string.phone_adb_setup)) { showAdb() }
+        button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
+        button(s(R.string.phone_adb_setup), R.drawable.ic_keyboard_fill) { showAdb() }
         card(s(R.string.phone_privacy), s(R.string.phone_privacy_note))
+        ensureLibrary()
+    }
+
+    private fun showStore() {
+        begin("store")
+        heading(s(R.string.phone_tab_store), s(R.string.phone_store_note))
+        val choices = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        choices.addView(mobileButton(this, s(R.string.movies), primary = !storeSeries, wide = false) {
+            storeSeries = false
+            showStore()
+        })
+        choices.addView(mobileButton(this, s(R.string.series), primary = storeSeries, wide = false) {
+            storeSeries = true
+            showStore()
+        })
+        body.addView(choices)
+        val filtered = titles.filter { if (storeSeries) it.type == "series" else it.type == "movie" }
+        if (filtered.isEmpty()) {
+            card(s(R.string.phone_empty), s(R.string.phone_no_titles))
+            button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
+        } else {
+            addHero(filtered.first(), { playTitle(filtered.first()) }, { showDetail(filtered.first()) })
+            addPosterSection(if (storeSeries) s(R.string.phone_series_chart) else s(R.string.phone_movies_chart), filtered)
+        }
+        ensureLibrary()
+    }
+
+    private fun showLibrary() {
+        begin("library")
+        heading(s(R.string.phone_tab_library), s(R.string.phone_titles_subtitle))
+        button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
+        button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
+        button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
+        button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
+        button(s(R.string.phone_adb_setup), R.drawable.ic_keyboard_fill) { showAdb() }
+        val history = History.open().filter { it.named }.distinctBy { it.content }
+        if (history.isNotEmpty()) {
+            body.addView(this.mobileText(s(R.string.continue_watching), 23f, true).apply { setPadding(0, 20.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity)) })
+            history.take(20).forEach { entry ->
+                body.addView(mobileTitleItem(this, entry.title, ::changed) { showDetail(entry.title) })
+            }
+        }
+        if (titles.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_titles))
+        else {
+            body.addView(this.mobileText(s(R.string.phone_all_titles), 23f, true).apply { setPadding(0, 20.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity)) })
+            titles.take(60).forEach { title -> body.addView(mobileTitleItem(this, title, ::changed) { showDetail(title) }) }
+        }
+        card(s(R.string.phone_privacy), s(R.string.phone_privacy_note))
+        ensureLibrary()
+    }
+
+    private fun showSearch() {
+        begin("search")
+        heading(s(R.string.search), s(R.string.phone_search_media_hint))
+        val input = mobileInput(this, s(R.string.phone_search_media_hint))
+        input.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH) {
+                search(input.text.toString())
+                true
+            } else false
+        }
+        body.addView(input)
+        button(s(R.string.search), R.drawable.ic_magnifying_glass_bold, primary = true) { search(input.text.toString()) }
+        body.addView(this.mobileText(s(R.string.phone_browse), 23f, true).apply { setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity) }) })
+        button(s(R.string.movies), R.drawable.ic_film_slate_fill) { browseType("movie") }
+        button(s(R.string.series), R.drawable.ic_television_simple_fill) { browseType("series") }
+        button(s(R.string.continue_watching), R.drawable.ic_play_fill) { showHistory() }
+        button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
+    }
+
+    private fun search(query: String) {
+        val q = query.trim()
+        if (q.isEmpty()) {
+            say(s(R.string.phone_search_media_hint))
+            return
+        }
+        say(s(R.string.phone_searching))
+        withLibrary {
+            Os.async({ Cinema.search(q) }) { result ->
+                if (destroyed) return@async
+                result.onSuccess { showTitleList(q, it) }
+                result.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
+            }
+        }
+    }
+
+    private fun browseType(type: String) {
+        withLibrary {
+            val filtered = titles.filter { it.type == type }
+            showTitleList(if (type == "series") s(R.string.series) else s(R.string.movies), filtered)
+        }
+    }
+
+    private fun showHistory() {
+        begin("results")
+        back()
+        heading(s(R.string.continue_watching))
+        val history = History.open().filter { it.named }.distinctBy { it.content }
+        if (history.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_titles))
+        else history.forEach { entry -> body.addView(mobileTitleItem(this, entry.title, ::changed) { showDetail(entry.title) }) }
+    }
+
+    private fun showTitleList(label: String, list: List<Title>) {
+        begin("results")
+        back()
+        heading(label, s(R.string.phone_titles_subtitle))
+        if (list.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_results))
+        else list.take(60).forEach { title -> body.addView(mobileTitleItem(this, title, ::changed) { showDetail(title) }) }
+    }
+
+    private fun showDetail(title: Title, fetch: Boolean = true) {
+        begin("detail")
+        detailTitle = title
+        val generation = navigation
+        back()
+        addHero(title, { playTitle(title) }, { if (title.episodes.isNotEmpty()) showEpisodes(title) }, showInfo = false)
+        if (title.description.isNotEmpty()) card(s(R.string.info), title.description)
+        if (title.type == "series" || title.episodes.isNotEmpty()) button(s(R.string.episodes), R.drawable.ic_film_slate_fill) { showEpisodes(title) }
+        if (fetch) Os.async({ Cinema.details(title) }) { result ->
+            if (destroyed || generation != navigation) return@async
+            val detailed = result.getOrNull() ?: title
+            if (detailed.name.isNotEmpty()) showDetail(detailed, fetch = false)
+        }
+    }
+
+    private fun showEpisodes(title: Title) {
+        begin("episodes")
+        detailTitle = title
+        back()
+        heading(title.name, s(R.string.episodes))
+        if (title.episodes.isEmpty()) {
+            card(s(R.string.phone_empty), s(R.string.phone_no_titles))
+            return
+        }
+        var season = Int.MIN_VALUE
+        title.episodes.take(300).forEach { episode ->
+            if (episode.season != season) {
+                season = episode.season
+                body.addView(this.mobileText(if (season == 0) s(R.string.specials) else s(R.string.season, season), 23f, true).apply {
+                    setPadding(0, 20.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity))
+                })
+            }
+            body.addView(mobileEpisodeItem(this, episode, ::changed) { playTitle(title, episode) })
+        }
+    }
+
+    private fun addHero(title: Title, play: () -> Unit, open: () -> Unit, showInfo: Boolean = true) {
+        val hero = mobileHero(this, title, ::changed, play, open, showInfo)
+        hero.layoutParams = LinearLayout.LayoutParams(-1, 390.dp(this)).apply { topMargin = 12.dp(this@PhoneActivity) }
+        body.addView(hero)
+    }
+
+    private fun addPosterSection(
+        label: String,
+        list: List<Title>,
+        ranked: Boolean = false,
+        parts: Map<String, Float> = emptyMap(),
+        more: (() -> Unit)? = null,
+    ) {
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity))
+        }
+        head.addView(this.mobileText(label, 23f, true), LinearLayout.LayoutParams(0, -2, 1f))
+        if (more != null) head.addView(this.mobileText("›", 28f, dim = true).apply {
+            isClickable = true
+            contentDescription = label
+            setOnClickListener { more() }
+        })
+        body.addView(head)
+        val row = mobilePosterRow(this, list, ::changed, { showDetail(it) }, ranked, parts)
+        row.layoutParams = LinearLayout.LayoutParams(-1, -2)
+        body.addView(row)
+    }
+
+    private fun placeholder(name: String, description: String): Title = Title(JSONObject()
+        .put("id", "phone-placeholder")
+        .put("type", "movie")
+        .put("name", name)
+        .put("description", description))
+
+    private val mediaScreens = setOf("home", "gen", "store", "library", "search")
+
+    private fun ensureLibrary() {
+        if (!catalogsLoaded && !loadingLibrary) loadLibrary()
+    }
+
+    private fun withLibrary(after: () -> Unit) {
+        if (catalogsLoaded) {
+            after()
+            return
+        }
+        libraryWaiters += after
+        if (!loadingLibrary) loadLibrary()
+    }
+
+    private fun loadLibrary() {
+        if (loadingLibrary || destroyed) return
+        loadingLibrary = true
+        say(s(R.string.phone_loading_library))
+        Cinema.prepare { prepared ->
+            if (destroyed) return@prepare
+            prepared.onFailure {
+                loadingLibrary = false
+                say(it.message ?: s(R.string.phone_library_failed))
+                finishLibrary()
+            }
+            prepared.onSuccess { addons ->
+                val refs = addons.filter { it.on }.flatMap { it.catalogs }.filter { it.browsable }.take(4)
+                if (refs.isEmpty()) {
+                    loadingLibrary = false
+                    catalogsLoaded = true
+                    say(s(R.string.phone_no_addon))
+                    finishLibrary()
+                    return@prepare
+                }
+                Os.async({
+                    refs.flatMap { ref -> runCatching { Cinema.catalog(ref) }.getOrDefault(emptyList()) }
+                }) { result ->
+                    if (destroyed) return@async
+                    result.onSuccess { list ->
+                        titles = list.distinctBy { it.id }
+                        catalogsLoaded = true
+                    }
+                    result.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
+                    loadingLibrary = false
+                    finishLibrary()
+                }
+            }
+        }
+    }
+
+    private fun finishLibrary() {
+        if (destroyed) return
+        val waiting = libraryWaiters.toList()
+        libraryWaiters.clear()
+        if (waiting.isNotEmpty()) waiting.forEach { it() }
+        else if (screen in mediaScreens) showTab(tab)
     }
 
     private fun findTV() {
         say(s(R.string.phone_finding_tv))
         Os.async({ PhoneLink.discover() }) { result ->
+            if (destroyed) return@async
             result.onSuccess {
-                showHome()
+                showTab(tab)
                 say(s(R.string.phone_connected, it.name, it.host, it.port))
             }
             result.onFailure { say(it.message ?: s(R.string.phone_tv_not_found)) }
@@ -155,14 +479,14 @@ class PhoneActivity : Activity() {
     }
 
     private fun showConnect() {
-        clear()
-        heading(s(R.string.phone_connect_title), s(R.string.phone_connect_note))
+        begin("connect")
         back()
+        heading(s(R.string.phone_connect_title), s(R.string.phone_connect_note))
         val host = mobileInput(this, s(R.string.phone_tv_address), PhoneLink.tv?.host.orEmpty())
         val port = mobileInput(this, s(R.string.phone_http_port), PhoneLink.tv?.port?.toString() ?: "47638")
         val token = mobileInput(this, s(R.string.phone_connection_key), PhoneLink.tv?.token.orEmpty(), secret = true)
         listOf(host, port, token).forEach { body.addView(it) }
-        button(s(R.string.phone_connect)) {
+        button(s(R.string.phone_connect), primary = true) {
             val target = runCatching {
                 PhoneLink.connect(host.text.toString(), port.text.toString().toInt(), token.text.toString())
             }.getOrNull()
@@ -171,7 +495,8 @@ class PhoneActivity : Activity() {
                 return@button
             }
             Os.async({ PhoneLink.request(target, "GET", "/gen/status") }) { result ->
-                result.onSuccess { showHome(); say(s(R.string.phone_connected_success)) }
+                if (destroyed) return@async
+                result.onSuccess { showTab(tab); say(s(R.string.phone_connected_success)) }
                 result.onFailure { say(it.message ?: s(R.string.phone_connection_failed)) }
             }
         }
@@ -186,97 +511,70 @@ class PhoneActivity : Activity() {
         }
         say(s(R.string.phone_sending_tv))
         Os.async({ PhoneLink.request(target, "POST", "/gen/open", JSONObject().put("destination", destination)) }) { result ->
+            if (destroyed) return@async
             result.onSuccess { say(s(R.string.phone_opened_tv)) }
             result.onFailure { say(it.message ?: s(R.string.phone_tv_unreachable)) }
         }
     }
 
-    private fun showCinema() {
-        clear()
-        heading(s(R.string.cinema), s(R.string.phone_cinema_subtitle))
+    private fun showDirect() {
+        begin("direct")
         back()
+        heading(s(R.string.cinema), s(R.string.phone_cinema_subtitle))
         val url = mobileInput(this, s(R.string.phone_film_address))
         val title = mobileInput(this, s(R.string.phone_film_name), s(R.string.cinema))
         listOf(url, title).forEach { body.addView(it) }
-        button(s(R.string.phone_play)) {
+        button(s(R.string.phone_play), R.drawable.ic_play_fill, primary = true) {
             val address = url.text.toString().trim()
             if (!address.startsWith("http://") && !address.startsWith("https://")) {
                 say(s(R.string.phone_http_address))
                 return@button
             }
             val source = Source(JSONObject().put("url", address).put("name", title.text.toString()).put("own", true), s(R.string.cinema))
-            openPlayer(Film("direct:" + address, title.text.toString(), "", source))
+            openPlayer(Film("direct:" + address, title.text.toString(), "", source)) { showDirect() }
         }
-        button(s(R.string.phone_load_library)) { loadCatalog() }
-        status = this.mobileText(s(R.string.phone_cinema_note), 15f, dim = true)
-        status?.let { body.addView(it) }
+        button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
+        body.addView(this.mobileText(s(R.string.phone_cinema_note), 15f, dim = true).apply { setPadding(0, 14.dp(this@PhoneActivity), 0, 0) })
     }
 
-    private fun loadCatalog() {
-        say(s(R.string.phone_loading_library))
-        Cinema.prepare { prepared ->
-            prepared.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
-            prepared.onSuccess {
-                Os.async({
-                    val addon = Cinema.addons().firstOrNull { a -> a.catalogs.any { it.browsable } }
-                        ?: throw IOException(s(R.string.phone_no_addon))
-                    val catalog = addon.catalogs.first { it.browsable }
-                    Cinema.catalog(catalog)
-                }) { result ->
-                    result.onSuccess { showTitles(it) }
-                    result.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
-                }
-            }
-        }
-    }
-
-    private fun showTitles(titles: List<Title>) {
-        clear()
-        heading(s(R.string.cinema), s(R.string.phone_titles_subtitle))
-        back()
-        if (titles.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_titles))
-        titles.take(40).forEach { title -> button(title.name.ifEmpty { title.id }) { openTitle(title) } }
-    }
-
-    private fun openTitle(title: Title) {
+    private fun playTitle(title: Title, episode: Episode? = null) {
         say(s(R.string.phone_finding_source))
         Os.async({
-            val detailed = Cinema.details(title)
-            val source = Cinema.sourceAddons(detailed.type, detailed.id)
-                .flatMap { Cinema.sources(it, detailed.type, detailed.id) }
+            val detailed = detailTitle?.takeIf { it.id == title.id } ?: Cinema.details(title)
+            val id = episode?.id ?: detailed.id
+            val source = Cinema.sourceAddons(detailed.type, id)
+                .flatMap { Cinema.sources(it, detailed.type, id) }
                 .firstOrNull { it.playable } ?: throw IOException(s(R.string.phone_no_source))
-            Film(detailed.id, detailed.name, detailed.facts, source, Watch(detailed, null))
+            Film(id, episode?.name?.ifEmpty { detailed.name } ?: detailed.name, detailed.facts, source, Watch(detailed, episode))
         }) { result ->
-            result.onSuccess { openPlayer(it) }
+            if (destroyed) return@async
+            result.onSuccess { film ->
+                val returnTo: () -> Unit = if (episode != null) {
+                    { showEpisodes(film.what?.title ?: title) }
+                } else {
+                    { showDetail(film.what?.title ?: title, fetch = false) }
+                }
+                openPlayer(film, returnTo)
+            }
             result.onFailure { say(it.message ?: s(R.string.phone_film_failed)) }
         }
     }
 
-    private fun openPlayer(film: Film) {
+    private fun openPlayer(film: Film, returnTo: () -> Unit) {
         clear()
         scroll.visibility = View.GONE
+        playerReturn = returnTo
         val p = PhonePlayer(this)
         player = p
         scene.addView(p.view, FrameLayout.LayoutParams(-1, -1))
-        val back = Button(this).apply {
-            text = s(R.string.button_back)
-            setTextColor(Color.WHITE)
-            setBackgroundColor(0x66000000.toInt())
-            setOnClickListener { closePlayer() }
-            contentDescription = s(R.string.button_back)
-        }
-        playerBack = back
-        scene.addView(back, FrameLayout.LayoutParams(100.dp(this), 48.dp(this)).apply {
-            leftMargin = 16.dp(this@PhoneActivity)
-            topMargin = 16.dp(this@PhoneActivity)
-        })
-        p.start(film)
+        p.start(film) { closePlayer() }
+        changed()
     }
 
     private fun closePlayer() {
-        player?.release()
-        player = null
-        showCinema()
+        val returnTo = playerReturn ?: { showTab(tab) }
+        clear()
+        returnTo()
     }
 
     private fun showRemote() {
@@ -285,9 +583,9 @@ class PhoneActivity : Activity() {
             say(s(R.string.phone_connect_first))
             return
         }
-        clear()
-        heading(target.name, s(R.string.phone_remote_subtitle, target.host))
+        begin("remote")
         back()
+        heading(target.name, s(R.string.phone_remote_subtitle, target.host))
         val keys = listOf(
             s(R.string.phone_up) to "DPAD_UP", s(R.string.phone_down) to "DPAD_DOWN", s(R.string.phone_left) to "DPAD_LEFT", s(R.string.phone_right) to "DPAD_RIGHT",
             s(R.string.key_enter) to "ENTER", s(R.string.button_back) to "BACK", s(R.string.button_home) to "HOME",
@@ -295,8 +593,7 @@ class PhoneActivity : Activity() {
         keys.forEach { (label, key) -> button(label) { sendKey(key) } }
         button(s(R.string.phone_open_cinema_tv)) { openOnTv("cinema") }
         button(s(R.string.phone_open_setup_tv)) { openOnTv("access") }
-        status = this.mobileText(s(R.string.phone_remote_note), 15f, dim = true)
-        status?.let { body.addView(it) }
+        body.addView(this.mobileText(s(R.string.phone_remote_note), 15f, dim = true).apply { setPadding(0, 14.dp(this@PhoneActivity), 0, 0) })
     }
 
     private fun sendKey(key: String) {
@@ -305,15 +602,16 @@ class PhoneActivity : Activity() {
         Os.async({
             PhoneLink.sendKey(key) { runOnUiThread { say(s(R.string.phone_approve_adb)) } }
         }) { result ->
+            if (destroyed) return@async
             result.onSuccess { say(s(R.string.phone_command_sent)) }
             result.onFailure { say(it.message ?: s(R.string.phone_command_failed)) }
         }
     }
 
     private fun showAdb() {
-        clear()
-        heading(s(R.string.phone_adb_title), s(R.string.phone_adb_subtitle))
+        begin("adb")
         back()
+        heading(s(R.string.phone_adb_title), s(R.string.phone_adb_subtitle))
         val address = PhoneLink.adbAddress(PhoneLink.tv)
         adbHost = mobileInput(this, s(R.string.phone_tv_address), address.first)
         adbPort = mobileInput(this, s(R.string.phone_adb_port), address.second.toString())
@@ -323,8 +621,7 @@ class PhoneActivity : Activity() {
         button(s(R.string.phone_only_home)) { runAdb(setup = false, command = "cmd package set-home-activity tv.gen.os/.HomeActivity") }
         button(s(R.string.phone_only_keyboard)) { runAdb(setup = false, command = "ime set tv.gen.os/.keyboard.GenKeyboard") }
         button(s(R.string.phone_run_command)) { runAdb(setup = false) }
-        status = this.mobileText(s(R.string.phone_adb_note), 14f, dim = true)
-        status?.let { body.addView(it) }
+        body.addView(this.mobileText(s(R.string.phone_adb_note), 14f, dim = true).apply { setPadding(0, 14.dp(this@PhoneActivity), 0, 0) })
     }
 
     private fun runAdb(setup: Boolean, command: String? = null) {
@@ -353,6 +650,7 @@ class PhoneActivity : Activity() {
                 output.joinToString("\n") { it.text }
             }
         }) { result ->
+            if (destroyed) return@async
             result.onSuccess { say(s(R.string.phone_adb_done, it.take(500))) }
             result.onFailure { say(it.message ?: s(R.string.phone_adb_failed)) }
         }
@@ -378,11 +676,21 @@ class PhoneActivity : Activity() {
         }
     }
 
-    override fun onBackPressed() {
-        if (player != null) closePlayer() else super.onBackPressed()
+    private fun goBack() {
+        when {
+            player != null -> closePlayer()
+            screen == "episodes" -> detailTitle?.let { showDetail(it, fetch = false) } ?: showTab(tab)
+            screen == "detail" -> showTab(tab)
+            screen in setOf("direct", "connect", "remote", "adb", "results", "error") -> showTab(tab)
+            tab != Tab.HOME -> showHome()
+            else -> super.onBackPressed()
+        }
     }
 
+    override fun onBackPressed() = goBack()
+
     override fun onDestroy() {
+        destroyed = true
         player?.release()
         player = null
         super.onDestroy()

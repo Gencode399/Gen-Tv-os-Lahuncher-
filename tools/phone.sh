@@ -1,5 +1,5 @@
 #!/bin/bash
-# Smoke-test the phone companion on an Android phone emulator: tools/phone.sh <debug apk> <folder>
+# Smoke-test the rebuilt phone companion on an Android phone emulator: tools/phone.sh <debug apk> <folder>
 set -u
 APK=$1 OUT=$2 P=tv.gen.os.phone
 mkdir -p "$OUT"
@@ -19,8 +19,13 @@ import sys
 import xml.etree.ElementTree as X
 mode = sys.argv[2]
 names = {
-    'cinema': ('Gen Sinema', 'Gen Cinema'),
-    'back': ('Geri', 'Back'),
+    'home': ('Home', 'Ana Sayfa'),
+    'gen': ('Gen TV',),
+    'library': ('Library', 'Kütüphane'),
+    'search': ('Search', 'Ara'),
+    'direct': ('Add a stream', 'Video ekle'),
+    'back': ('Back', 'Geri'),
+    'cinema': ('Gen Cinema', 'Gen Sinema'),
 }[mode]
 for node in X.parse(sys.argv[1]).iter('node'):
     values = (node.get('text'), node.get('content-desc'))
@@ -29,6 +34,15 @@ for node in X.parse(sys.argv[1]).iter('node'):
         print((a + c) // 2, (b + d) // 2)
         break
 PY
+}
+
+tap() {
+  coord=$(find_coord "$1")
+  if [ -z "$coord" ]; then
+    echo "MISSING: $1 control"
+    return 1
+  fi
+  adb shell input tap $coord
 }
 
 crash_check() {
@@ -55,21 +69,38 @@ if [ "$ok" -ne 0 ]; then
   exit 1
 fi
 
-# Open Cinema, then return home; this catches missing shared navigation and resources early.
-coord=$(find_coord cinema)
-if [ -z "$coord" ]; then
-  echo 'MISSING: Gen Cinema button'
-  exit 1
-fi
-adb shell input tap $coord || exit 1
-sleep 4
-adb exec-out screencap -p > "$OUT/cinema.png" || exit 1
-dump || { echo 'MISSING: Cinema hierarchy'; exit 1; }
-coord=$(find_coord back)
-[ -n "$coord" ] || { echo 'MISSING: Cinema back button'; exit 1; }
-adb shell input tap $coord || exit 1
+# The dock stays visible while each page is opened.
+tap gen || exit 1
 sleep 3
-dump || { echo 'MISSING: phone home hierarchy'; exit 1; }
-grep -q 'Gen TV OS' "$OUT/phone.xml" || { echo 'MISSING: return to phone home'; exit 1; }
+dump || { echo 'MISSING: Gen TV hierarchy'; exit 1; }
+grep -q 'Gen Cinema' "$OUT/phone.xml" || { echo 'MISSING: Gen Cinema page'; exit 1; }
+adb exec-out screencap -p > "$OUT/gen.png"
+
+tap library || exit 1
+sleep 3
+dump || { echo 'MISSING: Library hierarchy'; exit 1; }
+grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: Add a stream action'; exit 1; }
+adb exec-out screencap -p > "$OUT/library.png"
+
+tap direct || exit 1
+sleep 3
+dump || { echo 'MISSING: direct stream hierarchy'; exit 1; }
+grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: direct stream form'; exit 1; }
+adb exec-out screencap -p > "$OUT/direct.png"
+tap back || exit 1
+sleep 2
+dump || { echo 'MISSING: return from direct stream'; exit 1; }
+grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: return to Library'; exit 1; }
+
+tap search || exit 1
+sleep 3
+dump || { echo 'MISSING: Search hierarchy'; exit 1; }
+grep -q 'Shows, movies, and more' "$OUT/phone.xml" || { echo 'MISSING: media search'; exit 1; }
+adb exec-out screencap -p > "$OUT/search.png"
+
+tap home || exit 1
+sleep 2
+dump || { echo 'MISSING: return home'; exit 1; }
+grep -q 'Home' "$OUT/phone.xml" || { echo 'MISSING: phone home'; exit 1; }
 crash_check
 exit 0

@@ -526,4 +526,24 @@
     <string name="phone_link_connection">TV address, port and key are required</string>
     <string name="phone_link_discovery">No TV answered. Open Gen TV OS on the TV and allow its accessibility service.</string>
     <string name="phone_link_http">TV: HTTP %1$d %2$s</string>
+    <string name="phone_home_title">Home</string>
+    <string name="phone_tab_gen_tv">Gen TV</string>
+    <string name="phone_tab_store">Store</string>
+    <string name="phone_tab_library">Library</string>
+    <string name="phone_top_series">Top 10: series</string>
+    <string name="phone_top_movies">Top 10: movies</string>
+    <string name="phone_new_popular">New &amp; popular</string>
+    <string name="phone_store_note">Browse your own catalogs. Purchases are not available in this beta.</string>
+    <string name="phone_series_chart">Top TV Chart</string>
+    <string name="phone_movies_chart">Top Movies Chart</string>
+    <string name="phone_search_media_hint">Shows, movies, and more</string>
+    <string name="phone_searching">Searching…</string>
+    <string name="phone_no_results">No results found</string>
+    <string name="phone_direct">Add a stream</string>
+    <string name="phone_rewind">Rewind 10 seconds</string>
+    <string name="phone_forward">Forward 10 seconds</string>
+    <string name="phone_pause">Pause</string>
+    <string name="phone_home_empty">Load your library to see featured titles.</string>
+    <string name="phone_all_titles">All titles</string>
+    <string name="phone_browse">Browse</string>
 </resources>
