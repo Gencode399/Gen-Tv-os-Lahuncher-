@@ -10,7 +10,6 @@ import tv.gen.os.HomeActivity
 import tv.gen.os.core.Boost
 import tv.gen.os.core.Os
 import tv.gen.os.core.Prefs
-import tv.gen.os.setup.Adb
 import tv.gen.os.setup.Access
 import tv.gen.os.ui.Stage
 import java.io.ByteArrayOutputStream
@@ -205,12 +204,11 @@ object CompanionService {
                     return
                 }
                 val path = request[1].substringBefore('?')
-                val json = if (length == 0) JSONObject() else JSONObject(String(body, got.coerceAtMost(body.size)))
+                val json = if (length == 0) JSONObject() else JSONObject(String(body, 0, got.coerceAtMost(body.size), Charsets.UTF_8))
                 when {
                     request[0] == "GET" && path == "/gen/status" -> reply(output, 200, status())
                     request[0] == "POST" && path == "/gen/open" -> reply(output, 200, open(json))
                     request[0] == "POST" && path == "/gen/play" -> reply(output, 200, play(json))
-                    request[0] == "POST" && path == "/gen/key" -> reply(output, 200, key(json))
                     else -> reply(output, 404, JSONObject().put("ok", false).put("error", "not found"))
                 }
             }
@@ -251,19 +249,6 @@ object CompanionService {
         val u = URL(value)
         (u.protocol == "http" || u.protocol == "https") && !u.host.isNullOrEmpty()
     }.getOrDefault(false)
-
-    private fun key(body: JSONObject): JSONObject {
-        val codes = mapOf(
-            "DPAD_UP" to 19, "DPAD_DOWN" to 20, "DPAD_LEFT" to 21, "DPAD_RIGHT" to 22,
-            "ENTER" to 66, "BACK" to 4, "HOME" to 3,
-        )
-        val code = codes[body.optString("key")] ?: throw IllegalArgumentException("key")
-        var result: Adb.Out? = null
-        Access.run { shell -> result = shell("input keyevent $code") }
-        val out = result ?: throw IOException("ADB unavailable")
-        if (out.code != 0) throw IOException(out.text.take(300))
-        return JSONObject().put("ok", true)
-    }
 
     private fun readHead(input: java.io.InputStream): String {
         val out = ByteArrayOutputStream()

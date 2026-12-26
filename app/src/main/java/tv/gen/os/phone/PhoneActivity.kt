@@ -50,7 +50,7 @@ class PhoneActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(24.dp(this@PhoneActivity), 28.dp(this@PhoneActivity), 24.dp(this@PhoneActivity), 40.dp(this@PhoneActivity))
         }
-        scroll.addView(body, ScrollView.LayoutParams(-1, -2))
+        scroll.addView(body, FrameLayout.LayoutParams(-1, -2))
         scene.addView(scroll, FrameLayout.LayoutParams(-1, -1))
         setContentView(scene)
         ready(0)
@@ -96,7 +96,7 @@ class PhoneActivity : Activity() {
 
     private fun card(title: String, text: String = ""): tv.gen.os.glass.GlassPanel {
         val card = mobileCard(this, scene, title, text)
-        card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp(this) }
+        card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp(this@PhoneActivity) }
         body.addView(card)
         return card
     }
@@ -277,14 +277,17 @@ class PhoneActivity : Activity() {
         keys.forEach { (label, key) -> button(label) { sendKey(key) } }
         button("Gen Cinema'yı TV'de aç") { openOnTv("cinema") }
         button("TV kurulumunu aç") { openOnTv("access") }
-        status = this.mobileText("Komutlar TV'nin izin verdiği yerel bağlantı üzerinden gider.", 15f, dim = true)
+        status = this.mobileText("Tuşlar telefonun ADB bağlantısıyla gider; TV'de anahtar onayı gerekir.", 15f, dim = true)
         status?.let { body.addView(it) }
     }
 
     private fun sendKey(key: String) {
-        val target = PhoneLink.tv ?: return
-        Os.async({ PhoneLink.request(target, "POST", "/gen/key", JSONObject().put("key", key)) }) { result ->
-            result.onSuccess { say("Komut gönderildi") }
+        if (PhoneLink.tv == null) return
+        say("TV komutu gönderiliyor…")
+        Os.async({
+            PhoneLink.sendKey(key) { runOnUiThread { say("TV'de ADB anahtarını onaylayın") } }
+        }) { result ->
+            result.onSuccess { say("TV komutu gönderildi") }
             result.onFailure { say(it.message ?: "Komut gönderilemedi") }
         }
     }
@@ -293,8 +296,9 @@ class PhoneActivity : Activity() {
         clear()
         heading("ADB ile kurulum", "Telefonun kendi ADB istemcisi · TV onayı gerekir")
         back()
-        adbHost = mobileInput(this, "TV IP adresi", PhoneLink.tv?.host.orEmpty())
-        adbPort = mobileInput(this, "ADB portu", "5555")
+        val address = PhoneLink.adbAddress(PhoneLink.tv)
+        adbHost = mobileInput(this, "TV IP adresi", address.first)
+        adbPort = mobileInput(this, "ADB portu", address.second.toString())
         adbCommand = mobileInput(this, "ADB komutu (isteğe bağlı)")
         listOf(adbHost!!, adbPort!!, adbCommand!!).forEach { body.addView(it) }
         button("Kurulumu telefonla uygula") { runAdb(setup = true) }
@@ -312,6 +316,7 @@ class PhoneActivity : Activity() {
             say("TV IP adresi gerekli.")
             return
         }
+        PhoneLink.rememberAdb(host, port)
         say("ADB bağlantısı kuruluyor; TV'de anahtar onayını bekleyin.")
         Os.async({
             Adb.connect(PhoneLink.adbKey(), "Gen TV OS Phone", port, host = host, asking = {

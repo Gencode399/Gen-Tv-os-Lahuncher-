@@ -23,7 +23,7 @@ class PhonePlayer(ctx: Context) {
     private val context = ctx.applicationContext
     val view = PlayerView(ctx).apply {
         useController = true
-        showTimeoutMs = 5000
+        controllerShowTimeoutMs = 5000
         setBackgroundColor(0xff000000.toInt())
     }
 

@@ -2,6 +2,7 @@ package tv.gen.os.phone
 
 import android.util.Base64
 import org.json.JSONObject
+import tv.gen.os.core.Os
 import tv.gen.os.setup.Adb
 import tv.gen.os.system.Secrets
 import java.io.IOException
@@ -19,10 +20,11 @@ object PhoneLink {
     const val DISCOVERY_PORT = 47637
     private const val PREFS = "phone-link"
     private const val DISCOVER = "GEN_TV_OS_DISCOVER_V1"
+    private const val ADB_PORT = 5555
 
     data class TV(val host: String, val port: Int, val token: String, val name: String)
 
-    private fun preferences() = tv.gen.os.core.Os.app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+    private fun preferences() = Os.app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
 
     var tv: TV?
         get() {
@@ -41,6 +43,18 @@ object PhoneLink {
 
     fun forget() {
         tv = null
+    }
+
+    /** The ADB address can differ from the companion HTTP port; remember it for remote keys. */
+    fun adbAddress(fallback: TV? = tv): Pair<String, Int> {
+        val p = preferences()
+        val host = p.getString("adb.host", fallback?.host.orEmpty()).orEmpty()
+        return host to p.getInt("adb.port", ADB_PORT)
+    }
+
+    fun rememberAdb(host: String, port: Int) {
+        require(host.isNotBlank() && port in 1..65535) { "Valid ADB address required" }
+        preferences().edit().putString("adb.host", host.trim()).putInt("adb.port", port).apply()
     }
 
     /** A private key is generated once and sealed by Android Keystore; it is never sent to the TV. */
@@ -103,6 +117,28 @@ object PhoneLink {
         val clean = host.trim().removePrefix("http://").removePrefix("https://").substringBefore('/')
         require(clean.isNotEmpty() && port in 1..65535 && token.isNotBlank()) { "TV address, port and key are required" }
         return TV(clean, port, token.trim(), name).also { tv = it }
+    }
+
+    /** Send a remote key through the phone's own ADB connection, never through the TV's shell. */
+    fun sendKey(key: String, asking: () -> Unit) {
+        val target = tv ?: throw IOException("No TV is connected")
+        val code = when (key) {
+            "DPAD_UP" -> 19
+            "DPAD_DOWN" -> 20
+            "DPAD_LEFT" -> 21
+            "DPAD_RIGHT" -> 22
+            "ENTER" -> 66
+            "BACK" -> 4
+            "HOME" -> 3
+            else -> throw IOException("Unknown TV key")
+        }
+        val (savedHost, port) = adbAddress(target)
+        val host = savedHost.ifEmpty { target.host }
+        Adb.connect(adbKey(), "Gen TV OS Phone", port, host = host, asking = { asking() }).use { adb ->
+            adb.patience(30_000)
+            val out = adb.shell("input keyevent $code")
+            if (out.code != 0) throw IOException(out.text.take(300).ifEmpty { "ADB command failed" })
+        }
     }
 
     /** Blocking HTTP request to the TV's token-protected local endpoint. */
