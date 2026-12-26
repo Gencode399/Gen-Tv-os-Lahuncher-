@@ -125,7 +125,8 @@ public final class GenAccessibilityService extends AccessibilityService {
         }
         if (panel != null) closePanel();
         companionId = id;
-        capture(behind -> attachCompanion(id, behind));
+        if (Build.VERSION.SDK_INT >= 30) capture(behind -> attachCompanion(id, behind));
+        else attachCompanion(id, null);
     }
 
     private void attachCompanion(String id, Bitmap behind) {

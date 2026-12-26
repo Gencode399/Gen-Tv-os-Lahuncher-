@@ -121,7 +121,7 @@ class HomeActivity : Activity() {
                 }.getOrDefault(false)
                 if (valid) {
                     val source = tv.gen.os.cinema.Source(org.json.JSONObject().put("url", url).put("name", title), "Gen TV OS")
-                    stage.push(tv.gen.os.cinema.Film("companion:" + url, title, "", source))
+                    tv.gen.os.cinema.play(stage, tv.gen.os.cinema.Film("companion:" + url, title, "", source))
                 }
             }
             // Test hook for tools/tour.sh; absent from release builds.

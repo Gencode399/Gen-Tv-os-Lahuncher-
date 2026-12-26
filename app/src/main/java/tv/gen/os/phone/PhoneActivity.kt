@@ -71,6 +71,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun clear() {
+        player?.view?.let { scene.removeView(it) }
         player?.release()
         player = null
         scroll.visibility = View.VISIBLE
@@ -313,9 +314,9 @@ class PhoneActivity : Activity() {
         }
         say("ADB bağlantısı kuruluyor; TV'de anahtar onayını bekleyin.")
         Os.async({
-            Adb.connect(PhoneLink.adbKey(), "Gen TV OS Phone", port, {
+            Adb.connect(PhoneLink.adbKey(), "Gen TV OS Phone", port, host = host, asking = {
                 runOnUiThread { say("TV'de ADB anahtarını onaylayın") }
-            }, host).use { adb ->
+            }).use { adb ->
                 adb.patience(300_000)
                 val commands = if (setup) setupCommands(adb) else listOf(command ?: adbCommand?.text?.toString().orEmpty())
                 if (commands.any { it.isBlank() }) throw IOException("ADB komutu boş")

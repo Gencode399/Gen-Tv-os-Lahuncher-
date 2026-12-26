@@ -126,8 +126,8 @@ class Adb private constructor(private val socket: Socket) : Closeable {
          * Network ADB is plain TCP, so it is only offered on a trusted home network.
          */
         fun connect(
-            key: ByteArray, name: String, port: Int = 5555, asking: (Closeable) -> Unit = {},
-            host: String = "127.0.0.1",
+            key: ByteArray, name: String, port: Int = 5555, host: String = "127.0.0.1",
+            asking: (Closeable) -> Unit = {},
         ): Adb {
             val s = Socket()
             try {
