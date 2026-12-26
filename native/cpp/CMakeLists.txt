@@ -27,7 +27,7 @@ target_compile_definitions(qjs PRIVATE _GNU_SOURCE)
 target_compile_options(qjs PRIVATE -O2 -w -fvisibility=hidden)
 target_include_directories(qjs PUBLIC ${QJS})
 
-add_library(gen SHARED bridge.cpp glass.cpp frost.cpp script.cpp)
+add_library(gen SHARED bridge.cpp glass.cpp net.cpp script.cpp)
 target_compile_options(gen PRIVATE -Wall -Wextra -O3 -ffast-math -fvisibility=hidden)
 target_link_options(gen PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections)
 target_link_libraries(gen PRIVATE qjs ${GENCORE} jnigraphics log dl)

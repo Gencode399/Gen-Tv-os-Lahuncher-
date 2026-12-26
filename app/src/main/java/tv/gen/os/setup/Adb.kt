@@ -103,6 +103,11 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         return Out(all.substringBeforeLast('#').trim(), all.substringAfterLast('#', "").trim().toIntOrNull() ?: -1)
     }
 
+    /** How long a command may stay silent. */
+    fun patience(ms: Int) {
+        socket.soTimeout = ms
+    }
+
     override fun close() = socket.close()
 
     companion object {
@@ -115,11 +120,18 @@ class Adb private constructor(private val socket: Socket) : Closeable {
         private const val WRTE = 0x45545257
         private const val STLS = 0x534c5453
 
-        /** Blocking. [asking] is called when the TV shows its question; closing what it gets ends the wait. */
-        fun connect(key: ByteArray, name: String, port: Int = 5555, asking: (Closeable) -> Unit = {}): Adb {
+        /**
+         * Blocking. [asking] is called when the device shows its question; closing what it gets ends
+         * the wait. The TV uses the default loopback address; the phone passes its TV's LAN address.
+         * Network ADB is plain TCP, so it is only offered on a trusted home network.
+         */
+        fun connect(
+            key: ByteArray, name: String, port: Int = 5555, host: String = "127.0.0.1",
+            asking: (Closeable) -> Unit = {},
+        ): Adb {
             val s = Socket()
             try {
-                s.connect(InetSocketAddress("127.0.0.1", port), 3000)
+                s.connect(InetSocketAddress(host, port), 3000)
             } catch (e: IOException) {
                 s.close()
                 throw Closed()

@@ -138,13 +138,7 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         if (seen) return
         seen = true
         board?.home()
-        if (stays) {
-            show.snap(1f)
-            panel?.chill = 1f
-        } else {
-            show.to(1f)
-            panel?.freeze()
-        }
+        if (stays) show.snap(1f) else show.to(1f)
         requestLayout() // Android asks for our part of the screen again.
     }
 
@@ -371,7 +365,6 @@ class Deck(ctx: Context) : FrameLayout(ctx) {
         fun enter() {
             grow.snap(0f)
             grow.to(1f)
-            freeze()
         }
 
         fun leave(gone: () -> Unit) {

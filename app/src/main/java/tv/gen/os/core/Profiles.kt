@@ -11,7 +11,12 @@ data class Profile(
     val pin: String = "",
     /** Gen Cinema is only visible, searchable and openable for profiles that carry this permission. */
     val cinema: Boolean = false,
+    /** Never has the cinema, and needs the PIN of the first profile for Settings. */
+    val child: Boolean = false,
+    /** Apps that only open with the PIN of the first profile. */
+    val blocked: Set<String> = emptySet(),
 ) {
+    val restricted get() = child || blocked.isNotEmpty()
     val initial get() = name.trim().firstOrNull()?.uppercase() ?: "G"
     val locked get() = pin.isNotEmpty()
     fun unlocks(attempt: String) = PinVault.verify(attempt, pin)
@@ -20,6 +25,8 @@ data class Profile(
 class Profiles(private val store: Store) {
     var all: List<Profile> = emptyList()
         private set
+    /** The first profile owns the device. */
+    val owner: Profile get() = all.first()
     val current: Profile get() = all.firstOrNull { it.id == store.profileId } ?: all.first()
 
     init {
@@ -28,7 +35,8 @@ class Profiles(private val store: Store) {
             val a = JSONArray(raw)
             all = List(a.length()) { i ->
                 a.getJSONObject(i).run {
-                    Profile(getString("id"), getString("name"), getInt("color"), optString("pin"), optBoolean("cinema"))
+                    Profile(getString("id"), getString("name"), getInt("color"), optString("pin"), optBoolean("cinema"),
+                        optBoolean("child"), optJSONArray("blocked").let { b -> if (b == null) emptySet() else (0 until b.length()).map { b.getString(it) }.toSet() })
                 }
             }
         }
@@ -52,6 +60,7 @@ class Profiles(private val store: Store) {
     fun activate(id: String) {
         store.profileId = id
         store.raw("profile.active", id, Unit)
+        Core.tell(Core.Signal.PROFILE)
     }
 
     fun create(name: String) = Profile("p" + System.currentTimeMillis().toString(36), name, COLORS[all.size % COLORS.size])
@@ -59,7 +68,8 @@ class Profiles(private val store: Store) {
     private fun save() {
         val a = JSONArray()
         all.forEach {
-            a.put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("pin", it.pin).put("cinema", it.cinema))
+            a.put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("pin", it.pin).put("cinema", it.cinema)
+                .put("child", it.child).put("blocked", JSONArray(it.blocked)))
         }
         store.raw("profiles", a.toString(), Unit)
     }

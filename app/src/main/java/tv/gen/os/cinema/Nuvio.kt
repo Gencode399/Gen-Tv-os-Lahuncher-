@@ -243,7 +243,7 @@ object Nuvio {
 
     /** Tells the account where something was left. What cannot be sent now is sent with the next sync. */
     fun report(e: History.Entry) {
-        if (!linked || Os.store[Prefs.nuvioPerson] == 0) return
+        if (!linked || Os.store[Prefs.nuvioPerson] == 0 || Accounts.homemade(e.content)) return
         val o = JSONObject().put("content_id", e.content).put("content_type", e.o.text("type")).put("video_id", e.video)
             .put("position", e.ms).put("duration", e.duration).put("last_watched", e.at)
         if (e.season >= 0) o.put("season", e.season).put("episode", e.number)

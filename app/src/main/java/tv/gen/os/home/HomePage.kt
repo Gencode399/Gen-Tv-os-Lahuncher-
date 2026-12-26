@@ -49,26 +49,21 @@ class HomePage(stage: Stage) : Page(stage) {
         floats = true
         visibility = if (Os.store[Prefs.dockGlass]) VISIBLE else INVISIBLE
     }
-    /** The app in focus warms the dock: ice melts around it and closes again behind it. */
-    private var heat = 0f
-    private val warmth = Spring(0f, 1.1f, 1f) {
-        heat = it
-        melt()
-    }
-    private val warmAt = Spring(-1f, 0.75f, 1f) { melt() }
+    /** The app in focus lights the dock from within, and the light glides along with the focus. */
+    private val glow = Spring(0f, 0.6f, 1f) { shine() }
+    private val glowAt = Spring(-1f, 0.42f, 0.86f) { shine() }
 
-    private fun melt() {
-        dock.warm = if (heat > 0.01f) tv.gen.os.glass.Warm(warmAt.value, dockH.u / 2, 210.u * heat) else null
+    private fun shine() {
+        dock.spot = if (glow.value > 0.01f) tv.gen.os.glass.Spot(glowAt.value, dockH.u / 2, 260.u, glow.value) else null
     }
 
-    private fun warm(t: AppTile?) {
-        if (tv.gen.os.glass.Glass.ice <= 0f) return
+    private fun light(t: AppTile?) {
         val on = t != null && !Touch.active && tiles.indexOf(t) in 0 until columns
         if (on) {
             val x = t!!.goal + tileW.u / 2 - (Ui.ox + 45).u
-            if (warmth.target < 0.5f) warmAt.snap(x) else warmAt.to(x)
+            if (glow.target < 0.5f) glowAt.snap(x) else glowAt.to(x)
         }
-        warmth.to(if (on) 1f else 0f)
+        glow.to(if (on) 1f else 0f)
     }
 
     private val haze = Os.store[Prefs.wallBlur] / 100f
@@ -85,7 +80,7 @@ class HomePage(stage: Stage) : Page(stage) {
     override val pill = StatusPill(context, ground) { stage.openControl() }
     private val tiles = ArrayList<AppTile>()
     private var focusId: String? = null
-    private var frozen = 0f
+    private var settled = false
     private var moving: AppTile? = null
     private var columns = 6
 
@@ -114,7 +109,7 @@ class HomePage(stage: Stage) : Page(stage) {
         it.focusId = focusId
         it.backdrop.adopt(backdrop)
         it.scroll.snap(scroll.target)
-        it.frozen = dock.chill
+        it.settled = true
     }
 
     override val pillAlpha: Float get() = (1f - scroll.value / 160.u).coerceIn(0f, 1f)
@@ -148,8 +143,8 @@ class HomePage(stage: Stage) : Page(stage) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // The first time the dock takes shape out of nothing.
-        if (frozen == 0f && dock.lensed && !Motion.reduced) Spring(0f, 0.9f, 0.68f) { dock.form = it }.also { it.snap(0f) }.to(1f)
-        dock.freeze(1f, frozen)
+        if (!settled && dock.lensed && !Motion.reduced) Spring(0f, 0.9f, 0.68f) { dock.form = it }.also { it.snap(0f) }.to(1f)
+        settled = true
         Os.apps.watch(this) { rebuild() }
         rebuild() // The list may have arrived between construction and now.
         Os.store.watch(this) { p ->
@@ -233,7 +228,7 @@ class HomePage(stage: Stage) : Page(stage) {
             spring.onFocusChange(v, has)
             if (has) {
                 focusId = a.id
-                warm(t)
+                light(t)
                 if (!Touch.active) reveal(tiles.indexOf(t))
                 removeCallbacks(changeShelf)
                 postDelayed(changeShelf, 260)
@@ -324,8 +319,8 @@ class HomePage(stage: Stage) : Page(stage) {
             Os.apps.setHidden(a.id, true)
         }
         a.packageName?.let { pkg ->
-            add(R.drawable.ic_info, R.string.app_info) { Os.apps.openInfo(context, pkg) }
-            add(R.drawable.ic_trash, R.string.uninstall) { Os.apps.uninstall(context, pkg) }
+            add(R.drawable.ic_info, R.string.app_info) { careful { Os.apps.openInfo(context, pkg) } }
+            add(R.drawable.ic_trash, R.string.uninstall) { careful { Os.apps.uninstall(context, pkg) } }
         }
         stage.show(ContextMenu(context, stage.scene, r, items))
     }
@@ -444,6 +439,9 @@ class HomePage(stage: Stage) : Page(stage) {
         if (!dragged && moving != null && e.actionMasked == MotionEvent.ACTION_UP) endMove()
         return true
     }
+
+    /** A child does not remove apps. */
+    private fun careful(act: () -> Unit) = if (Os.profiles.current.child) stage.asOwner(act) else act()
 
     override fun focusFirst() {
         (tiles.firstOrNull { it.app.id == focusId } ?: tiles.firstOrNull())?.requestFocus()

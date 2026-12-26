@@ -21,7 +21,8 @@ import tv.gen.os.ui.Stage
 
 /** The only activity. Android starts it for the Home button; everything inside is drawn by [Stage]. */
 class HomeActivity : Activity() {
-    private lateinit var stage: Stage
+    internal lateinit var stage: Stage
+        private set
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -42,13 +43,17 @@ class HomeActivity : Activity() {
         Ui.measure(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
         window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
+        if (Ui.zoom > 1) {
+            window.setGravity(android.view.Gravity.TOP or android.view.Gravity.LEFT)
+            window.setLayout((Ui.width * Ui.scale).toInt(), (Ui.height * Ui.scale).toInt())
+        }
         fullscreen()
         stage = Stage(this) { recreate() }
         setContentView(stage)
-        if (Os.store[Prefs.setupDone]) {
-            stage.openHome()
-            route(intent)
-        } else stage.push(SetupPage(stage))
+        val setupDone = Os.store[Prefs.setupDone]
+        if (setupDone) stage.openHome() else stage.push(SetupPage(stage))
+        // A discovery request must still be answerable during first-run setup.
+        if (setupDone || intent?.getStringExtra(GO)?.startsWith("companion:") == true) route(intent)
         registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON))
     }
 
@@ -78,6 +83,12 @@ class HomeActivity : Activity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         setIntent(i)
+        val requested = i.getStringExtra(GO)
+        // Do not navigate Home first: the request belongs above whatever screen is in front.
+        if (requested?.startsWith("companion:") == true) {
+            route(i)
+            return
+        }
         if (!Os.store[Prefs.setupDone]) return
         // Twice in a row, like the double press on Apple's remote.
         val plain = !i.hasExtra(GO) || i.getStringExtra(GO).isNullOrEmpty()
@@ -97,6 +108,10 @@ class HomeActivity : Activity() {
     private fun route(i: Intent?) {
         val go = i?.getStringExtra(GO) ?: return
         i.removeExtra(GO)
+        if (go.startsWith("companion:")) {
+            tv.gen.os.system.CompanionService.ask(stage, go.substringAfter(':'))
+            return
+        }
         if (stage.guarded) return
         when {
             go == "search" -> stage.push(SearchPage(stage))
@@ -105,9 +120,24 @@ class HomeActivity : Activity() {
             go.startsWith("profile:") -> Os.profiles.all.firstOrNull { it.id == go.substringAfter(':') }?.let { stage.choose(it) }
             go == "control" -> stage.openControl()
             go == "cinema" -> stage.openCinema()
+            go == "access" -> stage.push(tv.gen.os.setup.AccessPage(stage))
+            go == "film" -> {
+                val url = i.getStringExtra(FILM_URL).orEmpty()
+                val title = i.getStringExtra(FILM_TITLE).orEmpty().take(200).ifEmpty { "Gen Cinema" }
+                val valid = runCatching {
+                    val u = java.net.URL(url)
+                    (u.protocol == "http" || u.protocol == "https") && u.host.isNotEmpty() && url.length <= 8192
+                }.getOrDefault(false)
+                if (valid) {
+                    val source = tv.gen.os.cinema.Source(org.json.JSONObject().put("url", url).put("name", title), "Gen TV OS")
+                    tv.gen.os.cinema.play(stage, tv.gen.os.cinema.Film("companion:" + url, title, "", source))
+                }
+            }
             // Test hook for tools/tour.sh; absent from release builds.
             BuildConfig.DEBUG && go.startsWith("play:") ->
-                tv.gen.os.cinema.play(stage, "test", "Test", go.removePrefix("play:"))
+                tv.gen.os.cinema.play(stage, tv.gen.os.cinema.Film("test", go.substringAfter('#', "Test"), "", tv.gen.os.cinema.Source(org.json.JSONObject().put("url", go.removePrefix("play:").substringBefore('#')), "Test")))
+            BuildConfig.DEBUG && go.startsWith("link:") ->
+                stage.push(tv.gen.os.cinema.LinkPage(stage, tv.gen.os.cinema.LinkPage.Mode.valueOf(go.removePrefix("link:"))))
             go.startsWith("settings") -> stage.openSettings(go.substringAfter('/', ""))
         }
     }
@@ -116,12 +146,12 @@ class HomeActivity : Activity() {
         super.onResume()
         current = this
         stage.active = true
-    }
-
-    /** The system is short of memory, or another app came to the front and needs it more. */
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        tv.gen.os.cinema.Images.trim(level >= TRIM_MEMORY_UI_HIDDEN)
+        // Whatever ran before may have left the TV short of memory. First the Home Screen, then the cleaning.
+        tv.gen.os.core.Os.main.postDelayed({
+            if (!stage.active) return@postDelayed
+            tv.gen.os.core.Boost.ifShort()
+            tv.gen.os.core.Boost.autoTune()
+        }, 1500)
     }
 
     override fun onPause() {
@@ -137,7 +167,10 @@ class HomeActivity : Activity() {
 
     companion object {
         private const val GO = "tv.gen.os.GO"
-        private var current: HomeActivity? = null
+        private const val FILM_URL = "tv.gen.os.FILM_URL"
+        private const val FILM_TITLE = "tv.gen.os.FILM_TITLE"
+        internal var current: HomeActivity? = null
+            private set
 
         /** True when the launcher is in front and showed its own Control Center. */
         @JvmStatic
@@ -165,6 +198,12 @@ class HomeActivity : Activity() {
 
         fun open(ctx: Context, go: String) = ctx.startActivity(
             Intent(ctx, HomeActivity::class.java).putExtra(GO, go).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+
+        /** A token-protected companion request opens the same player, not a second implementation. */
+        fun openFilm(ctx: Context, url: String, title: String) = ctx.startActivity(
+            Intent(ctx, HomeActivity::class.java).putExtra(GO, "film")
+                .putExtra(FILM_URL, url).putExtra(FILM_TITLE, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
 
         fun restartProcess(ctx: Context) {

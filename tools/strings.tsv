@@ -15,7 +15,6 @@ apps	Apps	Uygulamalar
 ask_profile	Who is watching	Kim izliyor ekranı
 ask_profile_note	Asks for a profile each time Gen TV OS starts.	Gen TV OS her açıldığında profil sorar.
 audio	Audio	Ses
-audio_subtitles	Audio and Subtitles	Ses ve Altyazı
 automatic	Automatic	Otomatik
 bold_text	Bold text	Kalın yazı
 button	Button	Tuş
@@ -92,7 +91,6 @@ no_local_network	Not connected to a local network	Yerel ağ bağlantısı yok
 no_results	No results	Sonuç yok
 no_source_addon	None of your add-ons offers sources for this title. You can add one that does.	Eklentilerinden hiçbiri bu yapım için kaynak sunmuyor. Sunan bir eklenti ekleyebilirsin.
 no_sources	No source that can be played directly was found. Torrent sources are not supported.	Doğrudan oynatılabilen bir kaynak bulunamadı. Torrent kaynakları desteklenmiyor.
-no_tracks	No other audio or subtitles	Başka ses veya altyazı yok
 not_allowed	Not allowed	İzinli değil
 not_connected	Not connected	Bağlı değil
 not_supported	This TV does not offer that screen	Bu televizyonda böyle bir ekran yok
@@ -108,7 +106,6 @@ phone_type_title	Type on your TV	Televizyonuna yaz
 pin	PIN	PIN
 pin_note	Four digits, asked when switching to this profile.	Bu profile geçerken sorulan dört rakam.
 play_failed	Could not play this	Bu oynatılamadı
-play_failed_note	The source may be offline or in a format this TV cannot play. (%1$s)	Kaynak çevrimdışı olabilir veya biçimi bu televizyonda oynatılamıyor. (%1$s)
 power_off	Power Off	Kapat
 press_ok	Press OK to start	Başlamak için OK'e bas
 profile_name	Profile name	Profil adı
@@ -151,6 +148,10 @@ setup_done_note	Everything can be changed later in Settings.	Her şeyi daha sonr
 setup_manual	Use the remote	Kumandayla devam et
 setup_phone	Set up with your phone	Telefonunla kur
 setup_phone_note	Point your phone's camera at the code. The phone must be on the same Wi-Fi.	Telefonunun kamerasını koda tut. Telefon aynı Wi-Fi ağında olmalı.
+companion_title	Phone connection	Telefon bağlantısı
+companion_note	A phone on this network wants to connect. Only continue if you recognise it.	Bu ağdaki bir telefon bağlanmak istiyor. Tanıyorsanız devam edin.
+companion_accept	Connect	Bağlan
+companion_deny	Cancel	Vazgeç
 setup_title	Set up Gen TV	Gen TV'yi kur
 shelf_app	App in focus	Seçili uygulama
 shelf_cinema	Films and series from your add-ons	Eklentilerinden filmler ve diziler
@@ -212,7 +213,6 @@ caption_classic	Classic	Klasik
 caption_clear	Transparent background	Saydam arka plan
 caption_large	Large text	Büyük yazı
 caption_outline	Outline	Kenarlıklı
-caption_style	Subtitle style	Altyazı stili
 change_wallpaper	Change automatically	Otomatik değiştir
 change_wallpaper_note	Time of day picks bright pictures by day and dark ones by night.	Günün saatine göre, gündüz aydınlık gece karanlık görüntüleri seçer.
 channels	Channels & Apps	Kanallar ve Uygulamalar
@@ -278,8 +278,6 @@ when_focused	When focused	Odaklanınca
 caret_left	Move left	Sola git
 caret_right	Move right	Sağa git
 center	Center	Orta
-glass_ice	Ice crystals	Buz kristalleri
-glass_ice_note	Frost grows in from the edges and melts around whatever is in focus. 0% is clear glass, 100% a window in deep winter.	Buz kenarlardan içeri doğru büyür ve odaktaki öğenin çevresinde erir. %0 temiz cam, %100 dondurucu bir kış penceresi gibidir.
 key_enter	Enter	Enter
 key_go	Go	Git
 key_next	Next	İleri
@@ -355,3 +353,172 @@ access_title	Everything in one go	Hepsi tek seferde
 access_updates	Installing updates	Güncelleme kurma
 access_working	Setting up…	Ayarlanıyor…
 try_again	Try again	Tekrar dene
+core	Gen OS Core	Gen OS Çekirdeği
+core_note	Everything Gen TV OS consists of. The core starts the parts in order, watches over them and starts again what failed. Nothing here leaves the TV.	Gen TV OS'i oluşturan her şey. Çekirdek parçaları sırayla başlatır, gözetir ve takılanı yeniden başlatır. Buradaki hiçbir bilgi televizyondan çıkmaz.
+core_engine	Glass and motion	Cam ve hareket
+core_store	Settings storage	Ayar deposu
+core_screen	Screen	Ekran
+core_access	Permissions	İzinler
+core_pictures	Pictures	Görseller
+core_accounts	Accounts	Hesaplar
+core_waiting	Waiting	Bekliyor
+core_starting	Starting	Başlıyor
+core_running	Running	Çalışıyor
+core_failed	Stopped	Durdu
+core_memory	Memory in use	Kullanılan bellek
+core_memory_note	Press OK to give back everything that is not needed right now.	Şu anda gerekmeyen her şeyi geri vermek için OK'e bas.
+core_frames	Frame time	Kare süresi
+core_frames_note	How long one picture takes: usually, and for the slowest tenth. At 60 pictures per second it is 17 ms.	Bir karenin süresi: çoğunlukla ve en yavaş onda birinde. Saniyede 60 karede bu 17 ms'dir.
+core_diary	Diary	Günlük
+link_server	Connect %1$s	%1$s bağla
+link_plex_steps	Scan the code with your phone and approve this TV on Plex's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve bu televizyonu Plex'in kendi sayfasında onayla.\nParolan bu televizyona hiç gelmez.
+link_server_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nEnter your server and your account. The TV keeps only the key it receives, not your password.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nSunucunu ve hesabını yaz. Televizyon parolanı değil, yalnızca aldığı anahtarı saklar.
+link_code_steps	Found: %1$s\nScan the code, or open Quick Connect in Jellyfin on your phone, and enter the number below.	Bulundu: %1$s\nKodu okut veya telefonundaki Jellyfin'de Hızlı Bağlan'ı aç ve aşağıdaki numarayı gir.
+with_password	Use name and password	Ad ve parola kullan
+server_linked	%1$s is connected: %2$s	%1$s bağlandı: %2$s
+server_looking	Looking for your server…	Sunucun aranıyor…
+server_none	The account is connected, but none of its servers can be reached from here.	Hesap tamam, ancak sunucularından hiçbirine buradan ulaşılamıyor.
+server_wrong	The name or the password is not right. Scan the new code and try again.	Ad veya parola doğru değil. Yeni kodu okutup tekrar dene.
+server_unreachable	The server did not answer. Check the address, scan the new code and try again.	Sunucu yanıt vermedi. Adresi kontrol et, yeni kodu okutup tekrar dene.
+server_signed_out	%1$s signed this TV out. Connect it again in the settings.	%1$s bu televizyonun oturumunu kapattı. Ayarlardan yeniden bağla.
+server_address	Server address	Sunucu adresi
+user_name	User name	Kullanıcı adı
+plex_note	Your own Plex server: its films and series, and where you left off.	Kendi Plex sunucun: filmlerin, dizilerin ve kaldığın yer.
+server_note	Your own server: its films and series, and where you left off. Found by itself in your home network.	Kendi sunucun: filmlerin, dizilerin ve kaldığın yer. Ev ağında kendiliğinden bulunur.
+server_unlink	Signs this TV out of %1$s. Nothing changes on the server.	Bu televizyonun %1$s oturumunu kapatır. Sunucuda hiçbir şey değişmez.
+converted	Converted by the server	Sunucu dönüştürür
+playback	Playback	Oynatma
+captions	Subtitles and captions	Altyazılar
+captions_note	How subtitles look in Gen Cinema.	Gen Sinema'da altyazıların görünümü.
+caption_own	My own style	Kendi stilim
+caption_font	Font	Yazı tipi
+caption_size	Size	Boyut
+caption_back	Background	Arka plan
+caption_opacity	Background strength	Arka plan yoğunluğu
+caption_sample	This is how subtitles look.	Altyazılar böyle görünür.
+font_sans	Standard	Standart
+font_light	Light	İnce
+font_serif	With serifs	Tırnaklı
+font_mono	Typewriter	Daktilo
+color_white	White	Beyaz
+color_yellow	Yellow	Sarı
+color_cyan	Light blue	Açık mavi
+color_green	Green	Yeşil
+color_pink	Pink	Pembe
+color_black	Black	Siyah
+color_gray	Gray	Gri
+color_blue	Blue	Mavi
+restrictions	Restrictions	Kısıtlamalar
+child	Child profile	Çocuk profili
+child_note	No Gen Cinema, and Settings only open with the PIN of the first profile. Give the other profiles a PIN too, or a child can switch to them.	Gen Sinema yoktur ve Ayarlar yalnızca ilk profilin PIN'iyle açılır. Diğer profillere de PIN ver, yoksa çocuk onlara geçebilir.
+blocked_apps	Blocked apps	Engellenen uygulamalar
+blocked_note	These only open from Gen TV OS with the PIN of the first profile. Another app can still open them.	Bunlar Gen TV OS'ten yalnızca ilk profilin PIN'iyle açılır. Başka bir uygulama yine de açabilir.
+app_blocked	This app is blocked in your profile.	Bu uygulama senin profilinde engelli.
+owner_needs_pin	First give %1$s a PIN. Without one, anybody could lift the restrictions.	Önce %1$s için bir PIN belirle. PIN olmadan herkes kısıtlamaları kaldırabilir.
+audio_track	Audio track	Ses parçası
+boost_told	%1$s freed · %2$s free now	%1$s boşaltıldı · şimdi %2$s boş
+boost_told_none	Memory was already clean · %1$s free	Bellek zaten temizdi · %1$s boş
+boost_told_own	Gen itself was cleaned · %1$s free. Other apps need the one-time permission.	Gen'in kendisi temizlendi · %1$s boş. Diğer uygulamalar için tek seferlik izin gerekir.
+caption_style	Style	Stil
+cast	Cast	Oyuncular
+continue_watching	Continue Watching	İzlemeye Devam Et
+episodes	Episodes	Bölümler
+fit_fill	Fill the screen	Ekranı doldur
+fit_stretch	Stretch	Esnet
+fit_whole	Whole picture	Görüntünün tamamı
+from_start	From the beginning	Baştan başlat
+info	Info	Bilgi
+manage_styles	Manage styles…	Stilleri yönet…
+next_episode	Next episode	Sonraki bölüm
+no_decoder	picture format not supported by this TV	bu TV görüntü biçimini desteklemiyor
+no_sound_format	This TV cannot play the sound of this source. Another source may work.	Bu TV bu kaynağın sesini çözemiyor. Başka bir kaynak çalışabilir.
+no_subtitles	No subtitles	Altyazı yok
+picture	Picture	Görüntü
+play_failed_all	%1$d sources were tried and none of them started. The last answer was: %2$s. Try again later or choose another source.	%1$d kaynak denendi, hiçbiri başlamadı. Son yanıt: %2$s. Daha sonra tekrar dene ya da başka bir kaynak seç.
+playing_now	Playing now	Şimdi oynuyor
+soft_sound	Reduce loud sounds	Yüksek sesleri azalt
+sources	Sources	Kaynaklar
+speech	Enhance dialogue	Diyaloğu güçlendir
+speech_more	Enhance	Güçlendir
+speech_most	Enhance more	Daha çok güçlendir
+speed	Speed	Hız
+speed_normal	Normal	Normal
+trying_next	Trying source %1$d…	%1$d. kaynak deneniyor…
+phone_core_failed	Gen OS core could not start. Reopen the app.	Gen OS çekirdeği başlatılamadı. Uygulamayı yeniden açın.
+phone_home_subtitle	Phone · Gen Cinema · local TV link	Telefon · Gen Cinema · yerel TV bağlantısı
+phone_tv	Television	Televizyon
+phone_no_tv	No connected television	Bağlı televizyon yok
+phone_find_tv	Find television	Televizyonu bul
+phone_refresh	Refresh connection	Bağlantıyı yenile
+phone_connect_address	Connect by address	Adresle bağlan
+phone_finish_setup	Finish setup on TV	Kurulumu TV'de tamamla
+phone_remote	TV remote	TV kumandası
+phone_adb_setup	Set up with ADB	ADB ile kurulum
+phone_privacy	Privacy	Gizlilik
+phone_privacy_note	Discovery and commands stay on your local network. The TV asks you to approve the phone’s ADB key.	Keşif ve komutlar yerel ağda kalır. TV, telefonun ADB anahtarını kendi ekranında onaylar.
+phone_finding_tv	Finding television… Approve the request on the TV screen.	Televizyon aranıyor… TV ekranındaki isteği onaylayın.
+phone_connected	Connected: %1$s · %2$s:%3$d	Bağlı: %1$s · %2$s:%3$d
+phone_tv_not_found	Television not found	Televizyon bulunamadı
+phone_connect_title	Connect to television	Televizyona bağlan
+phone_connect_note	If discovery does not work, enter the TV’s address and one-time key.	Keşif çalışmazsa TV'nin adresini ve tek kullanımlık anahtarını girin.
+phone_tv_address	TV IP address	TV IP adresi
+phone_http_port	HTTP port	HTTP portu
+phone_connection_key	Connection key	Bağlantı anahtarı
+phone_connect	Connect	Bağlan
+phone_invalid_connection	Enter a valid address, port and key.	Geçerli bir adres, port ve anahtar girin.
+phone_connected_success	Connection established	Bağlantı kuruldu
+phone_connection_failed	Could not connect	Bağlantı kurulamadı
+phone_note	Note	Not
+phone_key_note	The key is issued after you accept the TV’s approval window. ADB uses a separate port and approval.	Anahtar, TV'deki onay penceresini kabul ettikten sonra verilir. ADB için ayrı port ve onay gerekir.
+phone_sending_tv	Sending to TV…	TV'ye gönderiliyor…
+phone_opened_tv	Opened on TV	TV'de açıldı
+phone_tv_unreachable	Could not reach the TV	TV'ye ulaşılamadı
+phone_cinema_subtitle	Same accounts, same sources and the same Media3 player	Aynı hesaplar, aynı kaynaklar ve aynı Media3 oynatıcı
+phone_film_address	Film or HLS/DASH address	Film veya HLS/DASH adresi
+phone_film_name	Film name	Film adı
+phone_play	Play	Oynat
+phone_http_address	Enter an HTTP or HTTPS address.	HTTP veya HTTPS adres girin.
+phone_load_library	Load library	Kitaplığı yükle
+phone_cinema_note	Enter an address or open the library from your own add-ons.	Adres yazabilir veya kendi eklentilerinizin kitaplığını açabilirsiniz.
+phone_loading_library	Loading library…	Kitaplık yükleniyor…
+phone_library_failed	Could not load library	Kitaplık yüklenemedi
+phone_no_addon	No browsable add-on	Göz atılabilir eklenti yok
+phone_titles_subtitle	Titles selected from your own add-ons	Kendi eklentilerinizden seçilen başlıklar
+phone_empty	Empty	Boş
+phone_no_titles	No titles were found in this catalog.	Bu katalogda başlık bulunamadı.
+phone_finding_source	Finding source…	Kaynak aranıyor…
+phone_no_source	This title has no playable source	Bu başlığın oynatılabilir kaynağı yok
+phone_film_failed	Could not open film	Film açılamadı
+phone_connect_first	Find a television or connect by address first.	Önce televizyonu bulun veya adresle bağlanın.
+phone_remote_subtitle	TV remote · %1$s	TV kumandası · %1$s
+phone_up	Up	Yukarı
+phone_down	Down	Aşağı
+phone_left	Left	Sola
+phone_right	Right	Sağa
+phone_open_cinema_tv	Open Gen Cinema on TV	Gen Cinema'yı TV'de aç
+phone_open_setup_tv	Open TV setup	TV kurulumunu aç
+phone_remote_note	Keys use the phone’s ADB connection; the TV asks for key approval.	Tuşlar telefonun ADB bağlantısıyla gider; TV'de anahtar onayı gerekir.
+phone_sending_command	Sending TV command…	TV komutu gönderiliyor…
+phone_approve_adb	Approve the ADB key on the TV	TV'de ADB anahtarını onaylayın
+phone_command_sent	TV command sent	TV komutu gönderildi
+phone_command_failed	Could not send command	Komut gönderilemedi
+phone_adb_title	Set up with ADB	ADB ile kurulum
+phone_adb_subtitle	The phone’s own ADB client · TV approval required	Telefonun kendi ADB istemcisi · TV onayı gerekir
+phone_adb_port	ADB port	ADB portu
+phone_adb_command	ADB command (optional)	ADB komutu (isteğe bağlı)
+phone_apply_setup	Apply setup from phone	Kurulumu telefonla uygula
+phone_only_home	Home screen only	Yalnızca Ana ekran
+phone_only_keyboard	Gen keyboard only	Yalnızca Gen klavyesi
+phone_run_command	Run entered command	Yazılan komutu çalıştır
+phone_adb_note	For the first connection, enable network ADB on the TV and accept its key prompt. TLS wireless pairing is not supported in this beta; port 5555 is used.	İlk bağlantı için TV'de ağ ADB'sini etkinleştirin ve anahtar isteğini kabul edin. TLS kablosuz eşleştirme bu betada desteklenmez; port 5555 kullanılır.
+phone_tv_address_required	TV IP address is required.	TV IP adresi gerekli.
+phone_adb_connecting	Connecting ADB; waiting for key approval on the TV…	ADB bağlantısı kuruluyor; TV'de anahtar onayını bekleyin…
+phone_adb_empty	ADB command is empty	ADB komutu boş
+phone_adb_done	ADB completed\n%1$s	ADB tamamlandı\n%1$s
+phone_adb_failed	ADB connection failed	ADB bağlantısı başarısız
+phone_link_no_tv	No TV is connected	Bağlı TV yok
+phone_link_unknown_key	Unknown TV key	Bilinmeyen TV tuşu
+phone_link_adb_address	Valid ADB address required	Geçerli bir ADB adresi gerekli
+phone_link_connection	TV address, port and key are required	TV adresi, port ve anahtar gerekli
+phone_link_discovery	No TV answered. Open Gen TV OS on the TV and allow its accessibility service.	TV yanıt vermedi. Gen TV OS'u TV'de açın ve erişilebilirlik hizmetine izin verin.
+phone_link_http	TV: HTTP %1$d %2$s	TV: HTTP %1$d %2$s

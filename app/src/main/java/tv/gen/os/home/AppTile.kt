@@ -50,7 +50,7 @@ class AppTile(ctx: Context, val app: AppEntry, private val w: Float, private val
     private val jelly = Jelly(this) { _, _ -> shift() }
     private val focus = Spring(0f, 0.34f, 0.72f) {
         jelly.lift(1f + lift * it, 1f + lift * it)
-        translationZ = it * 10
+        translationZ = it.coerceAtLeast(0f) * 10
         invalidate()
     }
     private val tilt = Spring(0f, 0.55f, 0.55f) {

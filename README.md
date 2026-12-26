@@ -1,122 +1,159 @@
+[README.md](https://github.com/user-attachments/files/36865582/README.md)
 # Gen TV OS
 
-Android TV (Android 9 ve üstü) için tvOS 27 tarzında bir ana ekran: Sıvı Cam arayüz, akışkan animasyonlar, Denetim Merkezi, klasörler, uygulama değiştirici, profiller, telefonla kurulum ve **Gen Sinema**.
+A tvOS 27-style home screen for Android TV (Android 9 and above): Liquid Glass interface, fluid animations, Control Center, folders, app switcher, profiles, phone-based setup, and **Gen Cinema**.
 
-## Yapı
+## Promo film
 
-| Bölüm | Dil | Yer |
+[![Frames from the Gen TV OS promo film](design/film/preview.webp)](https://github.com/Gencode399/Gen-Tv-os-Lahuncher-/releases/tag/film-1)
+
+60 seconds, 4K, 60 frames per second. **[Watch and download](https://github.com/Gencode399/Gen-Tv-os-Lahuncher-/releases/tag/film-1)**
+
+Every frame on screen was captured frame by frame from the running app. The models were made with Sculta, the light and glass with our own renderer (`film/render`), and the music with Python. The films on screen are Blender Foundation's open movies (CC BY); the list is on the release page.
+
+## Structure
+
+| Part | Language | Location |
 | --- | --- | --- |
-| Arayüz, ayarlar, kurulum, sinema | Kotlin | `app/src/main/java/tv/gen/os` |
-| Erişilebilirlik hizmeti, eşleştirme sunucusu, PIN ve hesap şifreleme | Java | `.../os/system` |
-| QR kodu, renk çıkarma, yazım hatalarını hoş gören arama | Rust | `native/rust` |
-| Cam çizimi (aşağıda) | C++, Kotlin, AGSL | `native/cpp`, `.../os/glass` |
-| Nuvio kaynak eklentileri için kapalı JavaScript odası | C++ (QuickJS-ng) | `native/cpp/script.cpp` |
-| Simge, ses ve dil üretimi | Python | `tools` |
+| Interface, settings, setup, cinema | Kotlin | `app/src/main/java/tv/gen/os` |
+| Accessibility service, pairing server, PIN and account encryption | Java | `.../os/system` |
+| QR code, color extraction, typo-tolerant search | Rust | `native/rust` |
+| Glass rendering (below) | C++, Kotlin, AGSL | `native/cpp`, `.../os/glass` |
+| Sealed JavaScript room for Nuvio resource addons | C++ (QuickJS-ng) | `native/cpp/script.cpp` |
+| Icon, sound, and language generation | Python | `tools` |
 
-Arayüz Compose veya hazır bir cam kütüphanesi kullanmaz. Tek dış bağımlılık, video için AndroidX Media3'tür.
+The interface doesn't use Compose or a ready-made glass library. The only external dependency is AndroidX Media3 for video.
 
-## Sıvı Cam motoru
+## Liquid Glass engine
 
-Kalite yalnızca görünümü belirler ve her televizyonda dördü de seçilebilir. Camı kimin hesapladığı ayrı bir karardır:
+Quality only determines the appearance, and all four can be selected on every TV. Who computes the glass is a separate decision:
 
-| Motor | Nasıl | Nerede |
+| Engine | How | Where |
 | --- | --- | --- |
-| Gölgelendirici | Her piksel, her karede (AGSL) | Android 13 ve üstü, grafik yongası yetişiyorsa |
-| Ağ | Küçük bir görüntü üzerinde bükülen noktalar | Android 10 ve üstü, zayıf yongalar |
-| İşlemci | Aynı optik, C++ | Android 9 |
+| Shader | Every pixel, every frame (AGSL) | Android 13 and above, if the GPU can keep up |
+| Mesh | Warped points on a small image | Android 10 and above, weak chips |
+| CPU | Same optics, C++ | Android 9 |
 
-Kareler sürekli gecikirse önce daha hafif motora geçilir; seçtiğin görünüm değişmez. Yalnızca **Otomatik** kalitede, bu da yetmezse görünüm bir basamak sadeleşir.
+If frames keep lagging, it first switches to a lighter engine; your chosen appearance doesn't change. Only in **Auto** quality, if that's still not enough, the appearance is simplified by one step.
 
-## İzinler tek seferde
+## Permissions in one go
 
-Kurulumda (sonradan **Ayarlar > İzinler**) kullanıcı geliştirici seçeneklerini ve hata ayıklamayı açar. Gen TV OS televizyonun kendi ADB hizmetine `127.0.0.1:5555` üzerinden bağlanır, televizyon bir kez sorar ve şunlar kendiliğinden ayarlanır: korumalı ayarlar, varsayılan ana ekran, erişilebilirlik hizmeti, klavye, Rahatsız Etmeyin, ekran koruyucu, güncelleme kurma. Sonunda hata ayıklamayı kapatmayı önerir. Hata ayıklamayı yalnızca kabloyla veya eşleştirmeyle ("kablosuz hata ayıklama") sunan televizyonlarda bu yol çalışmaz; adımlar elle yapılır.
+The TV's own **Settings > Permissions** flow connects to the TV's ADB service over `127.0.0.1:5555`. The phone companion can apply the same protected settings by connecting to the TV's network ADB service with its own client; the TV only approves the phone's key request. Protected settings, default home screen, accessibility service, keyboard, Do Not Disturb, screen saver, and installing updates are configured through these paths. On TVs that only offer debugging via cable or TLS pairing, the phone's network ADB path can't be used; the manual steps on the TV can be used. TLS wireless pairing is not supported.
 
-## Klavye
+## Phone companion
 
-Gen Klavye, bütün uygulamalarda kullanılabilen sıvı cam bir ekran klavyesidir (**Ayarlar > Genel > Klavye**). Yazılanları saklamaz.
+The same Gen OS Core, Gen Cinema sources, and Media3 player exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
 
-## Derleme
+The phone can open Gen Cinema, play a direct HLS/DASH or movie address, use the TV remote, and do the ADB setup through its own connection. The confirmation window on the TV also opens over other apps via the accessibility service; if the service is off, it falls back to Gen TV OS's own window. Network ADB and the TV's key approval are required; TLS wireless pairing is not supported in this beta.
 
-Gerekenler: JDK 21, Android SDK 36, NDK 29.0.14206865, CMake ve Rust.
+## Keyboard
+
+Gen Keyboard is a Liquid Glass on-screen keyboard usable in all apps (**Settings > General > Keyboard**). It doesn't store what you type.
+
+## Building
+
+Requirements: JDK 21, Android SDK 36, NDK 29.0.14206865, CMake, and Rust.
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-./gradlew :app:assembleDebug
-adb install app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleTvDebug :app:assemblePhoneDebug
+adb install app/build/outputs/apk/tv/debug/app-tv-debug.apk
+adb install app/build/outputs/apk/phone/debug/app-phone-debug.apk
 ```
 
-Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde kumandayla, Android 14 telefon emülatöründe parmakla ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).
+On every push, GitHub Actions runs tests, builds the TV and phone APKs; navigates the screens with a remote on Android TV 9 and 14 emulators, with a finger on an Android 14 phone emulator, and with a phone companion smoke test, recording screenshots. The APKs are in the run's **Artifacts** section (`gen-tv-os-debug`, `gen-tv-os-phone-debug`).
 
-## Özelleştirme
+## Customization
 
-| Yer | Seçenekler |
+| Area | Options |
 | --- | --- |
-| Görünüm | Açık, koyu veya otomatik tema; yazı boyutu; hareket tarzı (sakin, akışkan, oyuncu) |
-| Sıvı Cam | Opaklık, buzlanma, kırılma, kenar ışığı, kalite |
-| Simgeler | Renkli, koyu, saydam, tek renk; köşe yuvarlaklığı, adlar, odak efekti ve boyutu |
-| Duvar kâğıdı | 12 manzara; saatlik, günlük veya günün ışığına göre değişim; bulanıklık, karartma |
-| Ana Ekran | Klasörler, sütun sayısı, Dock camı, saat, gizli uygulamalar |
-| Ekran koruyucu | Manzara seçimi, karışık sıra, saat ve yer adı |
+| Appearance | Light, dark, or auto theme; font size; motion style (calm, fluid, playful) |
+| Liquid Glass | Opacity, fog, refraction, edge light, quality |
+| Subtitles | Four preset styles; font, size, color, background |
+| Icons | Colored, dark, translucent, monochrome; corner radius, names, focus effect and size |
+| Wallpaper | 12 scenes; hourly, daily, or daylight-based changes; blur, dimming |
+| Home Screen | Folders, column count, Dock glass, clock, hidden apps |
+| Screen saver | Scene selection, mixed order, clock and place name |
 
-En sık kullanılanlar Denetim Merkezi'nin **Görünüm** sekmesindedir. Ana Ekran tuşuna iki kez basmak uygulama değiştiriciyi açar. Android, uygulamaların ekran görüntüsünü ana ekranlara vermediği için kartlarda uygulamanın kendi görseli kullanılır.
+The most used ones are in Control Center's **Appearance** tab. Pressing the Home key twice opens the app switcher. Since Android doesn't give home screens apps' screenshots, cards use the app's own artwork.
 
-## Duvar kâğıtları
+## Wallpapers
 
-Resimler bu proje için yapay zekâ ile üretildi, sonra Real-ESRGAN ile 7680 x 4320'ye büyütüldü (`tools/upscale.py`, `wallpapers.yml`). Ana ekran 4K kopyayı kullanır. Ekran koruyucu, arayüzü 4K çizen cihazlarda 8K resmin içine doğru uçar. Kaynaklar `design/wallpapers`, sonuçlar `app/src/main/assets/wallpapers` klasöründedir.
+The images were generated with AI for this project, then upscaled to 7680 x 4320 with Real-ESRGAN (`tools/upscale.py`, `wallpapers.yml`). The home screen uses the 4K copy. On devices that render the interface at 4K, the screen saver flies into the 8K image. Sources are in `design/wallpapers`, results in `app/src/main/assets/wallpapers`.
 
-## Dokunmatik ekran
+## Touch screen
 
-Kumanda ve parmak aynı anda desteklenir; son kullanılana göre odak vurgusu görünür veya gizlenir.
+Remote and finger are supported at the same time; the focus highlight appears or hides depending on which was used last.
 
-| Hareket | İşlev |
+| Gesture | Function |
 | --- | --- |
-| Dokun | Aç |
-| Basılı tut | Uygulama menüsü (taşı, gizle, bilgi) |
-| Yukarı veya yana kaydır | Uygulamalar, ayarlar, afişler |
-| Üst kenardan aşağı kaydır | Denetim Merkezi |
-| Yan kenardan içeri kaydır veya cam geri düğmesi | Geri |
-| Oynatıcıda bir kez dokun | Denetimler; çubuktan süre seçilir |
-| Oynatıcıda sağa, sola veya ortaya çift dokun | 10 saniye ileri, geri veya duraklat |
+| Tap | Open |
+| Long press | App menu (move, hide, info) |
+| Swipe up or sideways | Apps, settings, posters |
+| Swipe down from the top edge | Control Center |
+| Swipe in from the side edge or glass back button | Back |
+| Single tap in the player | Controls; seek by tapping the bar |
+| Double tap right, left, or center in the player | 10 seconds forward, back, or pause |
 
-Arayüz hep yataydır ve 16:9 dışındaki ekranlarda ortalanır. Ölçüler televizyon için çizildiğinden telefonlarda düğmeler küçük kalır; tablet ve dokunmatik televizyonlar daha uygundur.
+The TV interface is always landscape and centered on screens other than 16:9. The phone companion, on the other hand, uses separate, larger buttons and scrollable cards for touch; installing the TV APK on a phone doesn't replace the companion.
 
-## Sürüm yayınlama
+## Releasing
 
-Uygulama içi güncelleme, her sürümün aynı anahtarla imzalanmasını ister. Anahtar bir kez oluşturulur ve depoya **konmaz**:
+In-app updates require every release to be signed with the same key. The key is generated once and **never** committed to the repository:
 
 ```sh
 keytool -genkeypair -keystore gen.jks -alias gentv -keyalg RSA -keysize 4096 -validity 10000
 base64 -w0 gen.jks
 ```
 
-1. GitHub'da **Settings > Secrets and variables > Actions** altında `GEN_KEYSTORE_BASE64` (yukarıdaki çıktı) ve `GEN_KEYSTORE_PASSWORD` ekle.
-2. `gen.jks` dosyasını yedekle. Kaybolursa kurulu uygulamalar bir daha güncellenemez.
-3. `git tag v0.1.0 && git push origin v0.1.0` imzalı APK'yi yayınlar.
+1. In GitHub, under **Settings > Secrets and variables > Actions**, add `GEN_KEYSTORE_BASE64` (the output above) and `GEN_KEYSTORE_PASSWORD`.
+2. Back up the `gen.jks` file. If it's lost, installed apps can never be updated again.
+3. `git tag v0.1.0 && git push origin v0.1.0` publishes the signed TV and phone APKs.
 
-Adında `-` olan etiketler (`v0.1.0-beta.1`) anahtar istemeden, geçici anahtarla imzalı bir **ön sürüm** yayınlar. Uygulama içi güncelleme ön sürümleri görmez; yenisini kurmadan önce eskisi kaldırılmalıdır.
+Tags containing `-` (`v0.1.0-beta.1`) publish a **pre-release** signed with a temporary key, without requiring the key. In-app updates don't see pre-releases; the old one must be removed before installing a new one. Pre-releases include separate files for TV and phone.
 
-## Diller
+## Languages
 
-81 dil seçilebilir. İngilizce ve Türkçe tamdır. Almanca, Arapça, Çince, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce ve Rusçada menüler çevrilidir, bazı uzun açıklamalar İngilizcedir. Öbür dillerde yalnızca Android'in kendi çevirilerinden alınan terimler vardır, kalanı İngilizce görünür. Eklemek için `tools/strings.<dil>.tsv` dosyasını düzenleyip `tools/i18n.py` çalıştır.
+81 languages can be selected. English and Turkish are complete; both languages are also complete in the phone companion. In German, Arabic, Chinese, French, Spanish, Italian, Japanese, Korean, Portuguese, and Russian, the menus are translated and some long descriptions are in English. In other languages, only terms taken from Android's own translations exist; the rest, including the new companion texts, appears in English. To add one, edit `tools/strings.<dil>.tsv` and run `tools/i18n.py`.
 
-Arapça, Farsça, İbranice ve Urducada düzen sağdan sola aynalanır. Ekran klavyesi Latin, Kiril, Yunan, Arap ve İbrani harflerini içerir; öbür yazılar için telefon ya da gerçek klavye kullanılır.
+In Arabic, Persian, Hebrew, and Urdu the layout is mirrored right-to-left. The on-screen keyboard includes Latin, Cyrillic, Greek, Arabic, and Hebrew letters; for other scripts, use a phone or a real keyboard.
 
-## Android'in sınırları
+## Android's limits
 
-- Denetim Merkezi'nin başka uygulamaların üzerinde açılması için erişilebilirlik izni gerekir. Bazı televizyonlar Ana Ekran tuşunu uygulamalara iletmez; bu durumda ayarlardan Geri tuşu seçilebilir.
-- Wi-Fi, ekran ve Bluetooth ayarları televizyonun kendi ekranını açar. Android bunları normal uygulamalara kapatır.
-- Çoğu televizyonda fabrika ana ekranının önceliği daha yüksektir ve Gen TV OS seçilse bile Ana Ekran tuşu onu açar. Gen TV OS bunu fark eder; erişilebilirlik izni verilmişse tuşu kendisine yönlendirir (**Ayarlar > Genel**).
+- Opening Control Center over other apps requires the accessibility permission. Some TVs don't forward the Home key to apps; in that case, the Back key can be selected from settings.
+- Wi-Fi, display, and Bluetooth settings open the TV's own screens. Android closes these to normal apps.
+- On most TVs the factory home screen has higher priority, and the Home key opens it even if Gen TV OS is selected. Gen TV OS detects this; if the accessibility permission is granted, it redirects the key to itself (**Settings > General**).
 
-## Gen Sinema
+## Gen Cinema
 
-Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içermez. Stremio hesabı QR ile Stremio'nun kendi sayfasından bağlanır. Stremio protokolünü konuşan eklentiler adresle eklenir. Yalnızca doğrudan bağlantılar oynatılır, torrent desteklenmez.
+It's a player for your own accounts and addons; it contains no video sources. A Stremio account is connected via QR from Stremio's own page. Addons that speak the Stremio protocol are added by address. Only direct links are played; torrents are not supported.
 
-**Nuvio** hesabı QR ile Nuvio'nun kendi sayfasından bağlanır; resmî sunucunun açık protokolü kullanılır, kod kopyalanmamıştır. Hesaptaki profil seçilince eklentiler, kaynak eklentileri, kitaplık ve kalınan yerler gelir; burada izlenenler hesaba geri yazılır. Kaynak eklentileri (JavaScript) dosya sistemi ve sistem erişimi olmayan bir odada çalışır, ev ağındaki adreslere ulaşamaz. CloudStream (`.cs3`) depoları desteklenmez.
+`cinema/Stream.kt` looks at what's behind the address before playing (HLS, DASH, file), because many servers put their playlists behind extension-less addresses. The headers, user agent, and server cookies provided by the addon are passed to the player. If a source doesn't start, the next one is tried from the same place. The player (`PlayerPage.kt`, `PlayerParts.kt`) follows tvOS 27's layout; the glass over the film looks at small copies of the image.
 
-Plex, Emby ve Jellyfin henüz yoktur.
+A **Nuvio** account is connected via QR from Nuvio's own page; the official server's open protocol is used, no code was copied. When a profile in the account is selected, addons, resource addons, library, and resume points come along; what's watched here is written back to the account. Resource addons (JavaScript) run in a room with no file system or system access and can't reach addresses on the home network. CloudStream (`.cs3`) repositories are not supported.
 
-## Teşekkür
+**Plex, Jellyfin, and Emby** bring the movies, series, and resume points from your own server. Plex is approved on Plex's own page. Jellyfin is discovered automatically on the home network and connected with a Quick Connect code; Emby wants an address, name, and password. The form is served from the TV on the local network over unencrypted HTTP; the TV doesn't store the password, it only keeps the key the server gave it, encrypted. On a movie's page, servers, addons, and resource addons appear together.
 
-Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project çevirileri, LineageOS üzerinden (Apache 2.0), AndroidX Media3 (Apache 2.0). Duvar kâğıtlarını büyütmek için Real-ESRGAN (BSD 3-Clause) ve ncnn (BSD 3-Clause) kullanıldı. Lisans metinleri: `third_party`.
+## Gen OS Core
 
-Apple ile bağlantılı değildir. tvOS, Apple Inc. şirketinin ticari markasıdır.
+`core/Core.kt` recognizes all parts of the system (glass and motion, settings, profiles, sound, apps, permissions, network, visuals, accounts) as services. Rust determines the order (`native/rust/src/kernel.rs`); what's needed for the first frame starts immediately, the rest in the background. A stopped service is retried, and when memory runs low, it's asked back from all of them. **Settings > General > Gen OS Core** shows the status.
+
+Rust runs the animations (`motion.rs`): Kotlin provides everything that moves, every frame, in a single call from shared memory. The lightweight glass engine's mesh is computed by C++ (`native/cpp/net.cpp`).
+
+### Memory and optimization
+
+`core/Boost.kt` is the core's memory and speed part, without a separate **Gen Boost** screen. Cleaning and device tuning run automatically inside the Gen OS Core; appearance and animations are shared on the Rust/C++ side.
+
+- When memory runs low, Gen's cache is cleaned and unused background apps are stopped as far as Android allows. The app on screen, playing music, keyboards, VPNs, accessibility services, and the "Never close" list are protected.
+- Automatic quality and optimization are applied according to the device's processor and memory class. On Android 14 and later, if there's no permission to close others, the core only cleans its own memory.
+- There is no separate Boost menu; the status is monitored inside **Settings > General > Gen OS Core**.
+
+## Restrictions
+
+The first profile is the device owner. If it has a PIN, other profiles can block apps and a profile can be made a child profile: there, Gen Cinema doesn't exist and Settings asks for a PIN. Restrictions apply inside Gen TV OS; another app can still open the blocked app.
+
+## Acknowledgements
+
+Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project translations, via LineageOS (Apache 2.0), AndroidX Media3 (Apache 2.0). Real-ESRGAN (BSD 3-Clause) and ncnn (BSD 3-Clause) were used to upscale the wallpapers. License texts: `third_party`.
+
+Not affiliated with Apple. tvOS is a trademark of Apple Inc.

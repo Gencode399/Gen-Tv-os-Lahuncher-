@@ -23,6 +23,16 @@ android {
         ndk { abiFilters += abis.keys }
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
     }
+    // The same core, native renderer and Cinema data layer ship as two installable products.
+    // The phone package is deliberately different, so it never replaces the TV launcher.
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") { dimension = "device" }
+        create("phone") {
+            dimension = "device"
+            applicationId = "tv.gen.os.phone"
+        }
+    }
     externalNativeBuild { cmake { path = file("../native/cpp/CMakeLists.txt") } }
 
     signingConfigs {
@@ -55,6 +65,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
     implementation("androidx.media3:media3-exoplayer-dash:1.11.2")
+    implementation("androidx.media3:media3-ui:1.11.2")
 }
 
 /** Builds the Rust core for every ABI: cargo plus `rustup target add` for the triples above. */

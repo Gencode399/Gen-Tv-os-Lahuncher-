@@ -23,6 +23,11 @@ object Prefs {
     val controlKey = Pref("control.key", "home", false)
     val sleepAfter = Pref("sleep.after", 0, false)
     val updateCheck = Pref("update.auto", true, false)
+    val boostAuto = Pref("boost.auto", true, false)
+    /** Packages Gen Boost never closes, one per line. */
+    val boostKeep = Pref("boost.keep", "", false)
+    /** How many apps were optimised, empty = none. */
+    val boostDone = Pref("boost.done", "", false)
 
     // Profile
     val wallpaper = Pref("home.wallpaper", "alpine")
@@ -35,8 +40,6 @@ object Prefs {
     /** 0 = almost invisible glass, 25 = like tvOS, 100 = solid. */
     val glassOpacity = Pref("glass.opacity", 25)
     val glassFrost = Pref("glass.frost", 100)
-    /** Ice crystals on the glass: 0 = none, 100 = frozen over. */
-    val glassIce = Pref("glass.ice", 22)
     val refraction = Pref("glass.bend", 100)
     val glassEdge = Pref("glass.edge", 100)
     val motion = Pref("motion.style", "fluid")
@@ -82,7 +85,16 @@ object Prefs {
     val nuvioUnsent = Pref("cinema.nuvio.unsent", "")
     val nuvioServer = Pref("nuvio.server", "", false)
     val resume = Pref("cinema.resume", true)
+    /** "outline", "classic", "large", "clear", or "own" for the five below. */
     val captions = Pref("cinema.captions", "outline")
+    val captionSize = Pref("captions.size", 100)
+    val captionFont = Pref("captions.font", "sans")
+    val captionColor = Pref("captions.color", "white")
+    val captionBack = Pref("captions.back", "black")
+    val captionOpacity = Pref("captions.opacity", 60)
+    /** Clearer speech in films: 0 off, 1 more, 2 most. */
+    val speech = Pref("cinema.speech", 0)
+    val softSound = Pref("cinema.soft", false)
 }
 
 class Store(ctx: Context) {

@@ -1,4 +1,5 @@
-// Host test for the CPU glass renderer: `c++ -std=c++17 test_glass.cpp glass.cpp frost.cpp && ./a.out`
+// Host test for the CPU glass renderer: `c++ -std=c++17 test_glass.cpp glass.cpp net.cpp && ./a.out`
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -51,34 +52,24 @@ int main() {
     CHECK(std::abs(grey[0] - 105) <= 1 && grey[3] == 100);      // grey stays grey
     CHECK(colour[0] > 190 && colour[1] < 100);                  // red gets redder
 
-    // Crystals that freeze from left to right: more frost means more ice, and the rim goes first.
-    std::vector<uint8_t> c(64 * 64 * 4);
-    gen::Image ice{c.data(), 64, 64, 256};
-    for (int y = 0; y < 64; ++y)
-        for (int x = 0; x < 64; ++x) {
-            uint8_t* p = ice.at(x, y);
-            p[0] = static_cast<uint8_t>(x * 4);
-            p[1] = p[2] = 128;
-            p[3] = 255;
-        }
-    std::vector<uint8_t> l(200 * 120 * 4);
-    gen::Image layer{l.data(), 200, 120, 800};
-    const auto sum = [&](int x0, int y0, int x1, int y1) {
-        long n = 0;
-        for (int y = y0; y < y1; ++y)
-            for (int x = x0; x < x1; ++x) n += layer.at(x, y)[3];
-        return n / ((x1 - x0) * (y1 - y0));
-    };
-    long last = -1;
-    for (float amount : {0.f, 0.25f, 0.6f, 1.f}) {
-        gen::frost(ice, layer, {7, -9, 1, 1, 24, amount});
-        CHECK(layer.at(0, 0)[3] == 0);                          // corner is cut away
-        const long all = sum(0, 0, 200, 120);
-        CHECK(amount > 0 ? all > last : all == 0);
-        if (amount == 0.25f) CHECK(sum(30, 0, 170, 10) > 2 * sum(30, 50, 170, 70));
-        for (int i = 0; i < 200 * 120; ++i) CHECK(l[i * 4 + 2] <= l[i * 4 + 3]);  // premultiplied
-        last = all;
+    // The net bends like the picture above: nothing in the middle, inwards at the rim, red most.
+    std::vector<float> at(gen::kPoints * 2), plain(at), red(at), blue(at);
+    std::vector<uint32_t> light(gen::kPoints);
+    gen::net({400, 100, 50, 30, 40, 1, 1}, at.data(), plain.data(), red.data(), blue.data(), light.data());
+    for (int i = 0; i < gen::kPoints; ++i) {
+        const float in = std::hypot(at[2 * i] - 200, (at[2 * i + 1] - 50) * 4);
+        const float p = std::hypot(plain[2 * i] - 200, (plain[2 * i + 1] - 50) * 4);
+        CHECK(std::isfinite(at[2 * i]) && std::isfinite(plain[2 * i + 1]));
+        CHECK(p <= in + 0.01f);
+        CHECK(at[2 * i] >= -2 && at[2 * i] <= 402 && at[2 * i + 1] >= -2 && at[2 * i + 1] <= 102);
     }
+    const int flat_ring = (gen::kRings - 1) * gen::kLoop;
+    CHECK(plain[2 * flat_ring] == at[2 * flat_ring]);           // the innermost ring lies flat
+    const int right = gen::kArc / 2;                            // a point of the top right corner
+    CHECK(red[2 * right] < plain[2 * right] && plain[2 * right] < blue[2 * right]);
+    int bright = 0;
+    for (int i = 0; i < gen::kLoop; ++i) bright += (light[i] >> 24) > 40;
+    CHECK(bright > 4 && bright < gen::kLoop);                   // lit on two sides, dark on the others
 
     std::puts("glass: ok");
 }

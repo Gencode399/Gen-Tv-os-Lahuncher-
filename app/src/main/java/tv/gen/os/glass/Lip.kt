@@ -42,7 +42,8 @@ class Lip(ctx: Context, private val source: GlassScene) : View(ctx) {
             val l = lens as? ShaderLens ?: ShaderLens().also { lens = it }
             val spec = LensSpec(
                 at.width(), at.height(), radius, minOf(at.width(), at.height(), 150.u.toInt()) / 2f, 120.u * power * Glass.strength, 0f,
-                if (Glass.tier == Tier.ULTRA) 1f else 0f, 1f, 0f, 0, Glass.edge * power, 1.4f.u.coerceAtLeast(0.7f),
+                // Much bending and no blur: more than a hint of colour would tear pictures and text at the rim apart.
+                if (Glass.tier == Tier.ULTRA) 0.12f else 0f, 1f, 0f, 0, Glass.edge * power, 1.4f.u.coerceAtLeast(0.7f),
             )
             c.save()
             c.translate(at.left.toFloat(), at.top.toFloat())

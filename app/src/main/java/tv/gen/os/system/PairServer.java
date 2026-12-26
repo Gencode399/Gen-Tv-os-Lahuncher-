@@ -37,11 +37,20 @@ public final class PairServer {
         final String name;
         final String label;
         final String value;
+        final boolean secret;
+        final boolean optional;
 
         public Field(String name, String label, String value) {
+            this(name, label, value, false, false);
+        }
+
+        /** A secret field is not shown while it is typed; an optional one may stay empty. */
+        public Field(String name, String label, String value, boolean secret, boolean optional) {
             this.name = name;
             this.label = label;
             this.value = value;
+            this.secret = secret;
+            this.optional = optional;
         }
     }
 
@@ -231,7 +240,8 @@ public final class PairServer {
             s.append("<p style='font-size:44px;margin:0'>&#10003;</p>");
         } else {
             for (Field f : fields) {
-                s.append("<label>").append(escape(f.label)).append("<input required autocapitalize=sentences name='").append(escape(f.name))
+                s.append("<label>").append(escape(f.label)).append("<input").append(f.optional ? "" : " required")
+                        .append(f.secret ? " type=password" : " autocapitalize=none autocorrect=off").append(" name='").append(escape(f.name))
                         .append("' value='").append(escape(f.value)).append("'></label>");
             }
             s.append("<button>OK</button>");

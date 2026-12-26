@@ -109,12 +109,12 @@ sleep 14
 tap 300 300; shot t25-player 1
 # The controls hide after four seconds; screenshots can take longer than that.
 sleep 5; tap 300 300; sleep 1
-swipe 400 946 900 946 600; shot t26-player-scrubbed 1
+swipe 400 906 900 906 600; shot t26-player-scrubbed 1
 for i in 1 2 3; do
-  sleep 5; tap 300 300; sleep 1; tap 1770 878; shot t27-tracks 1
-  [ -n "$(find_ "Subtitles: Off")" ] && break
+  sleep 5; tap 300 300; sleep 1; tap 1617 835; shot t27-tracks 1
+  [ -n "$(find_ "Off")" ] && break
 done
-seen "Subtitles: Off"
+seen "Off"
 tap 100 500; sleep 1
 adb shell input swipe 6 540 600 540 250; shot t28-after-player
 seen Settings

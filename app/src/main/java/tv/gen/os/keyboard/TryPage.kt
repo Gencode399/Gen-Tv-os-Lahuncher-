@@ -44,7 +44,6 @@ class TryPage(stage: Stage) : Page(stage) {
         val box = GlassPanel(context, ground, 41).apply {
             tint = white(0.08f)
             blur = 14.u
-            chill = 0.6f
         }
         val e = EditText(context).apply {
             hint = context.getString(name)

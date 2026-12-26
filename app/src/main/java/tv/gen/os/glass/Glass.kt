@@ -1,9 +1,9 @@
 package tv.gen.os.glass
 
-import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
+import tv.gen.os.core.Native
 import tv.gen.os.core.Os
 import tv.gen.os.core.Prefs
 import java.util.WeakHashMap
@@ -21,7 +21,7 @@ enum class Engine { SHADER, MESH, CPU }
 
 /**
  * Chooses how every glass surface looks and which engine draws it. The tier is the look: LOW is a
- * still, blurred picture with a rim, MEDIUM bends light, HIGH adds shadows and growing ice, ULTRA
+ * still, blurred picture with a rim, MEDIUM bends light, HIGH adds shadows and reflections, ULTRA
  * splits colours at the rim. All of them exist on every TV.
  */
 object Glass {
@@ -43,11 +43,8 @@ object Glass {
         private set
     var strength = 1f
         private set
-
-    /** How far glass is frozen over: 0 = clear, 0.25 = rime along the rim, 1 = a winter window. */
-    var ice = 0f
-        private set
     var contrast = false
+        private set
 
     /** Reduce Transparency: panels in one plain colour. */
     var solid = false
@@ -55,9 +52,20 @@ object Glass {
     val gpuCapable = Build.VERSION.SDK_INT >= 33
 
     private val panels = WeakHashMap<GlassPanel, Unit>()
-    private var frames = 0
-    private var late = 0
     private var ignoreUntil = 0L
+    private val verdict = FloatArray(3)
+
+    /** The last verdict on how evenly frames arrived, for the page about the core. */
+    var smooth = Smooth(0f, 0f, 0f)
+        private set
+
+    class Smooth(val late: Float, val median: Float, val slow: Float)
+
+    /** How long the screen shows one picture, in seconds. */
+    private val period by lazy {
+        val d = (Os.app.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).getDisplay(0)
+        1f / (d?.refreshRate ?: 60f).coerceIn(20f, 240f)
+    }
 
     fun configure() {
         val s = Os.store
@@ -74,7 +82,6 @@ object Glass {
         opacity = s[Prefs.glassOpacity] / 100f
         frost = s[Prefs.glassFrost] / 100f
         edge = s[Prefs.glassEdge] / 100f
-        ice = if (s[Prefs.reduceTransparency] || s[Prefs.contrast]) 0f else s[Prefs.glassIce] / 100f
         contrast = s[Prefs.contrast]
         strength = s[Prefs.refraction] / 100f
         resetPacing()
@@ -83,7 +90,9 @@ object Glass {
 
     private fun pickEngine(): Engine {
         val asked = Os.store[Prefs.engine]
+        val lightDevice = runCatching { tv.gen.os.core.Boost.device.grade == tv.gen.os.core.Boost.Grade.LIGHT }.getOrDefault(false)
         return when {
+            asked == "auto" && lightDevice && Build.VERSION.SDK_INT >= 29 -> Engine.MESH
             Build.VERSION.SDK_INT < 29 || asked == "cpu" -> Engine.CPU
             !gpuCapable || asked == "mesh" -> Engine.MESH
             asked == "shader" || !Os.store[Prefs.engineWeak] -> Engine.SHADER
@@ -94,9 +103,9 @@ object Glass {
     private fun automatic(): Tier {
         val saved = Os.store[Prefs.autoTier]
         if (saved in Tier.values().indices) return Tier.values()[saved]
-        val am = Os.app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return when {
-            am.isLowRamDevice -> Tier.MEDIUM
+        // The look stays Liquid Glass on small TVs; only its cost changes.
+        return when (runCatching { tv.gen.os.core.Boost.device.grade }.getOrNull()) {
+            tv.gen.os.core.Boost.Grade.LIGHT, tv.gen.os.core.Boost.Grade.MIDDLE -> Tier.MEDIUM
             else -> Tier.HIGH
         }
     }
@@ -118,8 +127,7 @@ object Glass {
     }
 
     private fun resetPacing() {
-        frames = 0
-        late = 0
+        Native.pace(0f, period, verdict)
         ignoreUntil = SystemClock.uptimeMillis() + 1500
     }
 
@@ -128,18 +136,14 @@ object Glass {
      * that was not enough, and only in automatic quality, the look becomes simpler by one step.
      */
     fun pacing(frameSeconds: Float) {
-        if (!Os.booted || tier == Tier.LOW) return
+        if (!Os.booted || SystemClock.uptimeMillis() < ignoreUntil || frameSeconds > 0.4f) return
+        if (!Native.pace(frameSeconds, period, verdict)) return
+        smooth = Smooth(verdict[0], verdict[1], verdict[2])
+        if (verdict[0] <= 0.4f || tier == Tier.LOW) return
         val lighter = shaded && Os.store[Prefs.engine] == "auto"
         if (!lighter && Os.store[Prefs.quality] != "auto") return
-        if (SystemClock.uptimeMillis() < ignoreUntil || frameSeconds > 0.4f) return
-        frames++
-        if (frameSeconds > 0.026f) late++
-        if (frames >= 150) {
-            if (late > frames * 0.4f) {
-                if (lighter) Os.store[Prefs.engineWeak] = true
-                else Os.store[Prefs.autoTier] = tier.ordinal - 1
-                configure()
-            } else resetPacing().also { ignoreUntil = 0L }
-        }
+        if (lighter) Os.store[Prefs.engineWeak] = true
+        else Os.store[Prefs.autoTier] = tier.ordinal - 1
+        configure()
     }
 }

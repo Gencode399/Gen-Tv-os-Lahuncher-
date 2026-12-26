@@ -77,7 +77,7 @@ private class Tile(
     private val focus = Spring(0f, 0.3f, 0.7f) {
         lit = it.coerceIn(0f, 1f)
         jelly.lift(1f + 0.07f * it, 1f + 0.07f * it)
-        translationZ = it
+        translationZ = it.coerceAtLeast(0f) // Below zero it would sink behind the liquid and lose its text.
         face.invalidate()
     }
 
@@ -86,7 +86,6 @@ private class Tile(
         blur = 13.u
         depth = if (shape == Shape.SQUARE) 40.u else 26.u
         refraction = if (shape == Shape.SQUARE) 70.u else 50.u
-        chill = 0.45f
         outlineProvider = null
         focusable(focus, press)
         addView(face, LayoutParams(-1, -1))
@@ -496,6 +495,10 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         round.forEachIndexed { i, (icon, name, act) ->
             add(Tile(ctx, scene, 48, icon, s(name), "", Tile.Shape.ROUND, act), X + i * 115, TOP + 345, 95, 95)
         }
+        // Only there while something is restricted, like the tab of parental controls on Apple TV.
+        if (Os.profiles.current.restricted) add(
+            Tile(ctx, scene, 48, R.drawable.ic_lock_simple_fill, s(R.string.restrictions), Os.profiles.current.name, Tile.Shape.PILL, { go { host.settings("restrictions") } }), X, TOP + 460, 440, 95,
+        )
     }
 
     // Look ---------------------------------------------------------------------------------------
@@ -529,7 +532,6 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         add(GlassPanel(ctx, scene, 54).apply {
             tint = 0x47202329
             blur = 13.u
-            chill = 0.45f
             catchTaps()
         }, X - 14, TOP + 224, 468, 338)
         add(SlideRow(ctx, s(R.string.glass), 0..100, 5, Os.store[Prefs.glassOpacity], { "$it%" }, ctx.glyph(R.drawable.ic_drop_half_fill)) {
@@ -671,7 +673,6 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         place(p, X - 484, y, 460, h)
         liquid.add(p)
         detail = p
-        p.freeze(0.8f)
         flow(p, origin, 0f, 1f) {}
     }
 

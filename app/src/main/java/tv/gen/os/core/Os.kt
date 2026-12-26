@@ -3,14 +3,21 @@ package tv.gen.os.core
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import tv.gen.os.BuildConfig
+import tv.gen.os.R
+import tv.gen.os.cinema.Accounts
+import tv.gen.os.cinema.Images
 import tv.gen.os.glass.Glass
 import tv.gen.os.home.Apps
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
-/** Process-wide services shared by the launcher, the global Control Center and the screen saver. */
+/** The parts of the system by name, for everything that uses them. [Core] starts and watches them. */
 object Os {
     lateinit var app: Application
         private set
@@ -28,18 +35,55 @@ object Os {
     val main = Handler(Looper.getMainLooper())
     private val pool = Executors.newFixedThreadPool(4)
 
+    /** What the TV can reach right now, kept current by the "network" service. */
+    @Volatile var online = true
+        private set
+
     fun boot(application: Application) {
         app = application
-        store = Store(application)
-        profiles = Profiles(store)
-        booted = true
-        Ui.measure(application)
-        Touch.detect(application)
-        sounds = Sounds(application)
-        apps = Apps(application)
-        applyProfile()
-        Thread(tv.gen.os.glass.Ice::load, "ice").start()
-        async({ tv.gen.os.setup.Access.heal(application) }) {}
+        Core.boot(parts())
+    }
+
+    /** Every part of Gen OS and what it stands on. TV-only permissions never start on a phone. */
+    private fun parts() = buildList {
+        add(Core.Service("engine", R.string.core_engine, state = {
+            Glass.engine.name + " · " + Glass.tier.name + if (Glass.smooth.median > 0f) " · ${(1 / Glass.smooth.median).roundToInt()} fps" else ""
+        }) { Native.load() })
+        add(Core.Service("store", R.string.core_store) { store = Store(app) })
+        add(Core.Service("profiles", R.string.profiles, listOf("store"), state = { profiles.all.size.toString() }) {
+            profiles = Profiles(store)
+            booted = true
+        })
+        add(Core.Service("screen", R.string.core_screen, listOf("store"), state = { "${Ui.width.roundToInt()} × ${Ui.height.roundToInt()}" }) {
+            Ui.measure(app)
+            Touch.detect(app)
+        })
+        add(Core.Service("sound", R.string.ui_sounds, listOf("store")) { sounds = Sounds(app) })
+        add(Core.Service("apps", R.string.apps, listOf("engine", "profiles"), state = { if (apps.loaded) apps.all().size.toString() else "" }) { apps = Apps(app) })
+        add(Core.Service("look", R.string.appearance, listOf("engine", "profiles", "screen")) { applyProfile() })
+        if (BuildConfig.FLAVOR != "phone") add(Core.Service("access", R.string.core_access, listOf("store"), early = false) { tv.gen.os.setup.Access.heal(app) })
+        add(Core.Service("network", R.string.network, early = false, state = { localized(app).getString(if (online) R.string.connected else R.string.not_connected) }) { watchNetwork() })
+        add(Core.Service("pictures", R.string.core_pictures, early = false, trim = { Images.trim(it) }, state = { "${Images.held() shr 20} MB" }) {})
+        // Memory and device tuning are core services, not a separate Gen Boost screen.
+        add(Core.Service("memory", R.string.core_memory, listOf("apps"), early = false, state = { Boost.memory().let { (free, _) -> Boost.size(free) } }) { Boost.start() })
+        add(Core.Service("accounts", R.string.core_accounts, listOf("profiles", "network"), early = false, trim = { if (it) Accounts.trim() },
+            state = { Accounts.all.count { a -> a.linked }.toString() + "/" + Accounts.all.size }) { Accounts.start() })
+    }
+
+    private fun watchNetwork() {
+        val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(n: Network) = change(true)
+            override fun onLost(n: Network) = change(false)
+            private fun change(now: Boolean) {
+                if (now == online) return
+                online = now
+                Core.note(if (now) "network is back" else "network lost")
+                Core.tell(Core.Signal.NETWORK)
+                if (now) Core.heal()
+            }
+        })
+        online = cm.activeNetwork != null
     }
 
     fun applyProfile() {
@@ -96,5 +140,12 @@ class GenApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Os.boot(this)
+        if (BuildConfig.FLAVOR != "phone") Os.main.postDelayed({ tv.gen.os.system.CompanionService.start(this) }, 2000)
+    }
+
+    /** The system is short of memory, or another app came to the front and needs it more. */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        Core.trim(level >= TRIM_MEMORY_UI_HIDDEN)
     }
 }

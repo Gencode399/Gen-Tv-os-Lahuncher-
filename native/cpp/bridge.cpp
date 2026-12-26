@@ -11,6 +11,9 @@
 extern "C" {
 int32_t gen_qr(const uint8_t* data, size_t len, uint8_t* out, size_t cap);
 int32_t gen_palette(const uint32_t* px, size_t len, uint32_t* out, size_t count);
+void gen_motion(float* springs, size_t n, float* bodies, size_t m, float dt, bool calm);
+int32_t gen_pace(float seconds, float period, float* out);
+int32_t gen_plan(const uint64_t* needs, size_t n, int32_t* out);
 int32_t gen_score(const uint8_t* q, size_t qlen, const uint8_t* c, size_t clen);
 }
 
@@ -138,12 +141,6 @@ JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_refract(JNIEnv* env, jclass, j
     if (s && d) gen::refract(s.image, d.image, {x, y, scale, radius, depth, refraction, dispersion});
 }
 
-JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_frost(JNIEnv* env, jclass, jobject ice, jobject dst, jfloat x, jfloat y, jfloat scale,
-                                                       jfloat unit, jfloat radius, jfloat amount) {
-    Pixels s(env, ice), d(env, dst);
-    if (s && d) gen::frost(s.image, d.image, {x, y, scale, unit, radius, amount});
-}
-
 JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_mesh(JNIEnv* env, jclass, jobject dst, jintArray colors, jint seed) {
     Pixels d(env, dst);
     const jsize n = env->GetArrayLength(colors);
@@ -151,6 +148,45 @@ JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_mesh(JNIEnv* env, jclass, jobj
     std::vector<jint> c(n);
     env->GetIntArrayRegion(colors, 0, n, c.data());
     gen::mesh(d.image, reinterpret_cast<const uint32_t*>(c.data()), n, static_cast<uint32_t>(seed));
+}
+
+// The animation frame. Both buffers are Kotlin's byte buffers; their sizes are checked before anything is touched.
+JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_frame(JNIEnv* env, jclass, jobject springs, jint n, jobject bodies, jint m, jfloat dt, jboolean calm) {
+    auto* s = static_cast<float*>(env->GetDirectBufferAddress(springs));
+    auto* b = static_cast<float*>(env->GetDirectBufferAddress(bodies));
+    if (!s || !b || n < 0 || m < 0) return;
+    if (env->GetDirectBufferCapacity(springs) < jlong{n} * 6 * 4 || env->GetDirectBufferCapacity(bodies) < jlong{m} * 20 * 4) return;
+    gen_motion(s, static_cast<size_t>(n), b, static_cast<size_t>(m), dt, calm);
+}
+
+JNIEXPORT jboolean JNICALL Java_tv_gen_os_core_Native_pace(JNIEnv* env, jclass, jfloat seconds, jfloat period, jfloatArray out) {
+    float r[3];
+    if (env->GetArrayLength(out) < 3 || gen_pace(seconds, period, r) == 0) return JNI_FALSE;
+    env->SetFloatArrayRegion(out, 0, 3, r);
+    return JNI_TRUE;
+}
+
+JNIEXPORT jintArray JNICALL Java_tv_gen_os_core_Native_plan(JNIEnv* env, jclass, jlongArray needs) {
+    const jsize n = env->GetArrayLength(needs);
+    std::vector<jlong> mask(n);
+    env->GetLongArrayRegion(needs, 0, n, mask.data());
+    std::vector<int32_t> order(n);
+    if (gen_plan(reinterpret_cast<const uint64_t*>(mask.data()), mask.size(), order.data()) != n) return nullptr;
+    jintArray result = env->NewIntArray(n);
+    if (result) env->SetIntArrayRegion(result, 0, n, reinterpret_cast<const jint*>(order.data()));
+    return result;
+}
+
+JNIEXPORT void JNICALL Java_tv_gen_os_core_Native_net(JNIEnv* env, jclass, jfloat w, jfloat h, jfloat radius, jfloat depth, jfloat refraction,
+                                                     jfloat dispersion, jfloat edge, jfloatArray at, jfloatArray plain, jfloatArray red,
+                                                     jfloatArray blue, jintArray light) {
+    float p[4][gen::kPoints * 2];
+    uint32_t l[gen::kPoints];
+    gen::net({w, h, radius, depth, refraction, dispersion, edge}, p[0], p[1], p[2], p[3], l);
+    jfloatArray to[] = {at, plain, red, blue};
+    // An array that is too short raises an exception in Java instead of being written past its end.
+    for (int i = 0; i < 4 && !env->ExceptionCheck(); ++i) env->SetFloatArrayRegion(to[i], 0, gen::kPoints * 2, p[i]);
+    if (!env->ExceptionCheck()) env->SetIntArrayRegion(light, 0, gen::kPoints, reinterpret_cast<const jint*>(l));
 }
 
 JNIEXPORT jbyteArray JNICALL Java_tv_gen_os_core_Native_qr(JNIEnv* env, jclass, jbyteArray text) {

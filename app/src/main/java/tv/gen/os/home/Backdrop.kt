@@ -62,6 +62,9 @@ class Art(val key: String, val sharp: Bitmap, val soft: Bitmap, private val roug
             }
         }
 
+        /** How wide backgrounds from the internet may be. Four times the pixels only where they are seen and paid for. */
+        val wide get() = if (Ui.scale >= 1.9f && Glass.tier == Tier.ULTRA) 3840 else 1280
+
         /** Decodes the picture at the size of the screen: a 4K original would need 33 MB of memory. */
         fun wallpaper(ctx: Context, name: String): Art {
             val id = if (name in WALLPAPERS) name else WALLPAPERS[0]

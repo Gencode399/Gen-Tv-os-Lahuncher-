@@ -41,7 +41,7 @@ import tv.gen.os.ui.screenRect
 class Screen(val title: String, val icon: Int = 0, val note: String = "", val show: Show = Show.ICON, val rows: () -> List<Row>)
 
 /** What stands beside the rows: the screen's glyph or a live sample of what they change. */
-enum class Show { ICON, GLASS, ICONS, WALLPAPER, SAVER }
+enum class Show { ICON, GLASS, ICONS, WALLPAPER, SAVER, CAPTIONS }
 
 sealed interface Row {
     val note: String
@@ -60,6 +60,7 @@ sealed interface Row {
 /** Two-pane settings: a large glyph and an explanation on the left, capsule rows on the right. */
 @SuppressLint("ViewConstructor")
 class SettingsPage(stage: Stage, private val screen: Screen) : Page(stage), Toned {
+    override val heading get() = screen.title
     override val light = Ui.light
     private val ground = GlassScene(context)
     private val back = Backdrop(context)
@@ -200,6 +201,7 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
     private val picture = Backdrop(ctx).also { it.scene = scene }
     private val tiles = android.widget.FrameLayout(ctx).apply { clipChildren = false }
     private var lit: AppTile? = null
+    private val caption = ctx.label("", 44, 600).apply { gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM }
 
     init {
         clipChildren = false
@@ -217,7 +219,6 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
                 val card = GlassPanel(ctx, scene, 70).apply {
                     tint = white(0.10f)
                     floats = true
-                    freeze()
                 }
                 place(card, 60, 210, 580, 180)
                 val sweep = Spring(0f, 2.6f, 1f) { card.translationX = it * 34.u }
@@ -233,13 +234,18 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
                 }, 24, 292, 652, 196)
                 fill(tiles)
             }
+            Show.CAPTIONS -> place(caption, 30, 200, 640, 310)
             else -> Unit
         }
         renew()
     }
 
     fun renew() {
-        if (show == Show.WALLPAPER || show == Show.ICONS || show == Show.GLASS) wallpaper(Art.current())
+        if (show != Show.SAVER) wallpaper(Art.current())
+        if (show == Show.CAPTIONS) tv.gen.os.cinema.Captions.current().let {
+            it.dress(caption)
+            caption.text = it.boxed(context.getString(R.string.caption_sample))
+        }
         if (show != Show.ICONS) return
         tiles.removeAllViews()
         val own = listOf(Apps.SETTINGS, Apps.SEARCH, Apps.CINEMA)

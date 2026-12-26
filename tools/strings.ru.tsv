@@ -38,7 +38,6 @@ specials	Спецвыпуски
 addons	Дополнения
 add_addon	Добавить дополнение
 resume	Продолжать с места остановки
-audio_subtitles	Звук и субтитры
 no_results	Ничего не найдено
 search_hint	Поиск приложений
 setup_phone	Настройка с телефона
@@ -64,7 +63,6 @@ caption_classic	Классический
 caption_clear	Прозрачный фон
 caption_large	Крупный текст
 caption_outline	Контур
-caption_style	Стиль субтитров
 change_wallpaper	Менять автоматически
 channels	Каналы и приложения
 corners	Углы
@@ -121,7 +119,6 @@ wall_jelly	Медузы
 wall_liquid	Жидкость
 wall_silk	Шёлк
 when_focused	В фокусе
-glass_ice	Кристаллы льда
 keyboard	Клавиатура
 keyboard_on	Включить клавиатуру Gen
 keyboard_pick	Используемая клавиатура
@@ -139,3 +136,50 @@ try_text	Текст
 keyboard_name	Клавиатура Gen
 caret_left	Влево
 caret_right	Вправо
+core_waiting	Ожидает
+core_starting	Запускается
+core_running	Работает
+core_failed	Остановлено
+core_screen	Экран
+core_pictures	Изображения
+core_accounts	Учётные записи
+core_memory	Занято памяти
+core_diary	Журнал
+link_server	Подключить %1$s
+with_password	Войти с именем и паролем
+server_looking	Поиск вашего сервера…
+server_address	Адрес сервера
+user_name	Имя пользователя
+playback	Воспроизведение
+captions	Субтитры
+caption_own	Свой стиль
+caption_font	Шрифт
+caption_size	Размер
+caption_back	Фон
+font_sans	Обычный
+font_light	Тонкий
+color_white	Белый
+color_yellow	Жёлтый
+color_green	Зелёный
+color_pink	Розовый
+color_black	Чёрный
+color_gray	Серый
+color_blue	Синий
+restrictions	Ограничения
+child	Детский профиль
+blocked_apps	Заблокированные приложения
+app_blocked	Это приложение заблокировано в вашем профиле.
+audio_track	Звуковая дорожка
+caption_style	Стиль
+cast	Актёры
+continue_watching	Продолжить просмотр
+episodes	Серии
+from_start	С начала
+info	Инфо
+next_episode	Следующая серия
+no_subtitles	Нет субтитров
+picture	Изображение
+soft_sound	Приглушать громкие звуки
+sources	Источники
+speech	Усилить диалоги
+speed	Скорость

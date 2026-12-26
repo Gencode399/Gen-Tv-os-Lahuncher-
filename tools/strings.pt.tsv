@@ -38,7 +38,6 @@ specials	Especiais
 addons	Complementos
 add_addon	Adicionar complemento
 resume	Continuar de onde parou
-audio_subtitles	Áudio e legendas
 no_results	Nenhum resultado
 search_hint	Buscar apps
 setup_phone	Configurar com o celular
@@ -64,7 +63,6 @@ caption_classic	Clássico
 caption_clear	Fundo transparente
 caption_large	Texto grande
 caption_outline	Contorno
-caption_style	Estilo das legendas
 change_wallpaper	Alterar automaticamente
 channels	Canais e apps
 corners	Cantos
@@ -121,7 +119,6 @@ wall_jelly	Águas-vivas
 wall_liquid	Líquido
 wall_silk	Seda
 when_focused	Quando em foco
-glass_ice	Cristais de gelo
 keyboard	Teclado
 keyboard_on	Ativar o Teclado Gen
 keyboard_pick	Teclado em uso
@@ -139,3 +136,50 @@ try_text	Texto
 keyboard_name	Teclado Gen
 caret_left	Mover para a esquerda
 caret_right	Mover para a direita
+core_waiting	Aguardando
+core_starting	Iniciando
+core_running	Em execução
+core_failed	Parado
+core_screen	Tela
+core_pictures	Imagens
+core_accounts	Contas
+core_memory	Memória em uso
+core_diary	Diário
+link_server	Conectar %1$s
+with_password	Usar nome e senha
+server_looking	Procurando seu servidor…
+server_address	Endereço do servidor
+user_name	Nome de usuário
+playback	Reprodução
+captions	Legendas
+caption_own	Meu próprio estilo
+caption_font	Fonte
+caption_size	Tamanho
+caption_back	Fundo
+font_sans	Padrão
+font_light	Fina
+color_white	Branco
+color_yellow	Amarelo
+color_green	Verde
+color_pink	Rosa
+color_black	Preto
+color_gray	Cinza
+color_blue	Azul
+restrictions	Restrições
+child	Perfil infantil
+blocked_apps	Apps bloqueados
+app_blocked	Este app está bloqueado no seu perfil.
+audio_track	Faixa de áudio
+caption_style	Estilo
+cast	Elenco
+continue_watching	Continuar assistindo
+episodes	Episódios
+from_start	Desde o início
+info	Informações
+next_episode	Próximo episódio
+no_subtitles	Sem legendas
+picture	Imagem
+soft_sound	Reduzir sons altos
+sources	Fontes
+speech	Realçar diálogos
+speed	Velocidade

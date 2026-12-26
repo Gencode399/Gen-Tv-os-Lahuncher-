@@ -38,7 +38,6 @@ specials	حلقات خاصة
 addons	الإضافات
 add_addon	إضافة ملحق
 resume	المتابعة من حيث توقفت
-audio_subtitles	الصوت والترجمة
 no_results	لا توجد نتائج
 search_hint	البحث عن التطبيقات
 setup_phone	الإعداد بواسطة هاتفك
@@ -64,7 +63,6 @@ caption_classic	كلاسيكي
 caption_clear	خلفية شفافة
 caption_large	نص كبير
 caption_outline	محدد
-caption_style	نمط الترجمة
 change_wallpaper	تغيير تلقائي
 channels	القنوات والتطبيقات
 corners	الزوايا
@@ -121,7 +119,6 @@ wall_jelly	قناديل البحر
 wall_liquid	سائل
 wall_silk	حرير
 when_focused	عند التركيز
-glass_ice	بلورات الثلج
 keyboard	لوحة المفاتيح
 keyboard_on	تشغيل لوحة مفاتيح Gen
 keyboard_pick	لوحة المفاتيح المستخدمة
@@ -139,3 +136,50 @@ try_text	نص
 keyboard_name	لوحة مفاتيح Gen
 caret_left	تحريك لليسار
 caret_right	تحريك لليمين
+core_waiting	في الانتظار
+core_starting	قيد البدء
+core_running	يعمل
+core_failed	متوقف
+core_screen	الشاشة
+core_pictures	الصور
+core_accounts	الحسابات
+core_memory	الذاكرة المستخدمة
+core_diary	السجل
+link_server	توصيل %1$s
+with_password	استخدام الاسم وكلمة المرور
+server_looking	جارٍ البحث عن الخادم…
+server_address	عنوان الخادم
+user_name	اسم المستخدم
+playback	التشغيل
+captions	الترجمة
+caption_own	نمطي الخاص
+caption_font	الخط
+caption_size	الحجم
+caption_back	الخلفية
+font_sans	قياسي
+font_light	رفيع
+color_white	أبيض
+color_yellow	أصفر
+color_green	أخضر
+color_pink	وردي
+color_black	أسود
+color_gray	رمادي
+color_blue	أزرق
+restrictions	القيود
+child	ملف طفل
+blocked_apps	التطبيقات المحظورة
+app_blocked	هذا التطبيق محظور في ملفك الشخصي.
+audio_track	المسار الصوتي
+caption_style	النمط
+cast	طاقم التمثيل
+continue_watching	متابعة المشاهدة
+episodes	الحلقات
+from_start	من البداية
+info	معلومات
+next_episode	الحلقة التالية
+no_subtitles	لا توجد ترجمة
+picture	الصورة
+soft_sound	خفض الأصوات العالية
+sources	المصادر
+speech	تحسين الحوار
+speed	السرعة

@@ -63,8 +63,12 @@ class Title(private val o: JSONObject) {
     val tmdb = o.text("moviedb_id").ifEmpty { o.text("tmdb_id") }
     val facts = listOf(o.text("releaseInfo"), o.text("runtime"), o.text("imdbRating").let { if (it.isEmpty()) "" else "IMDb $it" }).filter { it.isNotEmpty() }.joinToString("   ")
     val episodes: List<Episode> = o.optJSONArray("videos").objects().map {
-        Episode(it.text("id"), it.optInt("season"), it.optInt("episode", it.optInt("number")), it.text("title").ifEmpty { it.text("name") }, it.text("overview").ifEmpty { it.text("description") }, it.text("released"))
+        Episode(it.text("id"), it.optInt("season"), it.optInt("episode", it.optInt("number")), it.text("title").ifEmpty { it.text("name") }, it.text("overview").ifEmpty { it.text("description") }, it.text("released"), it.text("thumbnail"))
     }.sortedWith(compareBy({ if (it.season == 0) Int.MAX_VALUE else it.season }, { it.number }))
+
+    /** Cinemeta keeps the pictures of the actors beside the plain list of names. */
+    val cast: List<Actor> = o.optJSONObject("app_extras")?.optJSONArray("cast").objects().map { Actor(it.text("name"), it.text("character"), it.text("photo")) }
+        .ifEmpty { o.optJSONArray("cast").let { a -> List(a?.length() ?: 0) { Actor(a!!.optString(it), "", "") } } }.filter { it.name.isNotEmpty() }.take(20)
 
     /** Enough of it to draw a poster and open its page again. */
     fun json(): JSONObject = JSONObject().apply {
@@ -73,31 +77,43 @@ class Title(private val o: JSONObject) {
     }
 }
 
-class Episode(val id: String, val season: Int, val number: Int, val name: String, val overview: String, val released: String)
+class Episode(val id: String, val season: Int, val number: Int, val name: String, val overview: String, val released: String, val picture: String = "")
 
 class Subtitle(val url: String, val language: String)
 
+/** Somebody who plays in it. */
+class Actor(val name: String, val role: String, val photo: String)
+
 class Source(o: JSONObject, val addon: String) {
-    val url = o.text("url")
+    /** Some add-ons hang the headers on the address, as Kodi does: `address|Referer=…&User-Agent=…`. */
+    private val parts = o.text("url").trim().split('|', limit = 2)
+    val url = Stream.clean(parts[0])
+
+    /** What the add-on says it is: "hls", "dash", "mp4". Addresses often do not show it. */
+    val kind = o.text("type").lowercase()
     val subtitles = o.optJSONArray("subtitles").objects().mapNotNull { s -> s.text("url").takeIf { it.startsWith("http") }?.let { Subtitle(it, s.text("lang").ifEmpty { s.text("language") }) } }
     val name = listOf(o.text("name"), o.text("description").ifEmpty { o.text("title") }).filter { it.isNotEmpty() }.joinToString("  ").replace('\n', ' ')
-    val headers: Map<String, String> = o.optJSONObject("behaviorHints")?.optJSONObject("proxyHeaders")?.optJSONObject("request")?.let { h ->
-        h.keys().asSequence().associateWith { h.optString(it) }
-    }.orEmpty()
+    val headers: Map<String, String> = Stream.headers(o.optJSONObject("behaviorHints")?.optJSONObject("proxyHeaders")?.optJSONObject("request") ?: o.optJSONObject("headers")) +
+        Stream.hung(parts.getOrElse(1) { "" })
 
-    /** Gen plays direct links. Torrent-only and website-only entries are listed but cannot be opened. */
+    /** Comes from the user's own server: the headers hold its key and must not reach anyone else. */
+    val own = o.optBoolean("own")
+
+    /** Gen plays direct links. Torrent-only and website-only entries cannot be opened. */
     val playable get() = url.startsWith("https://") || url.startsWith("http://")
 
     companion object {
         /** A stream as plugins describe it, or null when it has no address. */
         fun of(o: JSONObject, plugin: String): Source? {
-            val url = o.optJSONObject("url")?.text("url") ?: o.text("url")
+            val inner = o.optJSONObject("url")
+            val url = inner?.text("url") ?: o.text("url")
             if (url.isBlank() || "[object" in url) return null
             val name = o.text("name").ifEmpty { plugin }
             val about = listOf(o.text("title").takeIf { it != name }.orEmpty(), o.text("quality").takeIf { q -> q.isNotEmpty() && q !in name && q !in o.text("title") }.orEmpty(), o.text("size")).filter { it.isNotBlank() && "[object" !in it }
             val out = JSONObject().put("url", url).put("name", name).put("description", about.joinToString("  "))
+            o.text("type").ifEmpty { o.text("format") }.let { if (it.isNotEmpty()) out.put("type", it) }
             o.optJSONArray("subtitles")?.let { out.put("subtitles", it) }
-            o.optJSONObject("headers")?.let { out.put("behaviorHints", JSONObject().put("proxyHeaders", JSONObject().put("request", it))) }
+            (o.optJSONObject("headers") ?: inner?.optJSONObject("headers"))?.let { out.put("headers", it) }
             return Source(out, plugin)
         }
     }
@@ -113,7 +129,7 @@ object Cinema {
     private const val LINK = "https://link.stremio.com/api/v2"
 
     class Hero(val key: String, val title: String, val note: String, private val url: String) {
-        fun art() = Art.of("c:$key", Images.load(url, 1280))
+        fun art() = Art.of("c:$key", Images.load(url, Art.wide))
     }
 
     /** Artwork for the Top Shelf, filled once the first catalog has loaded. */
@@ -138,7 +154,7 @@ object Cinema {
     private fun active() = addons().filter { it.on }
 
     /** Changes whenever the shelves have to be loaded again. */
-    fun signature() = active().joinToString { it.url } + Os.store[Prefs.nuvioLibrary].hashCode() + History.open().take(14).joinToString { it.content }
+    fun signature() = active().joinToString { it.url } + Accounts.servers().joinToString { it.id } + Os.store[Prefs.nuvioLibrary].hashCode() + History.open().take(14).joinToString { it.content }
 
     fun turn(a: Addon, on: Boolean) {
         val off = Os.store[Prefs.addonsOff].split('\n').filter { it.isNotEmpty() && it != a.url }
@@ -235,6 +251,7 @@ object Cinema {
     fun shelves(addons: List<Addon>, going: String, library: String): List<CatalogRef> = buildList {
         if (Os.store[Prefs.resume] && History.open().any { it.named }) add(CatalogRef(own, "", "going", going, searchable = false, browsable = true))
         if (Nuvio.library().isNotEmpty()) add(CatalogRef(own, "", "library", library, searchable = false, browsable = true))
+        Accounts.servers().forEach { addAll(it.shelves()) }
         addAll(addons.filter { it.on }.flatMap { it.catalogs }.filter { it.browsable }.take(16))
     }
 
@@ -249,7 +266,8 @@ object Cinema {
 
     fun catalog(c: CatalogRef, search: String = ""): List<Title> = if (c.addon === own) {
         if (c.id == "going") History.open().filter { it.named }.take(20).map { it.title } else Nuvio.library()
-    } else c.addon.request("catalog", c.type, c.id, if (search.isEmpty()) "" else "search=" + Uri.encode(search))
+    } else if (c.addon.url.startsWith(MediaServer.SHELF)) Accounts.server(c.addon.url.removePrefix(MediaServer.SHELF))?.catalog(c.type == "series").orEmpty()
+    else c.addon.request("catalog", c.type, c.id, if (search.isEmpty()) "" else "search=" + Uri.encode(search))
             .optJSONArray("metas").objects().map { Title(it) }.filter { it.id.isNotEmpty() }
 
     fun offerHero(list: List<Title>) {
@@ -259,6 +277,7 @@ object Cinema {
     }
 
     fun details(t: Title): Title {
+        if (Accounts.homemade(t.id)) return Accounts.server(t.id.substringBefore(':'))?.details(t) ?: t
         val a = active().firstOrNull { it.supports("meta", t.type, t.id) } ?: return t
         return Title(a.request("meta", t.type, t.id).getJSONObject("meta"))
     }
@@ -273,6 +292,15 @@ object Cinema {
         runCatching { a.request("subtitles", type, id).optJSONArray("subtitles").objects().map { Subtitle(it.text("url"), it.text("lang")) } }.getOrDefault(emptyList())
     }.filter { it.url.startsWith("http") }
 
+    /** Blocking. Films and series by name, from the user's own servers and everything that can be searched. */
+    fun search(q: String): List<Title> {
+        val own = Accounts.servers().flatMap { runCatching { it.search(q) }.getOrDefault(emptyList()) }
+        val lists = active().flatMap { it.catalogs }.filter { it.searchable }.distinctBy { it.type }.take(2).map { c -> runCatching { catalog(c, q) }.getOrDefault(emptyList()) }
+        // Films and series take turns, the best of each first.
+        val mixed = (0 until (lists.maxOfOrNull { it.size } ?: 0)).flatMap { i -> lists.mapNotNull { it.getOrNull(i) } }
+        return (own + mixed).distinctBy { it.id }
+    }
+
     // Progress -------------------------------------------------------------------------------------
 
     fun position(id: String): Long = if (!Os.store[Prefs.resume]) 0 else
@@ -281,7 +309,10 @@ object Cinema {
     fun remember(id: String, ms: Long, duration: Long, what: Watch? = null) {
         if (what != null) {
             History.note(what, ms, duration)
-            History.all().firstOrNull { it.video == id }?.let { Nuvio.report(it) }
+            History.all().firstOrNull { it.video == id }?.let {
+                Nuvio.report(it)
+                Accounts.report(it)
+            }
         }
         val o = Os.store[Prefs.progress].let { if (it.isEmpty()) JSONObject() else JSONObject(it) }
         // Finished or barely started titles begin again from zero.

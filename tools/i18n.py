@@ -140,7 +140,8 @@ def main(tvs, fb):
     en, tr = {}, {}
     for line in (ROOT / "tools/strings.tsv").read_text().splitlines():
         k, en[k], tr[k] = line.split("\t")
-    used = {m for p in (ROOT / "app/src/main").rglob("*") if p.suffix in (".kt", ".java", ".xml") and "values" not in p.parent.name
+    # Include flavor manifests: for example, service_label is referenced only by the TV APK.
+    used = {m for p in (ROOT / "app/src").rglob("*") if p.suffix in (".kt", ".java", ".xml") and "values" not in p.parent.name
             for m in re.findall(r"(?:R\.string\.|@string/)(\w+)", p.read_text())} - {"app_name"}
     if used - en.keys() or en.keys() - used:
         sys.exit(f"missing {sorted(used - en.keys())}, unused {sorted(en.keys() - used)}")
