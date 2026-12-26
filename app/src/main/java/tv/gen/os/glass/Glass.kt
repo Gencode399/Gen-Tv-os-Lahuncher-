@@ -52,6 +52,10 @@ object Glass {
     val gpuCapable = Build.VERSION.SDK_INT >= 33
 
     private val panels = WeakHashMap<GlassPanel, Unit>()
+    // Reuse these collections: sync runs on every animation frame and must not allocate a list and
+    // a set for every panel on every frame.
+    private val liveScenes = HashSet<GlassScene>()
+    private val visiblePanels = ArrayList<GlassPanel>()
     private var ignoreUntil = 0L
     private val verdict = FloatArray(3)
 
@@ -116,14 +120,32 @@ object Glass {
 
     internal fun unregister(p: GlassPanel) {
         panels.remove(p)
+        visiblePanels.remove(p)
+        liveScenes.clear()
     }
 
     /** Called once per animation frame; panels redraw only if what lies behind them changed. */
     fun sync() {
         if (panels.isEmpty()) return
-        val visible = panels.keys.filter { it.isShown && it.alpha > 0f }
-        visible.mapNotNullTo(HashSet()) { p -> p.source?.takeIf { it.live } }.forEach { it.touch() }
-        visible.forEach { it.sync() }
+        liveScenes.clear()
+        visiblePanels.clear()
+        for (panel in panels.keys) {
+            if (!panel.isShown || panel.alpha <= 0f) continue
+            visiblePanels += panel
+            panel.source?.takeIf { it.live }?.let { liveScenes += it }
+        }
+        liveScenes.forEach { it.touch() }
+        visiblePanels.forEach { it.sync() }
+    }
+
+    /** Drop renderer-owned references when Android asks the process to give memory back. */
+    fun trim() {
+        panels.keys.forEach { panel ->
+            panel.source?.trim()
+            panel.releaseLens()
+        }
+        visiblePanels.clear()
+        liveScenes.clear()
     }
 
     private fun resetPacing() {

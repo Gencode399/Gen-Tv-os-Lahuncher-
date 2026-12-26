@@ -337,7 +337,7 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         val asked = s.headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value
         val plain = s.headers.filterKeys { !it.equals("user-agent", true) }
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(looked?.agent ?: asked ?: if (s.own) "GenTvOs" else Stream.BROWSER)
+            .setUserAgent(looked?.agent?.takeIf { it.isNotEmpty() } ?: asked ?: if (s.own) "GenTvOs" else Stream.BROWSER)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(20_000)
             .apply { if (!s.own) setDefaultRequestProperties(plain) }
@@ -346,9 +346,12 @@ private class PlayerPage(stage: Stage, private val film: Film) : Page(stage), Pl
         val secret = HashMap<String, String>()
         if (s.own) secret += plain
         looked?.cookie?.takeIf { it.isNotEmpty() }?.let { c -> secret["Cookie"] = listOfNotNull(plain.entries.firstOrNull { it.key.equals("cookie", true) }?.value, c).joinToString("; ") }
-        home.userInfo?.let { secret["Authorization"] = "Basic " + Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }
+        home.userInfo?.let {
+            val user = runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it)
+            secret["Authorization"] = "Basic " + Base64.encodeToString(user.toByteArray(), Base64.NO_WRAP)
+        }
         val data = ResolvingDataSource.Factory(http) { d ->
-            if (secret.isNotEmpty() && d.uri.scheme == home.scheme && d.uri.host == home.host && d.uri.port == home.port) d.withAdditionalHeaders(secret) else d
+            if (secret.isNotEmpty() && Stream.sameOrigin(home, d.uri)) d.withAdditionalHeaders(secret) else d
         }
         val item = MediaItem.Builder().setUri(s.url).setMimeType(when (kind) {
             Stream.Kind.HLS -> MimeTypes.APPLICATION_M3U8

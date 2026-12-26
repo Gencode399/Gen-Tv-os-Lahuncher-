@@ -248,7 +248,7 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
         }
         if (show != Show.ICONS) return
         tiles.removeAllViews()
-        val own = listOf(Apps.SETTINGS, Apps.SEARCH, Apps.CINEMA)
+        val own = listOf(Apps.SETTINGS, Apps.SEARCH, Apps.CINEMA, Apps.STORE)
         val apps = Os.apps.visible().filter { !it.folder }.sortedBy { it.id in own }.take(3)
         apps.forEachIndexed { i, a ->
             val t = AppTile(context, a, 180.u, 108.u, {}, {})

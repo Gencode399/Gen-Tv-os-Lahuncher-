@@ -112,7 +112,19 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     override fun onDetachedFromWindow() {
         Glass.unregister(this)
+        releaseLens()
         super.onDetachedFromWindow()
+    }
+
+    /** Owned lens buffers can be recycled; scene snapshots remain owned by their scene. */
+    internal fun releaseLens() {
+        lens = null
+        lensKey = 0L
+        lensBitmap?.let { if (!it.isRecycled) it.recycle() }
+        lensBitmap = null
+        frosted = null
+        frost = null
+        seenVersion = -1
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {

@@ -42,9 +42,13 @@ The TV's own **Settings > Permissions** flow connects to the TV's ADB service ov
 
 ## Phone companion
 
-The same Gen OS Core, Gen Cinema sources, and Media3 player exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
+The same Gen OS Core, Gen Cinema sources, Media3 player, and Liquid Glass engines exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. The companion is rebuilt around Apple TV iPhone-style **Home**, **Gen TV**, **Store**, **Library**, and **Search** tabs, with poster rows, title/episode details, and touch player controls. **Store** is Gen's original GitHub + F-Droid catalog: it opens official project and release pages, and never downloads or installs an APK. **Library** and **Search** use the same Stremio, Nuvio, Jellyfin, Emby, and Plex account synchronization as the TV. All five destinations, including Search, live in one floating Liquid dock. Large lists are created only for the visible window, and frame pacing adapts glass cost while scrolling or animating without keeping the renderer awake at idle. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
 
 The phone can open Gen Cinema, play a direct HLS/DASH or movie address, use the TV remote, and do the ADB setup through its own connection. The confirmation window on the TV also opens over other apps via the accessibility service; if the service is off, it falls back to Gen TV OS's own window. Network ADB and the TV's key approval are required; TLS wireless pairing is not supported in this beta.
+
+## Gen Store
+
+The TV and phone include an original **Gen Store** catalog backed by GitHub repository search and the F-Droid search API. Results are bounded, searchable by source, and open only the official GitHub or F-Droid project page (plus GitHub releases). Gen Store does not fetch APKs, offer a download button, or install packages. A small curated catalog remains available when a public API is unreachable.
 
 ## Keyboard
 
@@ -110,7 +114,7 @@ base64 -w0 gen.jks
 2. Back up the `gen.jks` file. If it's lost, installed apps can never be updated again.
 3. `git tag v0.1.0 && git push origin v0.1.0` publishes the signed TV and phone APKs.
 
-Tags containing `-` (`v0.1.0-beta.1`) publish a **pre-release** signed with a temporary key, without requiring the key. In-app updates don't see pre-releases; the old one must be removed before installing a new one. Pre-releases include separate files for TV and phone.
+Tags containing `-` (`v0.1.0-beta.1`) publish a **pre-release** signed with a temporary key, without requiring the key. In-app updates don't see pre-releases; the old one must be removed before installing a new one. Pre-releases include separate files for TV and phone. Re-running an existing beta tag replaces its same-named APK assets only after build, TV tours, and phone smoke tests pass.
 
 ## Languages
 

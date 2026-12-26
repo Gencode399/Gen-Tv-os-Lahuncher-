@@ -76,6 +76,8 @@ object Http {
 
 /** Posters and backgrounds: memory cache, then disk, then network. */
 object Images {
+    private var requestSerial = 0L
+    private val requests = HashMap<Any, Long>()
     private val memory = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 10).toInt().coerceAtMost(20 shl 20)) {
         override fun sizeOf(k: String, b: Bitmap) = b.byteCount
     }
@@ -122,10 +124,25 @@ object Images {
         return b
     }
 
-    fun into(url: String, width: Int, done: (Bitmap) -> Unit) {
+    fun into(url: String, width: Int, done: (Bitmap) -> Unit) = into(url, width, null, done)
+
+    /** Load into an owner and invalidate the old request when its view is recycled or detached. */
+    fun into(url: String, width: Int, owner: Any?, done: (Bitmap) -> Unit) {
         if (url.isEmpty()) return
-        cached(url, width)?.let { return done(it) }
-        Os.async({ load(url, width) }) { it.onSuccess(done) }
+        val serial = ++requestSerial
+        if (owner != null) requests[owner] = serial
+        fun valid() = owner == null || requests[owner] == serial
+        fun finish(picture: Bitmap?) {
+            if (!valid()) return
+            if (owner != null) requests.remove(owner)
+            picture?.let(done)
+        }
+        cached(url, width)?.let { finish(it); return }
+        Os.async({ load(url, width) }) { result -> finish(result.getOrNull()) }
+    }
+
+    fun cancel(owner: Any) {
+        requests.remove(owner)
     }
 
     @Synchronized

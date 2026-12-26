@@ -259,6 +259,7 @@ class Apps(private val ctx: Context) {
                     shader = RadialGradient(W * 0.95f, 0f, W * 0.95f, intArrayOf(0xffff8a3d.toInt(), 0x55d93a2b, 0), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                 })
             },
+            make(STORE, R.string.store_title, 0xff5b51a8.toInt(), 0xff17152e.toInt(), R.drawable.ic_store_fill),
             make(SEARCH, R.string.search, 0xff38b6d8.toInt(), 0xff0f6e96.toInt(), R.drawable.ic_magnifying_glass_bold),
             make(SETTINGS, R.string.settings, 0xffa4abb6.toInt(), 0xff5b616c.toInt(), R.drawable.ic_gear_six_fill),
         )
@@ -268,6 +269,7 @@ class Apps(private val ctx: Context) {
         const val W = 400
         const val H = 240
         const val CINEMA = "gen:cinema"
+        const val STORE = "gen:store"
         const val SEARCH = "gen:search"
         const val SETTINGS = "gen:settings"
     }
