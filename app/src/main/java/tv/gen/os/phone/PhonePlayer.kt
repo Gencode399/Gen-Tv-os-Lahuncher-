@@ -3,6 +3,7 @@ package tv.gen.os.phone
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
+import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.DefaultDataSource
@@ -11,6 +12,7 @@ import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import androidx.media3.common.util.UnstableApi
 import tv.gen.os.cinema.Cinema
 import tv.gen.os.cinema.Film
 import tv.gen.os.cinema.Stream
@@ -19,6 +21,7 @@ import tv.gen.os.core.Os
 import java.util.Locale
 
 /** The phone's full-screen player, using the same source resolver and Media3 engine as Gen TV OS. */
+@OptIn(UnstableApi::class)
 class PhonePlayer(ctx: Context) {
     private val context = ctx.applicationContext
     val view = PlayerView(ctx).apply {
