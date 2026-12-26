@@ -5,7 +5,10 @@ Deneme sürümü. Android TV için Gen TV OS ve dokunmatik telefonlar için Gen 
 - Telefon ve TV aynı yerel ağa bağlıyken keşif, Glass Accept/Deny penceresi, TV kumandası ve film açma çalışır.
 - Telefon ADB kurulumunu kendi ADB istemcisiyle yapar; TV yalnızca anahtar isteğini onaylar. TV'nin kendi kurulum akışı da korunur.
 - Gen Boost'ın ayrı ekranı kaldırıldı; bellek temizliği ve cihaz optimizasyonu Gen OS Çekirdeği içinde çalışır.
-- Telefon ekranları dokunma için büyütüldü, Liquid Glass kartlar ve İngilizce/Türkçe metinler eklendi.
+- Telefon ekranları dokunma için büyütüldü; ortak Liquid Glass motoru, Inter tipi ve kayan glass dock kullanılır.
+- Kitaplık, arama ve bölüm listeleri görünür pencereyle oluşturulur; Android memory-trim sinyali Glass ve görüntü önbelleğini temizler.
+- Telefon ve TV oynatıcılarında aynı origin kuralı, daha doğru süre gösterimi ve arka planda oynatıcı kontrolü bulunur.
+- Animasyon ve kaydırma sırasında kare zamanlaması izlenir; yavaş donanımlarda Glass maliyeti kademeli olarak azaltılır.
 
 **Kurulum**
 1. TV'ye `gen-tv-os-*.apk`, telefona `gen-tv-os-phone-*.apk` dosyasını kurun.

@@ -8,7 +8,6 @@ import android.os.Looper
 import android.util.Base64
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
@@ -31,11 +30,14 @@ import tv.gen.os.cinema.Film
 import tv.gen.os.cinema.Stream
 import tv.gen.os.cinema.Subtitle
 import tv.gen.os.core.Os
+import tv.gen.os.core.Ui
+import tv.gen.os.glass.GlassPanel
+import tv.gen.os.glass.GlassScene
 import java.util.Locale
 
 /** The phone's full-screen Media3 player with touch controls rather than the TV remote layout. */
 @OptIn(UnstableApi::class)
-class PhonePlayer(ctx: Context) {
+class PhonePlayer(ctx: Context, private val glass: GlassScene) {
     private val ui = ctx
     private val context = ctx.applicationContext
     private val main = Handler(Looper.getMainLooper())
@@ -88,6 +90,7 @@ class PhonePlayer(ctx: Context) {
     private var player: ExoPlayer? = null
     private var film: Film? = null
     private var released = false
+    private var lifecyclePaused = false
     private var closeAction: () -> Unit = {}
 
     private val ticker = object : Runnable {
@@ -154,25 +157,39 @@ class PhonePlayer(ctx: Context) {
         controls.addView(message, FrameLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER })
     }
 
-    private fun control(text: String, description: String, action: () -> Unit): Button = Button(ui).apply {
-        this.text = text
-        contentDescription = description
-        textSize = 17f
-        setTextColor(-1)
-        minWidth = 0
-        minHeight = 0
-        setPadding(12.dp(ui), 8.dp(ui), 12.dp(ui), 8.dp(ui))
-        background = GradientDrawable().apply {
-            cornerRadius = 27.dp(ui).toFloat()
-            setColor(0x55111114)
-            setStroke(1.dp(ui), 0x44ffffff)
+    private class Control(
+        ctx: Context,
+        scene: GlassScene,
+        initial: String,
+        description: String,
+        action: () -> Unit,
+    ) : GlassPanel(ctx, scene, 27.dp(ctx) / Ui.scale) {
+        private val label = ctx.mobileText(initial, 17f, true).apply { gravity = Gravity.CENTER }
+        var text: String
+            get() = label.text.toString()
+            set(value) { label.text = value }
+
+        init {
+            tint = 0x55111114.toInt()
+            blur = 8.dp(ctx).toFloat()
+            depth = 18.dp(ctx).toFloat()
+            refraction = 28.dp(ctx).toFloat()
+            rim = 0.8f
+            contentDescription = description
+            isClickable = true
+            isFocusable = true
+            addView(label, FrameLayout.LayoutParams(-1, -1))
+            setOnClickListener { action() }
         }
-        setOnClickListener { action() }
     }
+
+    private fun control(text: String, description: String, action: () -> Unit): Control =
+        Control(ui, glass, text, description, action)
 
     fun start(what: Film, onClose: () -> Unit = {}) {
         film = what
         released = false
+        lifecyclePaused = false
         closeAction = onClose
         title.text = what.name
         subtitle.text = what.line
@@ -185,6 +202,7 @@ class PhonePlayer(ctx: Context) {
             override fun onPlayerError(error: PlaybackException) {
                 message.setText(R.string.phone_film_failed)
                 message.visibility = View.VISIBLE
+                updatePlay()
             }
         })
         p.playWhenReady = true
@@ -196,12 +214,14 @@ class PhonePlayer(ctx: Context) {
 
     private fun open(what: Film) {
         val source = what.source
+        val asked = source.headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value
+        val fallbackAgent = asked ?: if (source.own) "GenTvOs" else Stream.BROWSER
         Os.async({
             val found = if (source.own) null else runCatching { Stream.look(source.url, source.headers) }.getOrNull()
-            found ?: Stream.Found(Stream.guess(source.url, source.kind), Stream.BROWSER)
+            found ?: Stream.Found(Stream.guess(source.url, source.kind), fallbackAgent)
         }) { result ->
             if (released) return@async
-            val found = result.getOrNull() ?: Stream.Found(Stream.guess(source.url, source.kind), Stream.BROWSER)
+            val found = result.getOrNull() ?: Stream.Found(Stream.guess(source.url, source.kind), fallbackAgent)
             load(what, found)
         }
     }
@@ -212,7 +232,7 @@ class PhonePlayer(ctx: Context) {
         val asked = source.headers.entries.firstOrNull { it.key.equals("user-agent", true) }?.value
         val plain = source.headers.filterKeys { !it.equals("user-agent", true) }
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(found.agent.takeIf { it.isNotEmpty() } ?: asked ?: Stream.BROWSER)
+            .setUserAgent(found.agent.takeIf { it.isNotEmpty() } ?: asked ?: if (source.own) "GenTvOs" else Stream.BROWSER)
             .setAllowCrossProtocolRedirects(true)
             .setConnectTimeoutMs(15_000).setReadTimeoutMs(20_000)
             .apply { if (!source.own) setDefaultRequestProperties(plain) }
@@ -222,9 +242,12 @@ class PhonePlayer(ctx: Context) {
         found.cookie.takeIf { it.isNotEmpty() }?.let { cookie ->
             secret["Cookie"] = listOfNotNull(plain.entries.firstOrNull { it.key.equals("cookie", true) }?.value, cookie).joinToString("; ")
         }
-        home.userInfo?.let { secret["Authorization"] = "Basic " + Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }
+        home.userInfo?.let {
+            val user = runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it)
+            secret["Authorization"] = "Basic " + Base64.encodeToString(user.toByteArray(), Base64.NO_WRAP)
+        }
         val data = ResolvingDataSource.Factory(http) { d ->
-            if (secret.isNotEmpty() && d.uri.scheme == home.scheme && d.uri.host == home.host && d.uri.port == home.port) d.withAdditionalHeaders(secret) else d
+            if (secret.isNotEmpty() && Stream.sameOrigin(home, d.uri)) d.withAdditionalHeaders(secret) else d
         }
         val item = MediaItem.Builder().setUri(source.url).setMimeType(when (found.kind) {
             Stream.Kind.HLS -> MimeTypes.APPLICATION_M3U8
@@ -247,6 +270,23 @@ class PhonePlayer(ctx: Context) {
             }).build()
     }
 
+    /** Pause because Android put the companion in the background, without changing a manual pause. */
+    fun pause() {
+        val p = player ?: return
+        lifecyclePaused = p.playWhenReady && p.playbackState != Player.STATE_IDLE && p.playbackState != Player.STATE_ENDED
+        if (lifecyclePaused) p.playWhenReady = false
+        updatePlay()
+    }
+
+    fun resume() {
+        val p = player ?: return
+        if (lifecyclePaused) {
+            lifecyclePaused = false
+            p.playWhenReady = true
+        }
+        updatePlay()
+    }
+
     private fun updatePlay() {
         val playing = player?.isPlaying == true
         playButton.text = if (playing) "❚❚" else "▶"
@@ -263,7 +303,9 @@ class PhonePlayer(ctx: Context) {
 
     private fun clock(ms: Long): String {
         val seconds = (ms / 1000).coerceAtLeast(0)
-        return "%d:%02d".format(Locale.getDefault(), seconds / 60, seconds % 60)
+        return if (seconds >= 3600) {
+            "%d:%02d:%02d".format(Locale.getDefault(), seconds / 3600, seconds / 60 % 60, seconds % 60)
+        } else "%d:%02d".format(Locale.getDefault(), seconds / 60, seconds % 60)
     }
 
     private fun save() {
@@ -277,6 +319,7 @@ class PhonePlayer(ctx: Context) {
         if (released) return
         save()
         released = true
+        lifecyclePaused = false
         main.removeCallbacks(ticker)
         playerView.player = null
         player?.release()

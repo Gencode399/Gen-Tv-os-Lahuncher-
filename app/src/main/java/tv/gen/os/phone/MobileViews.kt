@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.InputType
 import android.text.TextUtils
@@ -25,8 +24,10 @@ import tv.gen.os.cinema.Episode
 import tv.gen.os.cinema.Images
 import tv.gen.os.cinema.Title
 import tv.gen.os.core.Ramp
+import tv.gen.os.core.Ui
 import tv.gen.os.glass.GlassPanel
 import tv.gen.os.glass.GlassScene
+import tv.gen.os.glass.Liquid
 import tv.gen.os.ui.Shade
 import kotlin.math.roundToInt
 
@@ -55,7 +56,7 @@ fun Context.mobileText(text: String, size: Float = 18f, bold: Boolean = false, d
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         setTextColor(if (dim) 0xffa7a7ad.toInt() else -1)
-        typeface = Typeface.create(Typeface.SANS_SERIF, if (bold) Typeface.BOLD else Typeface.NORMAL)
+        typeface = Ui.face(this, if (bold) 700 else 500)
         includeFontPadding = false
     }
 
@@ -80,28 +81,40 @@ fun Context.mobileArtwork(url: String, width: Int, changed: () -> Unit): ImageVi
     ImageView(this).apply {
         scaleType = ImageView.ScaleType.CENTER_CROP
         setBackgroundColor(0xff202226.toInt())
-        if (url.isNotEmpty()) Images.into(url, width) { picture ->
+        addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) { Images.cancel(v) }
+        })
+        if (url.isNotEmpty()) Images.into(url, width, this) { picture ->
             setImageBitmap(picture)
             changed()
         }
     }
 
-/** A rounded, touch-friendly action. The bottom navigation is the glass element; cards stay crisp. */
+/** A rounded, touch-friendly action using the same Glass engine as the TV launcher. */
 fun mobileButton(
     ctx: Context,
     text: String,
     icon: Int? = null,
     primary: Boolean = false,
     wide: Boolean = true,
+    scene: GlassScene? = null,
     onClick: () -> Unit,
 ): FrameLayout {
-    val panel = FrameLayout(ctx).apply {
+    val panel: FrameLayout = if (scene == null) FrameLayout(ctx).apply {
         background = mobileShape(if (primary) 0xfff2f2f4.toInt() else 0x26ffffff, 26, if (primary) 0 else 0x20ffffff)
-        isClickable = true
-        isFocusable = true
-        contentDescription = text
-        setOnClickListener { onClick() }
+    } else GlassPanel(ctx, scene, 26.dp(ctx) / Ui.scale).apply {
+        tint = if (primary) 0xfff2f2f4.toInt() else 0x26111114.toInt()
+        blur = 8.dp(ctx).toFloat()
+        depth = 18.dp(ctx).toFloat()
+        refraction = 28.dp(ctx).toFloat()
+        lit = if (primary) 1f else 0f
+        rim = 0.8f
     }
+    panel.isClickable = true
+    panel.isFocusable = true
+    panel.contentDescription = text
+    panel.setOnClickListener { onClick() }
     val row = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
@@ -117,8 +130,16 @@ fun mobileButton(
     return panel
 }
 
-fun mobileCard(ctx: Context, title: String, body: String = ""): FrameLayout {
-    val card = FrameLayout(ctx).apply { background = mobileShape(0x24ffffff, 24, 0x18ffffff) }
+fun mobileCard(ctx: Context, title: String, body: String = "", scene: GlassScene? = null): FrameLayout {
+    val card: FrameLayout = if (scene == null) FrameLayout(ctx).apply {
+        background = mobileShape(0x24ffffff, 24, 0x18ffffff)
+    } else GlassPanel(ctx, scene, 24.dp(ctx) / Ui.scale).apply {
+        tint = 0x24111114.toInt()
+        blur = 10.dp(ctx).toFloat()
+        depth = 20.dp(ctx).toFloat()
+        refraction = 30.dp(ctx).toFloat()
+        rim = 0.65f
+    }
     val box = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(20.dp(ctx), 18.dp(ctx), 20.dp(ctx), 18.dp(ctx))
@@ -211,7 +232,8 @@ fun mobilePosterRow(
         clipChildren = false
         clipToPadding = false
     }
-    titles.forEachIndexed { index, title ->
+    // A shelf is a preview, not another copy of the whole catalog. Library and Search open the rest.
+    titles.take(12).forEachIndexed { index, title ->
         val poster = MobilePoster(ctx, title, if (ranked) index + 1 else 0, parts[title.id] ?: 0f, changed) { open(title) }
         row.addView(poster, LinearLayout.LayoutParams(132.dp(ctx), 190.dp(ctx)).apply { rightMargin = 12.dp(ctx) })
     }
@@ -275,6 +297,7 @@ fun mobileHero(
     onPlay: () -> Unit,
     onOpen: () -> Unit,
     showInfo: Boolean = true,
+    scene: GlassScene? = null,
 ): FrameLayout {
     val root = FrameLayout(ctx).apply {
         background = mobileShape(0xff17191d.toInt(), 26)
@@ -309,8 +332,8 @@ fun mobileHero(
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, 14.dp(ctx), 0, 0)
     }
-    actions.addView(mobileButton(ctx, ctx.getString(R.string.phone_play), R.drawable.ic_play_fill, primary = true, wide = false, onClick = onPlay))
-    if (showInfo) actions.addView(mobileButton(ctx, ctx.getString(R.string.info), R.drawable.ic_info, wide = false, onClick = onOpen))
+    actions.addView(mobileButton(ctx, ctx.getString(R.string.phone_play), R.drawable.ic_play_fill, primary = true, wide = false, scene = scene, onClick = onPlay))
+    if (showInfo) actions.addView(mobileButton(ctx, ctx.getString(R.string.info), R.drawable.ic_info, wide = false, scene = scene, onClick = onOpen))
     content.addView(actions)
     root.addView(content, FrameLayout.LayoutParams(-1, -2).apply { gravity = Gravity.BOTTOM })
     return root
@@ -327,13 +350,16 @@ fun mobileTabBar(
     onSearch: () -> Unit,
 ): FrameLayout {
     val root = FrameLayout(ctx)
-    val bar = GlassPanel(ctx, scene, 30.dp(ctx)).apply {
+    val liquid = Liquid(ctx, scene)
+    root.addView(liquid, FrameLayout.LayoutParams(-1, -1))
+    val bar = GlassPanel(ctx, scene, 30.dp(ctx) / Ui.scale).apply {
         tint = 0x65111114.toInt()
-        blur = 12f
-        depth = 24f
-        refraction = 36f
-        floats = true
+        blur = 12.dp(ctx).toFloat()
+        depth = 24.dp(ctx).toFloat()
+        refraction = 36.dp(ctx).toFloat()
+        floats = false
     }
+    liquid.add(bar)
     val row = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -362,17 +388,18 @@ fun mobileTabBar(
         bottomMargin = 12.dp(ctx)
         gravity = Gravity.BOTTOM
     })
-    val search = GlassPanel(ctx, scene, 28.dp(ctx)).apply {
+    val search = GlassPanel(ctx, scene, 28.dp(ctx) / Ui.scale).apply {
         tint = if (searchSelected) 0x55283b48.toInt() else 0x65111114.toInt()
-        blur = 12f
-        depth = 24f
-        refraction = 36f
-        floats = true
+        blur = 12.dp(ctx).toFloat()
+        depth = 24.dp(ctx).toFloat()
+        refraction = 36.dp(ctx).toFloat()
+        floats = false
         isClickable = true
         isFocusable = true
         contentDescription = ctx.getString(R.string.search)
         setOnClickListener { onSearch() }
     }
+    liquid.add(search)
     search.addView(ctx.mobileIcon(R.drawable.ic_magnifying_glass_bold, 27, if (searchSelected) 0xff75c9f2.toInt() else -1),
         FrameLayout.LayoutParams(-1, -1).apply { gravity = Gravity.CENTER })
     root.addView(search, FrameLayout.LayoutParams(56.dp(ctx), 56.dp(ctx)).apply {

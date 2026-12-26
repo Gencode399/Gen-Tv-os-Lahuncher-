@@ -33,7 +33,9 @@ object Os {
         private set
 
     val main = Handler(Looper.getMainLooper())
-    private val pool = Executors.newFixedThreadPool(4)
+    // The phone does not need four simultaneous catalog, artwork and player lookups. Keeping the
+    // TV's wider pool avoids changing its established loading behavior.
+    private val pool = Executors.newFixedThreadPool(if (BuildConfig.FLAVOR == "phone") 2 else 4)
 
     /** What the TV can reach right now, kept current by the "network" service. */
     @Volatile var online = true
@@ -146,6 +148,8 @@ class GenApp : Application() {
     /** The system is short of memory, or another app came to the front and needs it more. */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        Glass.trim()
+        if (level >= TRIM_MEMORY_MODERATE) Images.trim(false)
         Core.trim(level >= TRIM_MEMORY_UI_HIDDEN)
     }
 }

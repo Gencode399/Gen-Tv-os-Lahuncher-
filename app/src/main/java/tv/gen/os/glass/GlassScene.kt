@@ -41,6 +41,21 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
         version++
     }
 
+    /** Release the cached snapshot without recycling a bitmap another panel may still be drawing. */
+    internal fun trim() {
+        snapshot = null
+        snapshotVersion = -1
+        snapshotAt = 0L
+        cost = 8f
+    }
+
+    override fun onDetachedFromWindow() {
+        trim()
+        // The display list can retain a whole page's recording after its views have gone away.
+        if (Build.VERSION.SDK_INT >= 33) gpu?.node?.discardDisplayList()
+        super.onDetachedFromWindow()
+    }
+
     override fun dispatchDraw(canvas: Canvas) {
         if (Build.VERSION.SDK_INT >= 33 && gpu != null && canvas.isHardwareAccelerated) {
             gpu.record(width, height) { super.dispatchDraw(it) }
@@ -54,12 +69,12 @@ class GlassScene(ctx: Context) : FrameLayout(ctx) {
     /** Blurred copy at 1/[SHRINK] size for the light engines. How often it is renewed depends on what that costs this TV. */
     internal fun snapshot(): Bitmap? {
         if (width == 0 || height == 0) return null
-        val w = width / SHRINK
-        val h = height / SHRINK
-        val old = snapshot
+        val w = (width / SHRINK).coerceAtLeast(1)
+        val h = (height / SHRINK).coerceAtLeast(1)
+        val reusable = snapshot?.takeIf { it.width == w && it.height == h }
         val now = SystemClock.uptimeMillis()
-        if (old != null && old.width == w && (snapshotVersion == version || now - snapshotAt < pause)) return old
-        val b = if (old != null && old.width == w && old.height == h) old.apply { eraseColor(0xff000000.toInt()) }
+        if (reusable != null && (snapshotVersion == version || now - snapshotAt < pause)) return reusable
+        val b = if (reusable != null) reusable.apply { eraseColor(0xff000000.toInt()) }
         else Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(0xff000000.toInt()) }
         val begun = System.nanoTime()
         val c = Canvas(b)
