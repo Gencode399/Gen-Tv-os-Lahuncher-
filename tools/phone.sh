@@ -101,7 +101,7 @@ sleep 2
 dump || { echo 'MISSING: player setup hierarchy'; exit 1; }
 grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: player address field'; exit 1; }
 tap url || exit 1
-adb shell input text 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8' || exit 1
+T=120 adb shell input text 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8' || exit 1
 dump || { echo 'MISSING: entered URL hierarchy'; exit 1; }
 cp "$OUT/phone.xml" "$OUT/url.xml"
 grep -q 'bipbop_16x9_variant.m3u8' "$OUT/url.xml" || { echo 'MISSING: URL text'; exit 1; }
