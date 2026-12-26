@@ -102,9 +102,13 @@ dump || { echo 'MISSING: player setup hierarchy'; exit 1; }
 grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: player address field'; exit 1; }
 tap url || exit 1
 adb shell input text 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8' || exit 1
+dump || { echo 'MISSING: entered URL hierarchy'; exit 1; }
+cp "$OUT/phone.xml" "$OUT/url.xml"
+grep -q 'bipbop_16x9_variant.m3u8' "$OUT/url.xml" || { echo 'MISSING: URL text'; exit 1; }
 tap play || exit 1
 sleep 12
 dump || { echo 'MISSING: player hierarchy'; exit 1; }
+adb logcat -d > "$OUT/player-logcat.txt" || true
 grep -q 'Rewind 10 seconds' "$OUT/phone.xml" || { echo 'MISSING: player controls'; exit 1; }
 grep -q 'Could not open film' "$OUT/phone.xml" && { echo 'MISSING: HLS playback'; exit 1; }
 adb exec-out screencap -p > "$OUT/player.png" || exit 1
