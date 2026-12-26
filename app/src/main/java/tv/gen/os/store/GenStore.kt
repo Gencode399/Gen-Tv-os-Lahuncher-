@@ -71,7 +71,7 @@ object GenStore {
 
     /** Search both public catalogues, keeping a partial result when only one service is available. */
     fun search(query: String = "", source: StoreSource? = null): List<StoreApp> {
-        val sources = if (source == null) StoreSource.values() else listOf(source)
+        val sources: List<StoreSource> = if (source == null) StoreSource.values().toList() else listOf(source)
         val found = ArrayList<StoreApp>()
         val errors = ArrayList<Exception>()
         sources.forEach { kind ->

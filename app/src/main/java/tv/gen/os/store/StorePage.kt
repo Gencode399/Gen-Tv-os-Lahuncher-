@@ -203,9 +203,9 @@ private class StoreRow(ctx: android.content.Context, private val app: StoreApp, 
         name.color = mix(-1, 0xff0b0c0e.toInt(), f)
         summary.color = mix(white(0.68f), 0x99000000.toInt(), f)
         meta.color = mix(white(0.52f), 0x88000000.toInt(), f)
-        c.drawText(TextUtils.ellipsize(app.name, name, room, TextUtils.TruncateAt.END), x, 39.u, name)
-        c.drawText(TextUtils.ellipsize(app.summary, summary, room, TextUtils.TruncateAt.END), x, 73.u, summary)
-        c.drawText(TextUtils.ellipsize(facts, meta, room, TextUtils.TruncateAt.END), x, 99.u, meta)
+        c.drawText(TextUtils.ellipsize(app.name, name, room, TextUtils.TruncateAt.END).toString(), x, 39.u, name)
+        c.drawText(TextUtils.ellipsize(app.summary, summary, room, TextUtils.TruncateAt.END).toString(), x, 73.u, summary)
+        c.drawText(TextUtils.ellipsize(facts, meta, room, TextUtils.TruncateAt.END).toString(), x, 99.u, meta)
     }
 }
 
