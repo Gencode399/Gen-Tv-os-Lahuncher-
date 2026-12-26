@@ -391,7 +391,6 @@ class CinemaPage(stage: Stage) : Page(stage) {
         open.visibility = INVISIBLE
         side.attach()
         load()
-        Nuvio.syncIfOld { if (it?.isSuccess == true && stage.isTop(this)) shown() }
         Accounts.sync { if (it && stage.isTop(this)) shown() }
         // The internet came back while this page said that it was gone.
         Core.hear(this, Core.Signal.NETWORK) { if (Os.online && shelves.isEmpty()) load() }

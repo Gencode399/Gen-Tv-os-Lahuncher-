@@ -52,7 +52,15 @@ object Accounts {
     /** Background work of the core. Looks again when somebody else is watching or the network is back. */
     fun start() {
         look()
-        Os.main.post { Core.hear(this, Core.Signal.PROFILE, Core.Signal.NETWORK) { if (Os.online) Os.async({ look() }) {} } }
+        sync {}
+        Os.main.post {
+            Core.hear(this, Core.Signal.PROFILE, Core.Signal.NETWORK) {
+                if (Os.online) {
+                    Os.async({ look() }) {}
+                    sync {}
+                }
+            }
+        }
     }
 
     /** Blocking. Whether the servers answer, and what they have, so that sources are found at once later. */
@@ -64,15 +72,55 @@ object Accounts {
 
     fun trim() = every.forEach { it.forget() }
 
-    /** Brings over where things were left on the servers. [done] hears whether anything answered. */
+    private var syncRunning = false
+    private val syncWaiters = ArrayList<(Boolean) -> Unit>()
+
+    /**
+     * One profile-scoped synchronization for every account Gen knows. A slow or unavailable account
+     * does not prevent the others from arriving; concurrent callers share the same pass.
+     */
     fun sync(done: (Boolean) -> Unit) {
-        val here = servers()
-        if (here.isEmpty()) return done(false)
+        synchronized(this) {
+            if (syncRunning) {
+                syncWaiters += done
+                return
+            }
+            syncRunning = true
+        }
         val profile = Os.store.profileId
-        Os.async({ here.mapNotNull { runCatching { it.resume() }.getOrNull() }.flatten() }) { r ->
-            val got = r.getOrNull().orEmpty()
-            if (got.isNotEmpty() && profile == Os.store.profileId) History.put(got)
-            done(got.isNotEmpty())
+        Os.async({
+            var changed = false
+            fun attempt(block: () -> Unit) {
+                try {
+                    block()
+                    changed = true
+                } catch (e: Exception) {
+                    Core.note("account sync: ${e.message?.take(120) ?: e.javaClass.simpleName}")
+                }
+            }
+            if (Nuvio.linked && Os.store[Prefs.nuvioPerson] != 0) attempt {
+                Nuvio.syncNow()
+                Os.store.raw("nuvio.synced", System.currentTimeMillis().toString(), Unit)
+            }
+            if (Cinema.linked) attempt { Cinema.refreshAccount() }
+            val got = ArrayList<JSONObject>()
+            servers().forEach { server ->
+                attempt {
+                    server.index()
+                    got += server.resume()
+                }
+            }
+            if (profile == Os.store.profileId && got.isNotEmpty()) History.put(got)
+            if (profile != Os.store.profileId) throw IOException("profile changed during account sync")
+            changed
+        }) { result ->
+            val changed = result.getOrDefault(false)
+            val waiting = synchronized(this) {
+                syncRunning = false
+                syncWaiters.toList().also { syncWaiters.clear() }
+            }
+            done(changed)
+            waiting.forEach { it(changed) }
         }
     }
 

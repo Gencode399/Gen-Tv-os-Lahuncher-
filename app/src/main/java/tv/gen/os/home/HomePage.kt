@@ -279,6 +279,7 @@ class HomePage(stage: Stage) : Page(stage) {
         val title = hero?.title ?: app.label
         val note = hero?.note ?: when (app.id) {
             Apps.SETTINGS -> context.getString(R.string.shelf_settings)
+            Apps.STORE -> context.getString(R.string.shelf_store)
             Apps.SEARCH -> context.getString(R.string.shelf_search)
             Apps.CINEMA -> context.getString(R.string.shelf_cinema)
             else -> if (app.folder) app.members.joinToString("  ·  ") { it.label } else context.getString(R.string.shelf_open)

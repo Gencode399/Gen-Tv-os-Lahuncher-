@@ -13,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import org.json.JSONObject
 import tv.gen.os.R
+import tv.gen.os.cinema.Accounts
 import tv.gen.os.cinema.Cinema
 import tv.gen.os.cinema.Episode
 import tv.gen.os.cinema.Film
@@ -25,6 +26,10 @@ import tv.gen.os.core.Ui
 import tv.gen.os.glass.Glass
 import tv.gen.os.glass.GlassScene
 import tv.gen.os.setup.Adb
+import tv.gen.os.store.GenStore
+import tv.gen.os.store.StoreApp
+import tv.gen.os.store.StoreLinks
+import tv.gen.os.store.StoreSource
 import tv.gen.os.ui.Wordmark
 import java.io.IOException
 
@@ -33,7 +38,7 @@ class PhoneActivity : Activity() {
     private enum class Tab(val label: Int, val icon: Int) {
         HOME(R.string.phone_home_title, R.drawable.ic_house_simple_fill),
         GEN(R.string.phone_tab_gen_tv, R.drawable.ic_television_simple_fill),
-        STORE(R.string.phone_tab_store, R.drawable.ic_folder_simple_fill),
+        STORE(R.string.phone_tab_store, R.drawable.ic_store_fill),
         LIBRARY(R.string.phone_tab_library, R.drawable.ic_film_slate_fill),
         SEARCH(R.string.search, R.drawable.ic_magnifying_glass_bold),
     }
@@ -58,7 +63,14 @@ class PhoneActivity : Activity() {
     private var loadingLibrary = false
     private val libraryWaiters = ArrayList<() -> Unit>()
     private var detailTitle: Title? = null
-    private var storeSeries = false
+    private var storeSource: StoreSource? = null
+    private var storeQuery = ""
+    private var storeApps: List<StoreApp> = GenStore.featured()
+    private var storeDetail: StoreApp? = null
+    private var storeLoaded = false
+    private var storeLoading = false
+    private var storeFailed = false
+    private var storeRequest = 0
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(Os.localized(base))
@@ -114,6 +126,8 @@ class PhoneActivity : Activity() {
         player = null
         tabs?.let { root.removeView(it) }
         tabs = null
+        storeRequest++
+        storeLoading = false
         list.visibility = View.VISIBLE
         body.removeAllViews()
         adbHost = null
@@ -130,10 +144,10 @@ class PhoneActivity : Activity() {
     }
 
     private fun addTabs() {
-        val visible = Tab.values().filter { it != Tab.SEARCH }
-        val selected = if (tab == Tab.SEARCH) -1 else visible.indexOf(tab)
-        val bar = mobileTabBar(this, glassScene, visible.map { s(it.label) to it.icon }, selected, tab == Tab.SEARCH,
-            { index -> showTab(visible[index]) }, { showTab(Tab.SEARCH) })
+        val visible = Tab.values()
+        val selected = visible.indexOf(tab)
+        val bar = mobileTabBar(this, glassScene, visible.map { s(it.label) to it.icon }, selected,
+            { index -> showTab(visible[index]) })
         tabs = bar
         root.addView(bar, FrameLayout.LayoutParams(-1, 94.dp(this)).apply { gravity = Gravity.BOTTOM })
     }
@@ -179,7 +193,11 @@ class PhoneActivity : Activity() {
         when (next) {
             Tab.HOME -> showHome()
             Tab.GEN -> showGen()
-            Tab.STORE -> showStore()
+            Tab.STORE -> {
+                storeDetail = null
+                showStore()
+                if (!storeLoaded) loadStore()
+            }
             Tab.LIBRARY -> showLibrary()
             Tab.SEARCH -> showSearch()
         }
@@ -223,40 +241,111 @@ class PhoneActivity : Activity() {
         button(if (target == null) s(R.string.phone_find_tv) else s(R.string.phone_refresh), R.drawable.ic_wifi_high_bold) { findTV() }
         button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
         button(s(R.string.phone_finish_setup)) { openOnTv("access") }
+        button(s(R.string.phone_open_store_tv)) { openOnTv("store") }
         button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
         button(s(R.string.phone_adb_setup), R.drawable.ic_keyboard_fill) { showAdb() }
         card(s(R.string.phone_privacy), s(R.string.phone_privacy_note))
+        card(s(R.string.phone_account_sync), s(R.string.phone_library_sync_note))
+        button(s(R.string.phone_account_sync), R.drawable.ic_arrow_clockwise) { syncAccounts() }
+        card(s(R.string.phone_accounts_linked, Accounts.all.count { it.linked }, Accounts.all.size), s(R.string.phone_library_sync_note))
         ensureLibrary()
     }
 
     private fun showStore() {
         begin("store")
         heading(s(R.string.phone_tab_store), s(R.string.phone_store_note))
-        val choices = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        choices.addView(mobileButton(this, s(R.string.movies), primary = !storeSeries, wide = false, scene = glassScene) {
-            storeSeries = false
-            showStore()
-        })
-        choices.addView(mobileButton(this, s(R.string.series), primary = storeSeries, wide = false, scene = glassScene) {
-            storeSeries = true
-            showStore()
-        })
-        body.addView(choices)
-        val filtered = titles.filter { if (storeSeries) it.type == "series" else it.type == "movie" }
-        if (filtered.isEmpty()) {
-            card(s(R.string.phone_empty), s(R.string.phone_no_titles))
-            button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
-        } else {
-            addHero(filtered.first(), { playTitle(filtered.first()) }, { showDetail(filtered.first()) })
-            addPosterSection(if (storeSeries) s(R.string.phone_series_chart) else s(R.string.phone_movies_chart), filtered)
+        val input = mobileInput(this, s(R.string.store_search_hint), storeQuery)
+        input.setOnEditorActionListener { _, action, _ ->
+            if (action == EditorInfo.IME_ACTION_SEARCH) {
+                storeQuery = input.text.toString().trim()
+                showStore()
+                loadStore()
+                true
+            } else false
         }
-        ensureLibrary()
+        body.addView(input)
+        button(s(R.string.store_search), R.drawable.ic_magnifying_glass_bold, primary = true) {
+            storeQuery = input.text.toString().trim()
+            showStore()
+            loadStore()
+        }
+
+        val choices = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 12.dp(this@PhoneActivity), 0, 0)
+        }
+        val sources = listOf(null to s(R.string.store_all), StoreSource.GITHUB to s(R.string.store_github), StoreSource.FDROID to s(R.string.store_fdroid))
+        sources.forEach { (source, label) ->
+            choices.addView(mobileButton(this, label, primary = storeSource == source, wide = false, scene = glassScene) {
+                storeSource = source
+                storeApps = GenStore.featured(source)
+                storeLoaded = false
+                showStore()
+                loadStore()
+            })
+        }
+        body.addView(choices)
+        button(s(R.string.phone_store_refresh), R.drawable.ic_arrow_clockwise) { loadStore() }
+        if (storeLoading) card(s(R.string.store_loading), s(R.string.store_subtitle))
+        if (storeFailed) {
+            card(s(R.string.store_error), s(R.string.store_empty_hint))
+            button(s(R.string.store_refresh), R.drawable.ic_arrow_clockwise) { loadStore() }
+        }
+        if (storeApps.isEmpty() && !storeLoading) card(s(R.string.store_empty), s(R.string.store_empty_hint))
+        else storeApps.take(12).forEach { app ->
+            val item = mobileCard(this, app.name, "${app.source.label}  ·  ${app.summary}", scene = glassScene)
+            item.isClickable = true
+            item.isFocusable = true
+            item.contentDescription = "${app.name}. ${app.summary}"
+            item.setOnClickListener { showStoreApp(app) }
+            item.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp(this@PhoneActivity) }
+            body.addView(item)
+        }
+    }
+
+    private fun showStoreApp(app: StoreApp) {
+        begin("store-detail")
+        storeDetail = app
+        back()
+        heading(app.name, app.source.label)
+        card(s(R.string.store_details), app.summary)
+        card(s(R.string.store_links_note), app.url)
+        button(s(R.string.store_open_project), R.drawable.ic_arrow_square_out, primary = true) { openStoreLink(app.url) }
+        app.releasesUrl?.let { releases ->
+            button(s(R.string.store_open_releases), R.drawable.ic_arrow_clockwise) { openStoreLink(releases) }
+        }
+    }
+
+    private fun openStoreLink(url: String) {
+        if (!StoreLinks.open(this, url)) say(s(R.string.app_failed))
+    }
+
+    /** The phone and TV share the same bounded catalogue; only the visible phone list is built. */
+    private fun loadStore() {
+        if (destroyed) return
+        val at = ++storeRequest
+        val screenAt = navigation
+        val wantedQuery = storeQuery
+        val wantedSource = storeSource
+        storeLoading = true
+        storeFailed = false
+        Os.async({ GenStore.search(wantedQuery, wantedSource) }) { result ->
+            if (destroyed || at != storeRequest || screenAt != navigation) return@async
+            storeLoading = false
+            result.onSuccess {
+                storeApps = it.ifEmpty { if (wantedQuery.isBlank()) GenStore.featured(wantedSource) else emptyList() }
+                storeLoaded = true
+            }
+            result.onFailure { storeFailed = true }
+            if (screen == "store") showStore()
+        }
     }
 
     private fun showLibrary() {
         begin("library")
         heading(s(R.string.phone_tab_library), s(R.string.phone_titles_subtitle))
         button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
+        button(s(R.string.phone_account_sync), R.drawable.ic_arrow_clockwise) { syncAccounts() }
         button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
         button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
         button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
@@ -289,6 +378,12 @@ class PhoneActivity : Activity() {
         }
         body.addView(input)
         button(s(R.string.search), R.drawable.ic_magnifying_glass_bold, primary = true) { search(input.text.toString()) }
+        button(s(R.string.store_search), R.drawable.ic_store_fill) {
+            storeQuery = input.text.toString().trim()
+            tab = Tab.STORE
+            showStore()
+            loadStore()
+        }
         body.addView(this.mobileText(s(R.string.phone_browse), 23f, true).apply {
             setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity))
         })
@@ -414,7 +509,7 @@ class PhoneActivity : Activity() {
         .put("name", name)
         .put("description", description))
 
-    private val mediaScreens = setOf("home", "gen", "store", "library", "search")
+    private val mediaScreens = setOf("home", "gen", "library", "search")
 
     private fun ensureLibrary() {
         if (!catalogsLoaded && !loadingLibrary) loadLibrary()
@@ -440,28 +535,51 @@ class PhoneActivity : Activity() {
                 say(it.message ?: s(R.string.phone_library_failed))
                 finishLibrary()
             }
-            prepared.onSuccess { addons ->
-                val refs = addons.filter { it.on }.flatMap { it.catalogs }.filter { it.browsable }.take(4)
-                if (refs.isEmpty()) {
-                    loadingLibrary = false
-                    catalogsLoaded = true
-                    say(s(R.string.phone_no_addon))
-                    finishLibrary()
-                    return@prepare
-                }
-                Os.async({
-                    refs.flatMap { ref -> runCatching { Cinema.catalog(ref) }.getOrDefault(emptyList()) }
-                }) { result ->
-                    if (destroyed) return@async
-                    result.onSuccess { list ->
-                        titles = list.distinctBy { it.id }
+            prepared.onSuccess {
+                // Nuvio, Stremio and the media servers all feed the same shelves on both devices.
+                Accounts.sync {
+                    if (destroyed) return@sync
+                    val refs = Cinema.shelves(Cinema.addons(), s(R.string.continue_watching), s(R.string.my_library))
+                        .filter { it.browsable && it.id != "going" }
+                        .take(6)
+                    if (refs.isEmpty()) {
+                        loadingLibrary = false
                         catalogsLoaded = true
+                        say(s(R.string.phone_no_addon))
+                        finishLibrary()
+                        return@sync
                     }
-                    result.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
-                    loadingLibrary = false
-                    finishLibrary()
+                    Os.async({
+                        refs.flatMap { ref -> runCatching { Cinema.catalog(ref).take(40) }.getOrDefault(emptyList()) }
+                    }) { result ->
+                        if (destroyed) return@async
+                        result.onSuccess { list ->
+                            titles = list.distinctBy { it.id }.take(80)
+                            catalogsLoaded = true
+                        }
+                        result.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
+                        loadingLibrary = false
+                        finishLibrary()
+                    }
                 }
             }
+        }
+    }
+
+    private fun syncAccounts() {
+        val linked = Accounts.all.count { it.linked }
+        if (linked == 0) {
+            say(s(R.string.phone_accounts_none))
+            return
+        }
+        say(s(R.string.phone_account_sync))
+        Accounts.sync { changed ->
+            if (destroyed) return@sync
+            if (changed) {
+                catalogsLoaded = false
+                say(s(R.string.phone_accounts_synced))
+                if (screen in mediaScreens) showTab(tab)
+            } else say(s(R.string.phone_accounts_sync_failed))
         }
     }
 
@@ -470,7 +588,7 @@ class PhoneActivity : Activity() {
         val waiting = libraryWaiters.toList()
         libraryWaiters.clear()
         if (waiting.isNotEmpty()) waiting.forEach { it() }
-        else if (screen in mediaScreens) showTab(tab)
+        else if (screen in mediaScreens && catalogsLoaded) showTab(tab)
     }
 
     private fun findTV() {
@@ -552,10 +670,14 @@ class PhoneActivity : Activity() {
         Os.async({
             val detailed = detailTitle?.takeIf { it.id == title.id } ?: Cinema.details(title)
             val id = episode?.id ?: detailed.id
-            val source = Cinema.sourceAddons(detailed.type, id)
+            val watch = Watch(detailed, episode)
+            val fromServers = Accounts.servers().flatMap { server ->
+                runCatching { server.sources(watch) }.getOrDefault(emptyList())
+            }
+            val fromAddons = Cinema.sourceAddons(detailed.type, id)
                 .flatMap { Cinema.sources(it, detailed.type, id) }
-                .firstOrNull { it.playable } ?: throw IOException(s(R.string.phone_no_source))
-            Film(id, episode?.name?.ifEmpty { detailed.name } ?: detailed.name, detailed.facts, source, Watch(detailed, episode))
+            val source = (fromServers + fromAddons).firstOrNull { it.playable } ?: throw IOException(s(R.string.phone_no_source))
+            Film(id, episode?.name?.ifEmpty { detailed.name } ?: detailed.name, detailed.facts, source, watch)
         }) { result ->
             if (destroyed || navigation != at) return@async
             result.onSuccess { film ->
@@ -602,6 +724,7 @@ class PhoneActivity : Activity() {
         )
         keys.forEach { (label, key) -> button(label) { sendKey(key) } }
         button(s(R.string.phone_open_cinema_tv)) { openOnTv("cinema") }
+        button(s(R.string.phone_open_store_tv)) { openOnTv("store") }
         button(s(R.string.phone_open_setup_tv)) { openOnTv("access") }
         body.addView(this.mobileText(s(R.string.phone_remote_note), 15f, dim = true).apply { setPadding(0, 14.dp(this@PhoneActivity), 0, 0) })
     }
@@ -691,6 +814,7 @@ class PhoneActivity : Activity() {
             player != null -> closePlayer()
             screen == "episodes" -> detailTitle?.let { showDetail(it, fetch = false) } ?: showTab(tab)
             screen == "detail" -> showTab(tab)
+            screen == "store-detail" -> showStore()
             screen in setOf("direct", "connect", "remote", "adb", "results", "error") -> showTab(tab)
             tab != Tab.HOME -> showHome()
             else -> super.onBackPressed()

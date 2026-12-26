@@ -51,7 +51,7 @@ jobs:
           # A throwaway key, so the optimised build can be installed and tested. Real releases use the job at the end.
           export GEN_BUILD=$GITHUB_RUN_NUMBER GEN_KEYSTORE=$RUNNER_TEMP/test.jks GEN_KEYSTORE_PASSWORD=testtest GEN_KEY_ALIAS=test
           keytool -genkeypair -keystore $GEN_KEYSTORE -storepass testtest -alias test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Gen TV OS test"
-          ./gradlew --stacktrace :app:assembleTvDebug :app:assembleTvRelease :app:assemblePhoneDebug :app:assemblePhoneRelease :app:lintTvDebug > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
+          ./gradlew --stacktrace :app:assembleTvDebug :app:assembleTvRelease :app:assemblePhoneDebug :app:assemblePhoneRelease :app:lintTvDebug :app:testTvDebugUnitTest > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
       - uses: actions/upload-artifact@v5
         with: { name: gen-tv-os-debug, path: app/build/outputs/apk/tv/debug/app-tv-debug.apk }
       - uses: actions/upload-artifact@v5

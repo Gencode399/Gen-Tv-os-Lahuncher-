@@ -42,9 +42,13 @@ The TV's own **Settings > Permissions** flow connects to the TV's ADB service ov
 
 ## Phone companion
 
-The same Gen OS Core, Gen Cinema sources, Media3 player, and Liquid Glass engines exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. The companion is rebuilt around Apple TV iPhone-style **Home**, **Gen TV**, **Store**, **Library**, and **Search** tabs, with poster rows, title/episode details, and touch player controls. Large lists are created only for the visible window, and frame pacing adapts glass cost while scrolling or animating without keeping the renderer awake at idle. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
+The same Gen OS Core, Gen Cinema sources, Media3 player, and Liquid Glass engines exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. The companion is rebuilt around Apple TV iPhone-style **Home**, **Gen TV**, **Store**, **Library**, and **Search** tabs, with poster rows, title/episode details, and touch player controls. **Store** is Gen's original GitHub + F-Droid catalog: it opens official project and release pages, and never downloads or installs an APK. **Library** and **Search** use the same Stremio, Nuvio, Jellyfin, Emby, and Plex account synchronization as the TV. All five destinations, including Search, live in one floating Liquid dock. Large lists are created only for the visible window, and frame pacing adapts glass cost while scrolling or animating without keeping the renderer awake at idle. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
 
 The phone can open Gen Cinema, play a direct HLS/DASH or movie address, use the TV remote, and do the ADB setup through its own connection. The confirmation window on the TV also opens over other apps via the accessibility service; if the service is off, it falls back to Gen TV OS's own window. Network ADB and the TV's key approval are required; TLS wireless pairing is not supported in this beta.
+
+## Gen Store
+
+The TV and phone include an original **Gen Store** catalog backed by GitHub repository search and the F-Droid search API. Results are bounded, searchable by source, and open only the official GitHub or F-Droid project page (plus GitHub releases). Gen Store does not fetch APKs, offer a download button, or install packages. A small curated catalog remains available when a public API is unreachable.
 
 ## Keyboard
 

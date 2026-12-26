@@ -237,6 +237,14 @@ object Cinema {
         replace("stremio", fromAccount)
     }
 
+    /** Refresh the add-ons belonging to the already linked Stremio account. */
+    fun refreshAccount(): List<Addon> {
+        val token = Secrets.open(Os.store.raw(tokenKey)) ?: throw SignedOut("Stremio")
+        val fresh = accountAddons(token)
+        replace("stremio", fresh)
+        return fresh
+    }
+
     fun unlink() {
         val token = Secrets.open(Os.store.raw(tokenKey))
         Os.store.raw(tokenKey, "", Unit)

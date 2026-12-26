@@ -505,6 +505,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         Os.apps.opened(a.id)
         when (a.id) {
             tv.gen.os.home.Apps.CINEMA -> openCinema(from)
+            tv.gen.os.home.Apps.STORE -> push(tv.gen.os.store.StorePage(this), from)
             tv.gen.os.home.Apps.SETTINGS -> openSettings(from = from)
             tv.gen.os.home.Apps.SEARCH -> push(tv.gen.os.home.SearchPage(this), from)
             else -> if (!Os.apps.launch(context, a, from)) toast(context.getString(R.string.app_failed))

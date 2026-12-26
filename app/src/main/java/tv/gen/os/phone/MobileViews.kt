@@ -339,18 +339,17 @@ fun mobileHero(
     return root
 }
 
-/** The floating glass dock and its separate circular Search action. */
+/** One floating Liquid dock; Search is a destination like every other tab. */
 fun mobileTabBar(
     ctx: Context,
     scene: GlassScene,
     tabs: List<Pair<String, Int>>,
     selected: Int,
-    searchSelected: Boolean,
     onSelect: (Int) -> Unit,
-    onSearch: () -> Unit,
 ): FrameLayout {
     val root = FrameLayout(ctx)
     val liquid = Liquid(ctx, scene)
+    liquid.melt = 14.dp(ctx).toFloat()
     root.addView(liquid, FrameLayout.LayoutParams(-1, -1))
     val bar = GlassPanel(ctx, scene, 30.dp(ctx) / Ui.scale).apply {
         tint = 0x65111114.toInt()
@@ -384,28 +383,10 @@ fun mobileTabBar(
     }
     bar.addView(row, FrameLayout.LayoutParams(-1, -1))
     root.addView(bar, FrameLayout.LayoutParams(-1, 68.dp(ctx)).apply {
-        rightMargin = 70.dp(ctx)
+        leftMargin = 12.dp(ctx)
+        rightMargin = 12.dp(ctx)
         bottomMargin = 12.dp(ctx)
         gravity = Gravity.BOTTOM
-    })
-    val search = GlassPanel(ctx, scene, 28.dp(ctx) / Ui.scale).apply {
-        tint = if (searchSelected) 0x55283b48.toInt() else 0x65111114.toInt()
-        blur = 12.dp(ctx).toFloat()
-        depth = 24.dp(ctx).toFloat()
-        refraction = 36.dp(ctx).toFloat()
-        floats = false
-        isClickable = true
-        isFocusable = true
-        contentDescription = ctx.getString(R.string.search)
-        setOnClickListener { onSearch() }
-    }
-    liquid.add(search)
-    search.addView(ctx.mobileIcon(R.drawable.ic_magnifying_glass_bold, 27, if (searchSelected) 0xff75c9f2.toInt() else -1),
-        FrameLayout.LayoutParams(-1, -1).apply { gravity = Gravity.CENTER })
-    root.addView(search, FrameLayout.LayoutParams(56.dp(ctx), 56.dp(ctx)).apply {
-        gravity = Gravity.BOTTOM or Gravity.END
-        rightMargin = 12.dp(ctx)
-        bottomMargin = 18.dp(ctx)
     })
     return root
 }

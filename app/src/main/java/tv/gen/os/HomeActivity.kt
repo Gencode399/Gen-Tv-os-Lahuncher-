@@ -120,6 +120,7 @@ class HomeActivity : Activity() {
             go.startsWith("profile:") -> Os.profiles.all.firstOrNull { it.id == go.substringAfter(':') }?.let { stage.choose(it) }
             go == "control" -> stage.openControl()
             go == "cinema" -> stage.openCinema()
+            go == "store" -> stage.push(tv.gen.os.store.StorePage(stage))
             go == "access" -> stage.push(tv.gen.os.setup.AccessPage(stage))
             go == "film" -> {
                 val url = i.getStringExtra(FILM_URL).orEmpty()
