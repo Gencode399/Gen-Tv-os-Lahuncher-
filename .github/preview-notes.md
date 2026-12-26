@@ -1,20 +1,19 @@
-Deneme sürümü. Android 9 ve üstü Android TV cihazları ve dokunmatik tabletler için tek APK.
+Deneme sürümü. Android TV için Gen TV OS ve dokunmatik telefonlar için Gen TV OS Phone olmak üzere iki APK içerir.
 
 **Yenilikler**
-- Eklentilerin filmleri artık açılıyor: Gen önce adresin arkasında ne olduğuna bakar, sunucunun istediği başlık ve çerezleri verir. Bir kaynak çalışmazsa kendiliğinden sıradakine geçer.
-- Yeni oynatıcı, tvOS 27 düzeninde ve Sıvı Cam ile: zaman çizgisi, Altyazılar, Ses ve Oynatma menüleri, Bilgi, Oyuncular, Bölümler, Kaynaklar ve İzlemeye Devam Et sekmeleri.
-- Diyaloğu güçlendirme, yüksek sesleri azaltma, oynatma hızı, sıradaki bölüme otomatik geçiş.
-- Gen Boost, Gen OS Çekirdeği'nin yeni parçası: Ultra temizlik belleği tek tuşla boşaltır, "Tüm uygulamaları optimize et" uygulamaları televizyonun işlemcisine göre derletir. Ayarlar'da ve Denetim Merkezi'nde.
+- Telefon companion'ı aynı Gen OS Çekirdeği, Gen Cinema kaynakları ve Media3 oynatıcıyı kullanır.
+- Telefon ve TV aynı yerel ağa bağlıyken keşif, Glass Accept/Deny penceresi, TV kumandası ve film açma çalışır.
+- Telefon ADB kurulumunu kendi ADB istemcisiyle yapar; TV yalnızca anahtar isteğini onaylar. TV'nin kendi kurulum akışı da korunur.
+- Gen Boost'ın ayrı ekranı kaldırıldı; bellek temizliği ve cihaz optimizasyonu Gen OS Çekirdeği içinde çalışır.
+- Telefon ekranları dokunma için büyütüldü, Liquid Glass kartlar ve İngilizce/Türkçe metinler eklendi.
 
 **Kurulum**
-1. Aşağıdaki `.apk` dosyasını televizyona indir ve aç. Android sorarsa "bilinmeyen uygulamaları yükle" iznini ver.
-2. Gen TV OS'i aç ve kurulumu tamamla.
-3. "Hepsi tek seferde" adımını izle. Televizyonun izin vermezse **Elle yap** ile sürdür ve Denetim Merkezi adımında erişilebilirlik iznini ver.
+1. TV'ye `gen-tv-os-*.apk`, telefona `gen-tv-os-phone-*.apk` dosyasını kurun.
+2. İki cihazı aynı yerel ağa bağlayın. Telefonda **Televizyonu bul** seçip TV'deki isteği onaylayın.
+3. Gen Sinema'yı açabilir, bir film/HLS/DASH adresi yazabilir veya TV kumandasını kullanabilirsiniz.
 
 **Bilinmesi gerekenler**
-- Bu sürüm geçici bir anahtarla imzalıdır. Sonraki sürümü kurmadan önce bunu kaldırman gerekir; ayarlar ve profiller silinir.
-- Android TV 9 ve 14 ile Android 14 telefon emülatörlerinde otomatik olarak denendi.
-- Dokunmatik ekranda: üstten aşağı kaydır Denetim Merkezi, yandan içeri kaydır geri, uygulamayı basılı tut menü.
-- Ultra temizlik ve optimizasyon, "Hepsi tek seferde" adımındaki tek seferlik izni ister. İzin yoksa Android 14 ve üstünde yalnızca Gen'in kendi belleği temizlenir.
-- Plex gerçek bir hesapla henüz denenmedi. CloudStream depoları çalışmaz. Torrent bağlantıları oynatılmaz.
-- "Hepsi tek seferde", hata ayıklamayı yalnızca kablo veya eşleştirmeyle sunan televizyonlarda çalışmaz.
+- Bu ön sürüm geçici bir anahtarla imzalıdır. Kararlı sürüme geçmeden önce eski sürümü kaldırmanız gerekebilir.
+- Telefonla ADB kurulumunda TV'de ağ ADB'sini (genellikle port 5555) etkinleştirin ve telefonun anahtar isteğini kabul edin. TV'nin kendi kurulumunda televizyonun ADB hizmetini kullanabilirsiniz. TLS kablosuz eşleştirme bu betada desteklenmez.
+- Companion'ın başka bir uygulamanın üzerinde açılması için TV'de erişilebilirlik izni gerekir; izin yoksa Gen TV OS'ın kendi penceresine geçer.
+- Android TV 9 ve 14 ile Android 14 telefon emülatörlerinde otomatik testler çalıştırılır. Plex gerçek bir hesapla henüz denenmedi; CloudStream depoları ve torrent bağlantıları desteklenmez.

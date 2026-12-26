@@ -35,6 +35,7 @@ class PhoneActivity : Activity() {
     private lateinit var body: LinearLayout
     private var status: TextView? = null
     private var player: PhonePlayer? = null
+    private var playerBack: Button? = null
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
@@ -80,6 +81,8 @@ class PhoneActivity : Activity() {
 
     private fun clear() {
         player?.view?.let { scene.removeView(it) }
+        playerBack?.let { scene.removeView(it) }
+        playerBack = null
         player?.release()
         player = null
         scroll.visibility = View.VISIBLE
@@ -262,6 +265,7 @@ class PhoneActivity : Activity() {
             setOnClickListener { closePlayer() }
             contentDescription = s(R.string.button_back)
         }
+        playerBack = back
         scene.addView(back, FrameLayout.LayoutParams(100.dp(this), 48.dp(this)).apply {
             leftMargin = 16.dp(this@PhoneActivity)
             topMargin = 16.dp(this@PhoneActivity)
@@ -325,9 +329,13 @@ class PhoneActivity : Activity() {
 
     private fun runAdb(setup: Boolean, command: String? = null) {
         val host = adbHost?.text?.toString()?.trim().orEmpty()
-        val port = adbPort?.text?.toString()?.toIntOrNull() ?: 5555
+        val port = adbPort?.text?.toString()?.toIntOrNull()
         if (host.isEmpty()) {
             say(s(R.string.phone_tv_address_required))
+            return
+        }
+        if (port == null || port !in 1..65535) {
+            say(s(R.string.phone_link_adb_address))
             return
         }
         PhoneLink.rememberAdb(host, port)

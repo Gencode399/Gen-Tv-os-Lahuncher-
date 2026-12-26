@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.Log
 import org.json.JSONObject
 import tv.gen.os.BuildConfig
+import tv.gen.os.R
 import tv.gen.os.HomeActivity
 import tv.gen.os.core.Boost
 import tv.gen.os.core.Os
@@ -122,8 +123,9 @@ object CompanionService {
     /** Called by HomeActivity when the accessibility overlay is not available. */
     @JvmStatic
     fun ask(stage: Stage, id: String) {
-        stage.dialog("Telefon bağlantısı", "Bu ağdaki bir telefon Gen TV OS'e bağlanmak istiyor.", 
-            "Bağlan" to { accept(id) }, "Vazgeç" to { deny(id) })
+        val c = stage.context
+        stage.dialog(c.getString(R.string.companion_title), c.getString(R.string.companion_note),
+            c.getString(R.string.companion_accept) to { accept(id) }, c.getString(R.string.companion_deny) to { deny(id) })
     }
 
     private fun name(): String = runCatching { Os.store[Prefs.deviceName] }.getOrDefault("Gen TV")

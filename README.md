@@ -37,7 +37,13 @@ Kareler sürekli gecikirse önce daha hafif motora geçilir; seçtiğin görün�
 
 ## İzinler tek seferde
 
-Kurulumda (sonradan **Ayarlar > İzinler**) kullanıcı geliştirici seçeneklerini ve hata ayıklamayı açar. Gen TV OS televizyonun kendi ADB hizmetine `127.0.0.1:5555` üzerinden bağlanır, televizyon bir kez sorar ve şunlar kendiliğinden ayarlanır: korumalı ayarlar, varsayılan ana ekran, erişilebilirlik hizmeti, klavye, Rahatsız Etmeyin, ekran koruyucu, güncelleme kurma. Sonunda hata ayıklamayı kapatmayı önerir. Hata ayıklamayı yalnızca kabloyla veya eşleştirmeyle ("kablosuz hata ayıklama") sunan televizyonlarda bu yol çalışmaz; adımlar elle yapılır.
+TV'nin kendi **Ayarlar > İzinler** akışı, televizyonun ADB hizmetine `127.0.0.1:5555` üzerinden bağlanır. Telefon companion'ı ise aynı korumalı ayarları TV'nin ağ ADB hizmetine kendi istemcisiyle bağlanarak uygulayabilir; TV yalnızca telefonun anahtar isteğini onaylar. Korumalı ayarlar, varsayılan ana ekran, erişilebilirlik hizmeti, klavye, Rahatsız Etmeyin, ekran koruyucu ve güncelleme kurma bu yollarla ayarlanır. Hata ayıklamayı yalnızca kabloyla veya TLS eşleştirmeyle sunan televizyonlarda telefonun ağ ADB yolu kullanılamaz; TV'deki elle yapılan adımlar kullanılabilir. TLS kablosuz eşleştirme desteklenmez.
+
+## Telefon companion'ı
+
+Aynı Gen OS Çekirdeği, Gen Cinema kaynakları ve Media3 oynatıcı iki APK'da da vardır: `app-tv-*.apk` televizyon için, `app-phone-*.apk` telefon için. Telefon ve TV aynı yerel ağa bağlıyken telefonda **Televizyonu bul** seçilir; TV'deki Glass onay penceresi kabul edilir. Keşif ve komutlar yerel ağda kalır, hesap parolaları companion'a gönderilmez.
+
+Telefon, Gen Sinema'yı açabilir, doğrudan HLS/DASH veya film adresi oynatabilir, TV kumandasını kullanabilir ve ADB kurulumunu telefonun kendi bağlantısıyla yapabilir. TV'deki onay penceresi erişilebilirlik hizmetiyle başka bir uygulamanın üzerinde de açılır; hizmet kapalıysa Gen TV OS'ın kendi penceresine geçer. Ağ ADB'si ve TV'nin anahtar onayı gerekir; TLS kablosuz eşleştirme bu betada desteklenmez.
 
 ## Klavye
 
@@ -49,11 +55,12 @@ Gerekenler: JDK 21, Android SDK 36, NDK 29.0.14206865, CMake ve Rust.
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-./gradlew :app:assembleTvDebug
+./gradlew :app:assembleTvDebug :app:assemblePhoneDebug
 adb install app/build/outputs/apk/tv/debug/app-tv-debug.apk
+adb install app/build/outputs/apk/phone/debug/app-phone-debug.apk
 ```
 
-Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde kumandayla, Android 14 telefon emülatöründe parmakla ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).
+Her gönderimde GitHub Actions testleri çalıştırır, TV ve telefon APK'larını derler; Android TV 9 ile 14 emülatörlerinde kumandayla, Android 14 telefon emülatöründe parmakla ve phone companion smoke testiyle ekranları gezip görüntülerini kaydeder. APK'lar çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`, `gen-tv-os-phone-debug`).
 
 ## Özelleştirme
 
@@ -87,7 +94,7 @@ Kumanda ve parmak aynı anda desteklenir; son kullanılana göre odak vurgusu g�
 | Oynatıcıda bir kez dokun | Denetimler; çubuktan süre seçilir |
 | Oynatıcıda sağa, sola veya ortaya çift dokun | 10 saniye ileri, geri veya duraklat |
 
-Arayüz hep yataydır ve 16:9 dışındaki ekranlarda ortalanır. Ölçüler televizyon için çizildiğinden telefonlarda düğmeler küçük kalır; tablet ve dokunmatik televizyonlar daha uygundur.
+TV arayüzü hep yataydır ve 16:9 dışındaki ekranlarda ortalanır. Telefon companion'ı ise dokunma için ayrı, daha büyük düğmeler ve kaydırılabilir kartlar kullanır; TV APK'sını telefona kurmak companion'ın yerine geçmez.
 
 ## Sürüm yayınlama
 
@@ -100,13 +107,13 @@ base64 -w0 gen.jks
 
 1. GitHub'da **Settings > Secrets and variables > Actions** altında `GEN_KEYSTORE_BASE64` (yukarıdaki çıktı) ve `GEN_KEYSTORE_PASSWORD` ekle.
 2. `gen.jks` dosyasını yedekle. Kaybolursa kurulu uygulamalar bir daha güncellenemez.
-3. `git tag v0.1.0 && git push origin v0.1.0` imzalı APK'yi yayınlar.
+3. `git tag v0.1.0 && git push origin v0.1.0` imzalı TV ve telefon APK'larını yayınlar.
 
-Adında `-` olan etiketler (`v0.1.0-beta.1`) anahtar istemeden, geçici anahtarla imzalı bir **ön sürüm** yayınlar. Uygulama içi güncelleme ön sürümleri görmez; yenisini kurmadan önce eskisi kaldırılmalıdır.
+Adında `-` olan etiketler (`v0.1.0-beta.1`) anahtar istemeden, geçici anahtarla imzalı bir **ön sürüm** yayınlar. Uygulama içi güncelleme ön sürümleri görmez; yenisini kurmadan önce eskisi kaldırılmalıdır. Ön sürümde TV ve telefon için ayrı dosyalar bulunur.
 
 ## Diller
 
-81 dil seçilebilir. İngilizce ve Türkçe tamdır. Almanca, Arapça, Çince, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce ve Rusçada menüler çevrilidir, bazı uzun açıklamalar İngilizcedir. Öbür dillerde yalnızca Android'in kendi çevirilerinden alınan terimler vardır, kalanı İngilizce görünür. Eklemek için `tools/strings.<dil>.tsv` dosyasını düzenleyip `tools/i18n.py` çalıştır.
+81 dil seçilebilir. İngilizce ve Türkçe tamdır; telefon companion'ında da bu iki dil tamdır. Almanca, Arapça, Çince, Fransızca, İspanyolca, İtalyanca, Japonca, Korece, Portekizce ve Rusçada menüler çevrilidir, bazı uzun açıklamalar İngilizcedir. Öbür dillerde yalnızca Android'in kendi çevirilerinden alınan terimler vardır, yeni companion metinleri dahil kalanı İngilizce görünür. Eklemek için `tools/strings.<dil>.tsv` dosyasını düzenleyip `tools/i18n.py` çalıştır.
 
 Arapça, Farsça, İbranice ve Urducada düzen sağdan sola aynalanır. Ekran klavyesi Latin, Kiril, Yunan, Arap ve İbrani harflerini içerir; öbür yazılar için telefon ya da gerçek klavye kullanılır.
 
@@ -132,13 +139,13 @@ Kendi hesapların ve eklentilerin için bir oynatıcıdır, video kaynağı içe
 
 Animasyonları Rust yürütür (`motion.rs`): Kotlin, hareket eden her şeyi her karede tek çağrıyla ortak bellekten verir. Hafif cam motorunun ağını C++ hesaplar (`native/cpp/net.cpp`).
 
-### Gen Boost
+### Bellek ve optimizasyon
 
-`core/Boost.kt`, çekirdeğin bellek ve hız parçasıdır (Ayarlar > Gen Boost ve Denetim Merkezi).
+`core/Boost.kt`, ayrı bir **Gen Boost** ekranı olmadan çekirdeğin bellek ve hız parçasıdır. Temizlik ve cihaz ayarı otomatik olarak Gen OS Çekirdeği içinde çalışır; görünüm ve animasyonlar Rust/C++ tarafında paylaşılır.
 
-- **Belleği temizle** Gen'in önbelleğini bırakır, arka planda bekleyen uygulamaları bitirir. **Ultra temizlik** kullanılmayan uygulamaları tamamen durdurur. Ekrandaki uygulamaya, çalan müziğe, klavyelere, VPN'lere, erişilebilirlik hizmetlerine ve "Asla kapatma" listesine dokunmaz. Gösterilen sayılar önce ve sonra ölçülür.
-- **Tüm uygulamaları optimize et** Android'e her uygulamayı bu işlemci için derletir. Belleği az cihazlarda nadiren açılan uygulamalar arka planda daha seyrek uyanır. Hepsi geri alınabilir.
-- Android 14'ten beri bir uygulama başkalarını kapatamaz. Bu yüzden iki işlem de "İzinler tek seferde" adımındaki izinle, televizyonun kendi hata ayıklaması üzerinden çalışır; kapalıysa yalnızca o sırada açılır.
+- Bellek azaldığında Gen'in önbelleği temizlenir ve kullanılmayan arka plan uygulamaları Android'in izin verdiği ölçüde durdurulur. Ekrandaki uygulama, çalan müzik, klavyeler, VPN'ler, erişilebilirlik hizmetleri ve "Asla kapatma" listesi korunur.
+- Cihazın işlemci ve bellek sınıfına göre otomatik kalite ve optimizasyon uygulanır. Android 14 ve sonrasında başkalarını kapatma izni yoksa çekirdek yalnızca kendi belleğini temizler.
+- Ayrı bir Boost menüsü yoktur; durum **Ayarlar > Genel > Gen OS Çekirdeği** içinde izlenir.
 
 ## Kısıtlamalar
 

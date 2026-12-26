@@ -26,7 +26,7 @@ object PhoneLink {
     data class TV(val host: String, val port: Int, val token: String, val name: String)
 
     private fun preferences() = Os.app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
-    private fun tr(id: Int, vararg args: Any?): String = Os.app.getString(id, *args)
+    private fun tr(id: Int, vararg args: Any?): String = Os.localized(Os.app).getString(id, *args)
 
     var tv: TV?
         get() {
