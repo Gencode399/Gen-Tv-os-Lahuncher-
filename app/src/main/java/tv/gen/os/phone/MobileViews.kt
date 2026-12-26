@@ -327,7 +327,7 @@ fun mobileTabBar(
     onSearch: () -> Unit,
 ): FrameLayout {
     val root = FrameLayout(ctx)
-    val bar = GlassPanel(ctx, scene, 30).apply {
+    val bar = GlassPanel(ctx, scene, 30.dp(ctx)).apply {
         tint = 0x65111114.toInt()
         blur = 12f
         depth = 24f

@@ -95,6 +95,31 @@ sleep 2
 dump || { echo 'MISSING: return from direct stream'; exit 1; }
 grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: return to Library'; exit 1; }
 
+# Open a real HLS stream and exercise the custom player controls.
+tap direct || exit 1
+sleep 2
+dump || { echo 'MISSING: player setup hierarchy'; exit 1; }
+grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: player address field'; exit 1; }
+tap url || exit 1
+adb shell input text 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8' || exit 1
+tap play || exit 1
+sleep 12
+dump || { echo 'MISSING: player hierarchy'; exit 1; }
+grep -q 'Rewind 10 seconds' "$OUT/phone.xml" || { echo 'MISSING: player controls'; exit 1; }
+grep -q 'Could not open film' "$OUT/phone.xml" && { echo 'MISSING: HLS playback'; exit 1; }
+adb exec-out screencap -p > "$OUT/player.png" || exit 1
+tap rewind || exit 1
+sleep 1
+tap back || exit 1
+sleep 3
+dump || { echo 'MISSING: return from player'; exit 1; }
+grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: direct stream after player'; exit 1; }
+tap back || exit 1
+sleep 2
+dump || { echo 'MISSING: return from player setup'; exit 1; }
+grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: Library after player'; exit 1; }
+crash_check
+
 tap search || exit 1
 sleep 3
 dump || { echo 'MISSING: Search hierarchy'; exit 1; }

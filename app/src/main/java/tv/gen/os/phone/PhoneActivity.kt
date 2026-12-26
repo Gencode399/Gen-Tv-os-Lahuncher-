@@ -149,7 +149,7 @@ class PhoneActivity : Activity() {
         val mark = Wordmark(this)
         mark.contentDescription = s(R.string.app_name)
         mark.write()
-        body.addView(mark, LinearLayout.LayoutParams(150.dp(this), 40.dp(this)).apply { bottomMargin = 12.dp(this@PhoneActivity) })
+        body.addView(mark, LinearLayout.LayoutParams(170.dp(this), 70.dp(this)).apply { bottomMargin = 12.dp(this@PhoneActivity) })
     }
 
     private fun back() {
