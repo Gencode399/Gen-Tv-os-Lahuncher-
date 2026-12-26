@@ -56,7 +56,7 @@ fun Context.mobileText(text: String, size: Float = 18f, bold: Boolean = false, d
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         setTextColor(if (dim) 0xffa7a7ad.toInt() else -1)
-        typeface = Ui.face(this, if (bold) 700 else 500)
+        typeface = Ui.face(context, if (bold) 700 else 500)
         includeFontPadding = false
     }
 
