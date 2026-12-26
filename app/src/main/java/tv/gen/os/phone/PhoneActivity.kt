@@ -130,7 +130,7 @@ class PhoneActivity : Activity() {
 
     private fun addTabs() {
         val visible = Tab.values().filter { it != Tab.SEARCH }
-        val selected = visible.indexOf(tab).coerceAtLeast(0)
+        val selected = if (tab == Tab.SEARCH) -1 else visible.indexOf(tab)
         val bar = mobileTabBar(this, scene, visible.map { s(it.label) to it.icon }, selected, tab == Tab.SEARCH,
             { index -> showTab(visible[index]) }, { showTab(Tab.SEARCH) })
         tabs = bar

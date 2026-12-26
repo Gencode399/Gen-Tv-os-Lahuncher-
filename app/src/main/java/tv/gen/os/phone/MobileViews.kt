@@ -361,7 +361,7 @@ fun mobileTabBar(
         bottomMargin = 12.dp(ctx)
         gravity = Gravity.BOTTOM
     })
-    val search = GlassPanel(ctx, scene, 28).apply {
+    val search = GlassPanel(ctx, scene, 28.dp(ctx)).apply {
         tint = if (searchSelected) 0x55283b48.toInt() else 0x65111114.toInt()
         blur = 12f
         depth = 24f

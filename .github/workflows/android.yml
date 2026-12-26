@@ -181,7 +181,13 @@ jobs:
           V=${GITHUB_REF_NAME#v}
           mv app-tv-release.apk "gen-tv-os-$V.apk"
           mv app-phone-release.apk "gen-tv-os-phone-$V.apk"
-          gh release create "$GITHUB_REF_NAME" "gen-tv-os-$V.apk" "gen-tv-os-phone-$V.apk" --prerelease --title "Gen TV OS $V" --notes-file .github/preview-notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Re-publishing a beta replaces its two assets only after every test has passed.
+            gh release upload "$GITHUB_REF_NAME" "gen-tv-os-$V.apk" "gen-tv-os-phone-$V.apk" --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Gen TV OS $V" --notes-file .github/preview-notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" "gen-tv-os-$V.apk" "gen-tv-os-phone-$V.apk" --prerelease --title "Gen TV OS $V" --notes-file .github/preview-notes.md
+          fi
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')

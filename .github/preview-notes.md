@@ -10,7 +10,7 @@ Deneme sürümü. Android TV için Gen TV OS ve dokunmatik telefonlar için Gen 
 **Kurulum**
 1. TV'ye `gen-tv-os-*.apk`, telefona `gen-tv-os-phone-*.apk` dosyasını kurun.
 2. İki cihazı aynı yerel ağa bağlayın. Telefonda **Televizyonu bul** seçip TV'deki isteği onaylayın.
-3. Gen Sinema'yı açabilir, bir film/HLS/DASH adresi yazabilir veya TV kumandasını kullanabilirsiniz.
+3. Alt sekmelerden Gen Cinema içeriklerine göz atabilir, **Video ekle** ile bir film/HLS/DASH adresi yazabilir; TV kumandasını ve ADB kurulumunu **Gen TV** veya **Library** sekmesinden kullanabilirsiniz.
 
 **Bilinmesi gerekenler**
 - Bu ön sürüm geçici bir anahtarla imzalıdır. Kararlı sürüme geçmeden önce eski sürümü kaldırmanız gerekebilir.
