@@ -148,6 +148,10 @@ setup_done_note	Everything can be changed later in Settings.	Her şeyi daha sonr
 setup_manual	Use the remote	Kumandayla devam et
 setup_phone	Set up with your phone	Telefonunla kur
 setup_phone_note	Point your phone's camera at the code. The phone must be on the same Wi-Fi.	Telefonunun kamerasını koda tut. Telefon aynı Wi-Fi ağında olmalı.
+companion_title	Phone connection	Telefon bağlantısı
+companion_note	A phone on this network wants to connect. Only continue if you recognise it.	Bu ağdaki bir telefon bağlanmak istiyor. Tanıyorsanız devam edin.
+companion_accept	Connect	Bağlan
+companion_deny	Cancel	Vazgeç
 setup_title	Set up Gen TV	Gen TV'yi kur
 shelf_app	App in focus	Seçili uygulama
 shelf_cinema	Films and series from your add-ons	Eklentilerinden filmler ve diziler

@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Handler
 import android.os.Looper
+import tv.gen.os.BuildConfig
 import tv.gen.os.R
 import tv.gen.os.cinema.Accounts
 import tv.gen.os.cinema.Images
@@ -43,30 +44,31 @@ object Os {
         Core.boot(parts())
     }
 
-    /** Every part of Gen TV OS and what it stands on. */
-    private fun parts() = listOf(
-        Core.Service("engine", R.string.core_engine, state = {
+    /** Every part of Gen OS and what it stands on. TV-only permissions never start on a phone. */
+    private fun parts() = buildList {
+        add(Core.Service("engine", R.string.core_engine, state = {
             Glass.engine.name + " · " + Glass.tier.name + if (Glass.smooth.median > 0f) " · ${(1 / Glass.smooth.median).roundToInt()} fps" else ""
-        }) { Native.load() },
-        Core.Service("store", R.string.core_store) { store = Store(app) },
-        Core.Service("profiles", R.string.profiles, listOf("store"), state = { profiles.all.size.toString() }) {
+        }) { Native.load() })
+        add(Core.Service("store", R.string.core_store) { store = Store(app) })
+        add(Core.Service("profiles", R.string.profiles, listOf("store"), state = { profiles.all.size.toString() }) {
             profiles = Profiles(store)
             booted = true
-        },
-        Core.Service("screen", R.string.core_screen, listOf("store"), state = { "${Ui.width.roundToInt()} × ${Ui.height.roundToInt()}" }) {
+        })
+        add(Core.Service("screen", R.string.core_screen, listOf("store"), state = { "${Ui.width.roundToInt()} × ${Ui.height.roundToInt()}" }) {
             Ui.measure(app)
             Touch.detect(app)
-        },
-        Core.Service("sound", R.string.ui_sounds, listOf("store")) { sounds = Sounds(app) },
-        Core.Service("apps", R.string.apps, listOf("engine", "profiles"), state = { if (apps.loaded) apps.all().size.toString() else "" }) { apps = Apps(app) },
-        Core.Service("look", R.string.appearance, listOf("engine", "profiles", "screen")) { applyProfile() },
-        Core.Service("access", R.string.core_access, listOf("store"), early = false) { tv.gen.os.setup.Access.heal(app) },
-        Core.Service("network", R.string.network, early = false, state = { localized(app).getString(if (online) R.string.connected else R.string.not_connected) }) { watchNetwork() },
-        Core.Service("pictures", R.string.core_pictures, early = false, trim = { Images.trim(it) }, state = { "${Images.held() shr 20} MB" }) {},
-        Core.Service("boost", R.string.boost, listOf("apps"), early = false, state = { Boost.memory().let { (free, _) -> Boost.size(free) } }) { Boost.start() },
-        Core.Service("accounts", R.string.core_accounts, listOf("profiles", "network"), early = false, trim = { if (it) Accounts.trim() },
-            state = { Accounts.all.count { a -> a.linked }.toString() + "/" + Accounts.all.size }) { Accounts.start() },
-    )
+        })
+        add(Core.Service("sound", R.string.ui_sounds, listOf("store")) { sounds = Sounds(app) })
+        add(Core.Service("apps", R.string.apps, listOf("engine", "profiles"), state = { if (apps.loaded) apps.all().size.toString() else "" }) { apps = Apps(app) })
+        add(Core.Service("look", R.string.appearance, listOf("engine", "profiles", "screen")) { applyProfile() })
+        if (BuildConfig.FLAVOR != "phone") add(Core.Service("access", R.string.core_access, listOf("store"), early = false) { tv.gen.os.setup.Access.heal(app) })
+        add(Core.Service("network", R.string.network, early = false, state = { localized(app).getString(if (online) R.string.connected else R.string.not_connected) }) { watchNetwork() })
+        add(Core.Service("pictures", R.string.core_pictures, early = false, trim = { Images.trim(it) }, state = { "${Images.held() shr 20} MB" }) {})
+        // Memory and device tuning are core services, not a separate Gen Boost screen.
+        add(Core.Service("memory", R.string.core_memory, listOf("apps"), early = false, state = { Boost.memory().let { (free, _) -> Boost.size(free) } }) { Boost.start() })
+        add(Core.Service("accounts", R.string.core_accounts, listOf("profiles", "network"), early = false, trim = { if (it) Accounts.trim() },
+            state = { Accounts.all.count { a -> a.linked }.toString() + "/" + Accounts.all.size }) { Accounts.start() })
+    }
 
     private fun watchNetwork() {
         val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -138,6 +140,7 @@ class GenApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Os.boot(this)
+        if (BuildConfig.FLAVOR != "phone") Os.main.postDelayed({ tv.gen.os.system.CompanionService.start(this) }, 2000)
     }
 
     /** The system is short of memory, or another app came to the front and needs it more. */

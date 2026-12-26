@@ -110,6 +110,20 @@ class HomeActivity : Activity() {
             go.startsWith("profile:") -> Os.profiles.all.firstOrNull { it.id == go.substringAfter(':') }?.let { stage.choose(it) }
             go == "control" -> stage.openControl()
             go == "cinema" -> stage.openCinema()
+            go == "access" -> stage.push(tv.gen.os.setup.AccessPage(stage))
+            go.startsWith("companion:") -> tv.gen.os.system.CompanionService.ask(stage, go.substringAfter(':'))
+            go == "film" -> {
+                val url = i.getStringExtra(FILM_URL).orEmpty()
+                val title = i.getStringExtra(FILM_TITLE).orEmpty().take(200).ifEmpty { "Gen Cinema" }
+                val valid = runCatching {
+                    val u = java.net.URL(url)
+                    (u.protocol == "http" || u.protocol == "https") && u.host.isNotEmpty() && url.length <= 8192
+                }.getOrDefault(false)
+                if (valid) {
+                    val source = tv.gen.os.cinema.Source(org.json.JSONObject().put("url", url).put("name", title), "Gen TV OS")
+                    stage.push(tv.gen.os.cinema.Film("companion:" + url, title, "", source))
+                }
+            }
             // Test hook for tools/tour.sh; absent from release builds.
             BuildConfig.DEBUG && go.startsWith("play:") ->
                 tv.gen.os.cinema.play(stage, tv.gen.os.cinema.Film("test", go.substringAfter('#', "Test"), "", tv.gen.os.cinema.Source(org.json.JSONObject().put("url", go.removePrefix("play:").substringBefore('#')), "Test")))
@@ -124,7 +138,11 @@ class HomeActivity : Activity() {
         current = this
         stage.active = true
         // Whatever ran before may have left the TV short of memory. First the Home Screen, then the cleaning.
-        tv.gen.os.core.Os.main.postDelayed({ if (stage.active) tv.gen.os.core.Boost.ifShort() }, 1500)
+        tv.gen.os.core.Os.main.postDelayed({
+            if (!stage.active) return@postDelayed
+            tv.gen.os.core.Boost.ifShort()
+            tv.gen.os.core.Boost.autoTune()
+        }, 1500)
     }
 
     override fun onPause() {
@@ -140,6 +158,8 @@ class HomeActivity : Activity() {
 
     companion object {
         private const val GO = "tv.gen.os.GO"
+        private const val FILM_URL = "tv.gen.os.FILM_URL"
+        private const val FILM_TITLE = "tv.gen.os.FILM_TITLE"
         internal var current: HomeActivity? = null
             private set
 
@@ -169,6 +189,12 @@ class HomeActivity : Activity() {
 
         fun open(ctx: Context, go: String) = ctx.startActivity(
             Intent(ctx, HomeActivity::class.java).putExtra(GO, go).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+
+        /** A token-protected companion request opens the same player, not a second implementation. */
+        fun openFilm(ctx: Context, url: String, title: String) = ctx.startActivity(
+            Intent(ctx, HomeActivity::class.java).putExtra(GO, "film")
+                .putExtra(FILM_URL, url).putExtra(FILM_TITLE, title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         )
 
         fun restartProcess(ctx: Context) {

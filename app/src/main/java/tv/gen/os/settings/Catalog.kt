@@ -15,7 +15,6 @@ import tv.gen.os.cinema.PeoplePage
 import tv.gen.os.cinema.Plugins
 import tv.gen.os.cinema.Repo
 import tv.gen.os.control.SystemControls
-import tv.gen.os.core.Boost
 import tv.gen.os.core.Core
 import tv.gen.os.core.Os
 import tv.gen.os.core.Pref
@@ -55,7 +54,6 @@ class Catalog(private val stage: Stage) {
         "cinema" -> cinema()
         "keyboard" -> keyboard()
         "core" -> core()
-        "boost" -> boost()
         "captions" -> captions()
         "restrictions" -> profile(Os.profiles.current.id)
         else -> null
@@ -64,7 +62,6 @@ class Catalog(private val stage: Stage) {
     fun root() = Screen(s(R.string.settings)) {
         buildList {
             add(Row.Link(s(R.string.general)) { general() })
-            add(Row.Link(s(R.string.boost), Boost.size(Boost.memory().first), s(R.string.boost_note)) { boost() })
             add(Row.Link(s(R.string.profiles)) { profiles() })
             add(Row.Link(s(R.string.appearance)) { look() })
             add(Row.Link(s(R.string.home_screen)) { home() })
@@ -175,58 +172,9 @@ class Catalog(private val stage: Stage) {
                 stage.renew(true)
             })
             add(Row.Act(s(R.string.core_frames), if (Glass.smooth.median > 0f) "%.0f / %.0f ms".format(Glass.smooth.median * 1000, Glass.smooth.slow * 1000) else "", s(R.string.core_frames_note)) { stage.renew(true) })
-            add(Row.Link(s(R.string.boost), note = s(R.string.boost_note)) { boost() })
             add(Row.Header(s(R.string.core_diary)))
             Core.notes().take(20).forEach { n -> add(Row.Act(n.text, "%d:%02d".format(n.at / 60_000, n.at / 1000 % 60)) {}) }
         }
-    }
-
-    /** Memory of the whole TV, and its apps made to fit it. */
-    private fun boost(): Screen = Screen(s(R.string.boost), R.drawable.ic_gauge_fill, s(R.string.boost_note), Show.MEMORY) {
-        val (free, all) = Boost.memory()
-        val d = Boost.device
-        val trusted = Access.trusted
-        Boost.watch = { if (!stage.hasOverlay && stage.showing == s(R.string.boost)) stage.renew(true) }
-        fun clean(ultra: Boolean) = Boost.clean(ultra) { stage.toast(Boost.told(ctx, it)) }
-        buildList {
-            val busy = Boost.working && Boost.step == null
-            add(Row.Act(s(R.string.boost_clean), if (busy) s(R.string.boost_working) else s(R.string.boost_free, Boost.size(free)), s(R.string.boost_clean_note)) { clean(false) })
-            add(Row.Act(s(R.string.boost_ultra), if (busy) s(R.string.boost_working) else "", s(if (trusted) R.string.boost_ultra_note else R.string.boost_locked), chevron = !trusted) {
-                if (trusted) clean(true) else stage.push(AccessPage(stage))
-            })
-            add(Row.Toggle(s(R.string.boost_auto), Prefs.boostAuto, s(R.string.boost_auto_note)))
-            add(Row.Header(s(R.string.boost_apps)))
-            val step = Boost.step
-            add(Row.Act(s(if (step != null) R.string.boost_stop else R.string.boost_optimise), when {
-                step != null -> "${step.done + 1}/${step.of}  ${step.name}"
-                store[Prefs.boostDone].isNotEmpty() -> s(R.string.boost_done, store[Prefs.boostDone])
-                else -> ""
-            }, s(if (trusted) R.string.boost_optimise_note else R.string.boost_locked), chevron = !trusted) {
-                when {
-                    step != null -> Boost.halt()
-                    trusted -> Boost.optimise { n -> stage.toast(s(R.string.boost_done, n.toString())) }
-                    else -> stage.push(AccessPage(stage))
-                }
-            })
-            if (store[Prefs.boostDone].isNotEmpty()) add(Row.Act(s(R.string.boost_undo), note = s(R.string.boost_undo_note)) { Boost.undo { ok -> stage.toast(s(if (ok) R.string.done else R.string.not_supported)) } })
-            add(Row.Link(s(R.string.boost_keep), Boost.kept().size.let { if (it > 0) it.toString() else "" }, s(R.string.boost_keep_note)) { keep() })
-            add(Row.Header(s(R.string.about)))
-            add(Row.Act(s(R.string.boost_memory), Boost.size(all), s(R.string.boost_free, Boost.size(free))) { stage.renew(true) })
-            add(Row.Act(s(R.string.boost_chip), "${d.cores} × ${d.abi}", Build.HARDWARE) {})
-            add(Row.Act(s(R.string.boost_grade), s(when (d.grade) {
-                Boost.Grade.LIGHT -> R.string.q_low
-                Boost.Grade.MIDDLE -> R.string.q_medium
-                Boost.Grade.STRONG -> R.string.q_high
-            }), s(R.string.boost_grade_note)) {})
-        }
-    }
-
-    private fun keep() = Screen(s(R.string.boost_keep), R.drawable.ic_gauge_fill, s(R.string.boost_keep_note)) {
-        val kept = Boost.kept()
-        Boost.apps().map { (p, name) -> Row.Act(name, s(if (p in kept) R.string.on else R.string.off)) {
-            Boost.keep(p, p !in kept)
-            stage.renew(true)
-        } }
     }
 
     private fun language() = Screen(s(R.string.language), R.drawable.ic_globe_simple) {

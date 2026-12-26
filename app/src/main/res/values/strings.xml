@@ -152,6 +152,10 @@
     <string name="setup_manual">Use the remote</string>
     <string name="setup_phone">Set up with your phone</string>
     <string name="setup_phone_note">Point your phone\'s camera at the code. The phone must be on the same Wi-Fi.</string>
+    <string name="companion_title">Phone connection</string>
+    <string name="companion_note">A phone on this network wants to connect. Only continue if you recognise it.</string>
+    <string name="companion_accept">Connect</string>
+    <string name="companion_deny">Cancel</string>
     <string name="setup_title">Set up Gen TV</string>
     <string name="shelf_app">App in focus</string>
     <string name="shelf_cinema">Films and series from your add-ons</string>

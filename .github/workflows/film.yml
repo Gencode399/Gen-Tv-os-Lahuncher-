@@ -77,9 +77,9 @@ jobs:
         with: { cache-read-only: false }
       - run: |
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-          ./gradlew --stacktrace :app:assembleDebug > build.log 2>&1 || { grep -E '^e: |error:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; tools/return.sh build build.log; exit 1; }
+          ./gradlew --stacktrace :app:assembleTvDebug > build.log 2>&1 || { grep -E '^e: |error:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; tools/return.sh build build.log; exit 1; }
       - uses: actions/upload-artifact@v5
-        with: { name: film-app, path: app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: film-app, path: app/build/outputs/apk/tv/debug/app-tv-debug.apk }
 
   capture:
     needs: [plan, build, library]
@@ -124,7 +124,7 @@ jobs:
           film/fetch.sh library library
           nohup python3 film/library.py serve library > library.log 2>&1 &
           sleep 3
-          PATH=$ANDROID_HOME/platform-tools:$PATH film/capture.sh app-debug.apk raw ${{ matrix.scene }} > capture.log 2>&1
+          PATH=$ANDROID_HOME/platform-tools:$PATH film/capture.sh app-tv-debug.apk raw ${{ matrix.scene }} > capture.log 2>&1
       - name: Return a look at it
         if: always()
         run: |

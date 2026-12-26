@@ -33,6 +33,8 @@ public final class GenAccessibilityService extends AccessibilityService {
     private boolean holding;
     private boolean fired;
     private GlobalPanel panel;
+    private CompanionPrompt companionPanel;
+    private String companionId;
 
     public static boolean isRunning() {
         return instance != null;
@@ -46,9 +48,17 @@ public final class GenAccessibilityService extends AccessibilityService {
         return instance != null && instance.performGlobalAction(GLOBAL_ACTION_POWER_DIALOG);
     }
 
+    /** Ask above any app; false lets the TV open its own dialog instead. */
+    public static boolean askCompanion(String id) {
+        if (instance == null) return false;
+        instance.handler.post(() -> instance.showCompanion(id));
+        return true;
+    }
+
     @Override
     protected void onServiceConnected() {
         instance = this;
+        CompanionService.start(this);
         // Right after the TV starts, take over from a Home app that cannot be replaced.
         if (SystemClock.elapsedRealtime() < 180_000 && on(Prefs.INSTANCE.getSetupDone()) && redirectsHome()) HomeActivity.Companion.open(this, "");
     }
@@ -57,6 +67,7 @@ public final class GenAccessibilityService extends AccessibilityService {
     public void onDestroy() {
         instance = null;
         closePanel();
+        closeCompanion();
         super.onDestroy();
     }
 
@@ -105,6 +116,47 @@ public final class GenAccessibilityService extends AccessibilityService {
         }
         holding = false;
         return true;
+    }
+
+    private void showCompanion(String id) {
+        if (companionPanel != null) {
+            CompanionService.deny(companionId);
+            closeCompanion();
+        }
+        if (panel != null) closePanel();
+        companionId = id;
+        capture(behind -> attachCompanion(id, behind));
+    }
+
+    private void attachCompanion(String id, Bitmap behind) {
+        if (companionPanel != null || instance == null) return;
+        companionPanel = new CompanionPrompt(Os.INSTANCE.localized(this), behind,
+                () -> {
+                    CompanionService.accept(id);
+                    closeCompanion();
+                },
+                () -> {
+                    CompanionService.deny(id);
+                    closeCompanion();
+                });
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                PixelFormat.TRANSLUCENT);
+        getSystemService(WindowManager.class).addView(companionPanel, lp);
+        companionPanel.open();
+    }
+
+    private void closeCompanion() {
+        final CompanionPrompt p = companionPanel;
+        companionPanel = null;
+        companionId = null;
+        if (p == null) return;
+        p.close(() -> {
+            if (p.isAttachedToWindow()) getSystemService(WindowManager.class).removeView(p);
+        });
     }
 
     private void openPanel() {

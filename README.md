@@ -49,8 +49,8 @@ Gerekenler: JDK 21, Android SDK 36, NDK 29.0.14206865, CMake ve Rust.
 
 ```sh
 rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
-./gradlew :app:assembleDebug
-adb install app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assembleTvDebug
+adb install app/build/outputs/apk/tv/debug/app-tv-debug.apk
 ```
 
 Her gönderimde GitHub Actions testleri çalıştırır, APK'yi derler ve Android TV 9 ile 14 emülatörlerinde kumandayla, Android 14 telefon emülatöründe parmakla ekranları gezip görüntülerini kaydeder. APK, çalışmanın **Artifacts** bölümündedir (`gen-tv-os-debug`).

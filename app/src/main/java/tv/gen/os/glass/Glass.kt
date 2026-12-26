@@ -1,6 +1,5 @@
 package tv.gen.os.glass
 
-import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
@@ -91,7 +90,9 @@ object Glass {
 
     private fun pickEngine(): Engine {
         val asked = Os.store[Prefs.engine]
+        val lightDevice = runCatching { tv.gen.os.core.Boost.device.grade == tv.gen.os.core.Boost.Grade.LIGHT }.getOrDefault(false)
         return when {
+            asked == "auto" && lightDevice && Build.VERSION.SDK_INT >= 29 -> Engine.MESH
             Build.VERSION.SDK_INT < 29 || asked == "cpu" -> Engine.CPU
             !gpuCapable || asked == "mesh" -> Engine.MESH
             asked == "shader" || !Os.store[Prefs.engineWeak] -> Engine.SHADER
@@ -102,9 +103,9 @@ object Glass {
     private fun automatic(): Tier {
         val saved = Os.store[Prefs.autoTier]
         if (saved in Tier.values().indices) return Tier.values()[saved]
-        val am = Os.app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return when {
-            am.isLowRamDevice -> Tier.MEDIUM
+        // The look stays Liquid Glass on small TVs; only its cost changes.
+        return when (runCatching { tv.gen.os.core.Boost.device.grade }.getOrNull()) {
+            tv.gen.os.core.Boost.Grade.LIGHT, tv.gen.os.core.Boost.Grade.MIDDLE -> Tier.MEDIUM
             else -> Tier.HIGH
         }
     }

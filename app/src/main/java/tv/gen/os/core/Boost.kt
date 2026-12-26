@@ -65,7 +65,25 @@ object Boost {
 
     fun start() {
         device
-        Core.note("this TV: ${device.memory shr 20} MB, ${device.cores} cores, ${device.grade}")
+        Core.note("this device: ${device.memory shr 20} MB, ${device.cores} cores, ${device.grade}")
+    }
+
+    /**
+     * The old Gen Boost screen is gone. Once the user has allowed the TV's debugging, weak and
+     * middle devices are tuned here, without another menu or a second clock. Strong devices need
+     * no invasive pass; their normal Android scheduling is left alone.
+     */
+    @Volatile private var tuned = false
+
+    fun autoTune() {
+        if (tuned || working || !Os.booted || !Os.store[Prefs.boostAuto]) return
+        if (device.grade == Grade.STRONG) {
+            tuned = true
+            return
+        }
+        if (!Access.trusted) return
+        tuned = true
+        optimise {}
     }
 
     // Who has to stay -----------------------------------------------------------------------------
