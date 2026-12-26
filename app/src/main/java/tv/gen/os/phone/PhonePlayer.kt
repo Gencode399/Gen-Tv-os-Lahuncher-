@@ -159,7 +159,6 @@ class PhonePlayer(ctx: Context) {
         contentDescription = description
         textSize = 17f
         setTextColor(-1)
-        textAllCaps = false
         minWidth = 0
         minHeight = 0
         setPadding(12.dp(ui), 8.dp(ui), 12.dp(ui), 8.dp(ui))

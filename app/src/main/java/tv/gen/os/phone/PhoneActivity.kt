@@ -219,7 +219,7 @@ class PhoneActivity : Activity() {
 
         val target = PhoneLink.tv
         card(s(R.string.phone_tv), target?.let { "${it.name}\n${it.host}:${it.port}" } ?: s(R.string.phone_no_tv))
-        button(if (target == null) s(R.string.phone_find_tv) else s(R.string.phone_refresh), R.drawable.ic_wifi_high_fill) { findTV() }
+        button(if (target == null) s(R.string.phone_find_tv) else s(R.string.phone_refresh), R.drawable.ic_wifi_high_bold) { findTV() }
         button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
         button(s(R.string.phone_finish_setup)) { openOnTv("access") }
         button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
@@ -288,7 +288,9 @@ class PhoneActivity : Activity() {
         }
         body.addView(input)
         button(s(R.string.search), R.drawable.ic_magnifying_glass_bold, primary = true) { search(input.text.toString()) }
-        body.addView(this.mobileText(s(R.string.phone_browse), 23f, true).apply { setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity) }) })
+        body.addView(this.mobileText(s(R.string.phone_browse), 23f, true).apply {
+            setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity))
+        })
         button(s(R.string.movies), R.drawable.ic_film_slate_fill) { browseType("movie") }
         button(s(R.string.series), R.drawable.ic_television_simple_fill) { browseType("series") }
         button(s(R.string.continue_watching), R.drawable.ic_play_fill) { showHistory() }
