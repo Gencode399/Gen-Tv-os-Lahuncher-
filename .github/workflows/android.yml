@@ -62,7 +62,7 @@ jobs:
         with: { name: gen-tv-os-phone-test-release, path: app/build/outputs/apk/phone/release/app-phone-release.apk }
       - name: Return logs
         if: always() && github.event_name == 'push'
-        run: tools/return.sh build build.log native/rust/test.log app/build/reports/lint-results-tvDebug.txt app/build/reports/lint-results-tvDebug.xml
+        run: tools/return.sh build build.log native/rust/test.log app/build/intermediates/lint_intermediate_text_report/tvDebug/lintReportTvDebug/lint-results-tvDebug.txt
 
   tour:
     needs: build
