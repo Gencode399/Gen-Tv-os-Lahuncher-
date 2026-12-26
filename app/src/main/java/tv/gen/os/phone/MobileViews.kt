@@ -136,6 +136,7 @@ fun mobileCard(ctx: Context, title: String, body: String = ""): FrameLayout {
 fun mobileInput(ctx: Context, hint: String, value: String = "", secret: Boolean = false): EditText =
     EditText(ctx).apply {
         this.hint = hint
+        contentDescription = hint
         setText(value)
         setTextColor(-1)
         setHintTextColor(0xff8e8e96.toInt())

@@ -26,6 +26,9 @@ names = {
     'direct': ('Add a stream', 'Video ekle'),
     'back': ('Back', 'Geri'),
     'cinema': ('Gen Cinema', 'Gen Sinema'),
+    'url': ('Film or HLS/DASH address', 'Film veya HLS/DASH adresi'),
+    'play': ('Play', 'Oynat'),
+    'rewind': ('Rewind 10 seconds', '10 saniye geri'),
 }[mode]
 for node in X.parse(sys.argv[1]).iter('node'):
     values = (node.get('text'), node.get('content-desc'))
