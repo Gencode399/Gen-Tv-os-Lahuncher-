@@ -468,3 +468,81 @@ speech_most	Enhance more	Daha çok güçlendir
 speed	Speed	Hız
 speed_normal	Normal	Normal
 trying_next	Trying source %1$d…	%1$d. kaynak deneniyor…
+phone_core_failed	Gen OS core could not start. Reopen the app.	Gen OS çekirdeği başlatılamadı. Uygulamayı yeniden açın.
+phone_home_subtitle	Phone · Gen Cinema · local TV link	Telefon · Gen Cinema · yerel TV bağlantısı
+phone_tv	Television	Televizyon
+phone_no_tv	No connected television	Bağlı televizyon yok
+phone_find_tv	Find television	Televizyonu bul
+phone_refresh	Refresh connection	Bağlantıyı yenile
+phone_connect_address	Connect by address	Adresle bağlan
+phone_finish_setup	Finish setup on TV	Kurulumu TV'de tamamla
+phone_remote	TV remote	TV kumandası
+phone_adb_setup	Set up with ADB	ADB ile kurulum
+phone_privacy	Privacy	Gizlilik
+phone_privacy_note	Discovery and commands stay on your local network. The TV asks you to approve the phone’s ADB key.	Keşif ve komutlar yerel ağda kalır. TV, telefonun ADB anahtarını kendi ekranında onaylar.
+phone_finding_tv	Finding television… Approve the request on the TV screen.	Televizyon aranıyor… TV ekranındaki isteği onaylayın.
+phone_connected	Connected: %1$s · %2$s:%3$d	Bağlı: %1$s · %2$s:%3$d
+phone_tv_not_found	Television not found	Televizyon bulunamadı
+phone_connect_title	Connect to television	Televizyona bağlan
+phone_connect_note	If discovery does not work, enter the TV’s address and one-time key.	Keşif çalışmazsa TV'nin adresini ve tek kullanımlık anahtarını girin.
+phone_tv_address	TV IP address	TV IP adresi
+phone_http_port	HTTP port	HTTP portu
+phone_connection_key	Connection key	Bağlantı anahtarı
+phone_connect	Connect	Bağlan
+phone_invalid_connection	Enter a valid address, port and key.	Geçerli bir adres, port ve anahtar girin.
+phone_connected_success	Connection established	Bağlantı kuruldu
+phone_connection_failed	Could not connect	Bağlantı kurulamadı
+phone_note	Note	Not
+phone_key_note	The key is issued after you accept the TV’s approval window. ADB uses a separate port and approval.	Anahtar, TV'deki onay penceresini kabul ettikten sonra verilir. ADB için ayrı port ve onay gerekir.
+phone_sending_tv	Sending to TV…	TV'ye gönderiliyor…
+phone_opened_tv	Opened on TV	TV'de açıldı
+phone_tv_unreachable	Could not reach the TV	TV'ye ulaşılamadı
+phone_cinema_subtitle	Same accounts, same sources and the same Media3 player	Aynı hesaplar, aynı kaynaklar ve aynı Media3 oynatıcı
+phone_film_address	Film or HLS/DASH address	Film veya HLS/DASH adresi
+phone_film_name	Film name	Film adı
+phone_play	Play	Oynat
+phone_http_address	Enter an HTTP or HTTPS address.	HTTP veya HTTPS adres girin.
+phone_load_library	Load library	Kitaplığı yükle
+phone_cinema_note	Enter an address or open the library from your own add-ons.	Adres yazabilir veya kendi eklentilerinizin kitaplığını açabilirsiniz.
+phone_loading_library	Loading library…	Kitaplık yükleniyor…
+phone_library_failed	Could not load library	Kitaplık yüklenemedi
+phone_no_addon	No browsable add-on	Göz atılabilir eklenti yok
+phone_titles_subtitle	Titles selected from your own add-ons	Kendi eklentilerinizden seçilen başlıklar
+phone_empty	Empty	Boş
+phone_no_titles	No titles were found in this catalog.	Bu katalogda başlık bulunamadı.
+phone_finding_source	Finding source…	Kaynak aranıyor…
+phone_no_source	This title has no playable source	Bu başlığın oynatılabilir kaynağı yok
+phone_film_failed	Could not open film	Film açılamadı
+phone_connect_first	Find a television or connect by address first.	Önce televizyonu bulun veya adresle bağlanın.
+phone_remote_subtitle	TV remote · %1$s	TV kumandası · %1$s
+phone_up	Up	Yukarı
+phone_down	Down	Aşağı
+phone_left	Left	Sola
+phone_right	Right	Sağa
+phone_open_cinema_tv	Open Gen Cinema on TV	Gen Cinema'yı TV'de aç
+phone_open_setup_tv	Open TV setup	TV kurulumunu aç
+phone_remote_note	Keys use the phone’s ADB connection; the TV asks for key approval.	Tuşlar telefonun ADB bağlantısıyla gider; TV'de anahtar onayı gerekir.
+phone_sending_command	Sending TV command…	TV komutu gönderiliyor…
+phone_approve_adb	Approve the ADB key on the TV	TV'de ADB anahtarını onaylayın
+phone_command_sent	TV command sent	TV komutu gönderildi
+phone_command_failed	Could not send command	Komut gönderilemedi
+phone_adb_title	Set up with ADB	ADB ile kurulum
+phone_adb_subtitle	The phone’s own ADB client · TV approval required	Telefonun kendi ADB istemcisi · TV onayı gerekir
+phone_adb_port	ADB port	ADB portu
+phone_adb_command	ADB command (optional)	ADB komutu (isteğe bağlı)
+phone_apply_setup	Apply setup from phone	Kurulumu telefonla uygula
+phone_only_home	Home screen only	Yalnızca Ana ekran
+phone_only_keyboard	Gen keyboard only	Yalnızca Gen klavyesi
+phone_run_command	Run entered command	Yazılan komutu çalıştır
+phone_adb_note	For the first connection, enable network ADB on the TV and accept its key prompt. TLS wireless pairing is not supported in this beta; port 5555 is used.	İlk bağlantı için TV'de ağ ADB'sini etkinleştirin ve anahtar isteğini kabul edin. TLS kablosuz eşleştirme bu betada desteklenmez; port 5555 kullanılır.
+phone_tv_address_required	TV IP address is required.	TV IP adresi gerekli.
+phone_adb_connecting	Connecting ADB; waiting for key approval on the TV…	ADB bağlantısı kuruluyor; TV'de anahtar onayını bekleyin…
+phone_adb_empty	ADB command is empty	ADB komutu boş
+phone_adb_done	ADB completed\n%1$s	ADB tamamlandı\n%1$s
+phone_adb_failed	ADB connection failed	ADB bağlantısı başarısız
+phone_link_no_tv	No TV is connected	Bağlı TV yok
+phone_link_unknown_key	Unknown TV key	Bilinmeyen TV tuşu
+phone_link_adb_address	Valid ADB address required	Geçerli bir ADB adresi gerekli
+phone_link_connection	TV address, port and key are required	TV adresi, port ve anahtar gerekli
+phone_link_discovery	No TV answered. Open Gen TV OS on the TV and allow its accessibility service.	TV yanıt vermedi. Gen TV OS'u TV'de açın ve erişilebilirlik hizmetine izin verin.
+phone_link_http	TV: HTTP %1$d %2$s	TV: HTTP %1$d %2$s

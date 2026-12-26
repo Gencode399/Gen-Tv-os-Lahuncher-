@@ -2,6 +2,7 @@ package tv.gen.os.phone
 
 import android.util.Base64
 import org.json.JSONObject
+import tv.gen.os.R
 import tv.gen.os.core.Os
 import tv.gen.os.setup.Adb
 import tv.gen.os.system.Secrets
@@ -25,6 +26,7 @@ object PhoneLink {
     data class TV(val host: String, val port: Int, val token: String, val name: String)
 
     private fun preferences() = Os.app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
+    private fun tr(id: Int, vararg args: Any?): String = Os.app.getString(id, *args)
 
     var tv: TV?
         get() {
@@ -53,7 +55,7 @@ object PhoneLink {
     }
 
     fun rememberAdb(host: String, port: Int) {
-        require(host.isNotBlank() && port in 1..65535) { "Valid ADB address required" }
+        require(host.isNotBlank() && port in 1..65535) { tr(R.string.phone_link_adb_address) }
         preferences().edit().putString("adb.host", host.trim()).putInt("adb.port", port).apply()
     }
 
@@ -110,18 +112,18 @@ object PhoneLink {
                 return found
             }
         }
-        throw IOException("No TV answered. Open Gen TV OS on the TV and allow its accessibility service.")
+        throw IOException(tr(R.string.phone_link_discovery))
     }
 
     fun connect(host: String, port: Int, token: String, name: String = "Gen TV"): TV {
         val clean = host.trim().removePrefix("http://").removePrefix("https://").substringBefore('/')
-        require(clean.isNotEmpty() && port in 1..65535 && token.isNotBlank()) { "TV address, port and key are required" }
+        require(clean.isNotEmpty() && port in 1..65535 && token.isNotBlank()) { tr(R.string.phone_link_connection) }
         return TV(clean, port, token.trim(), name).also { tv = it }
     }
 
     /** Send a remote key through the phone's own ADB connection, never through the TV's shell. */
     fun sendKey(key: String, asking: () -> Unit) {
-        val target = tv ?: throw IOException("No TV is connected")
+        val target = tv ?: throw IOException(tr(R.string.phone_link_no_tv))
         val code = when (key) {
             "DPAD_UP" -> 19
             "DPAD_DOWN" -> 20
@@ -130,7 +132,7 @@ object PhoneLink {
             "ENTER" -> 66
             "BACK" -> 4
             "HOME" -> 3
-            else -> throw IOException("Unknown TV key")
+            else -> throw IOException(tr(R.string.phone_link_unknown_key))
         }
         val (savedHost, port) = adbAddress(target)
         val host = savedHost.ifEmpty { target.host }
@@ -157,7 +159,7 @@ object PhoneLink {
             }
             val code = connection.responseCode
             val text = (if (code in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw IOException("TV: HTTP $code $text")
+            if (code !in 200..299) throw IOException(tr(R.string.phone_link_http, code, text))
             return if (text.isBlank()) JSONObject() else JSONObject(text)
         } finally {
             connection.disconnect()
