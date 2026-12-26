@@ -255,13 +255,10 @@ press $HK 0; shot 38-home-key 4
 adb shell dumpsys accessibility | grep -i gen > "$OUT/accessibility.txt"
 adb shell dumpsys gfxinfo $P | head -30 > "$OUT/gfxinfo.txt"
 adb shell dumpsys meminfo $P | head -40 > "$OUT/meminfo.txt"
-# Memory: what Android allows by itself, and everything where the TV gave its permission.
+# Memory and device tuning now live in Gen OS Core; the old Boost screen is intentionally gone.
 prefs "$DONE$KEPT"
-sleep 6; adb shell am start -a android.settings.SETTINGS > /dev/null; sleep 3; go settings/boost; shot 60-boost 3
-key $OK; shot 61-boost-clean 3
-key $D $OK; shot 62-boost-ultra 4
-adb shell dumpsys package $P | grep -q 'WRITE_SECURE_SETTINGS: granted=true' && [ -n "$KEPT" ] && { key $D $D $OK; shot 63-boost-optimise 5; shot 63b-boost-optimised 50; }
-go control; key $D; shot 64-boost-tile 3
+sleep 6; adb shell am start -a android.settings.SETTINGS > /dev/null; sleep 3; go settings/core; shot 60-core 3
+go control; shot 64-control 3
 adb logcat -d -s GenCore | tail -20
 # Everything up to here must have worked. Folders come at the very end, see below.
 FOLDER="$DONE${M}home.folders\">folder:a&#9;Fun&#9;gen:cinema,gen:search</string>${M}home.order\">folder:a&#10;gen:settings</string>${M}home.wallpaper\">alpine</string>"

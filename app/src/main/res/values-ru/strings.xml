@@ -241,9 +241,6 @@
     <string name="blocked_apps">Заблокированные приложения</string>
     <string name="app_blocked">Это приложение заблокировано в вашем профиле.</string>
     <string name="audio_track">Звуковая дорожка</string>
-    <string name="boost_clean">Очистить память</string>
-    <string name="boost_ultra">Ультраочистка</string>
-    <string name="boost_optimise">Оптимизировать все приложения</string>
     <string name="caption_style">Стиль</string>
     <string name="cast">Актёры</string>
     <string name="continue_watching">Продолжить просмотр</string>

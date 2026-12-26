@@ -241,9 +241,6 @@
     <string name="blocked_apps">Gesperrte Apps</string>
     <string name="app_blocked">Diese App ist in deinem Profil gesperrt.</string>
     <string name="audio_track">Tonspur</string>
-    <string name="boost_clean">Speicher aufräumen</string>
-    <string name="boost_ultra">Ultra-Reinigung</string>
-    <string name="boost_optimise">Alle Apps optimieren</string>
     <string name="caption_style">Stil</string>
     <string name="cast">Besetzung</string>
     <string name="continue_watching">Weiterschauen</string>

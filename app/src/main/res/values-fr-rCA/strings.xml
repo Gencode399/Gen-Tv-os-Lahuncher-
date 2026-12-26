@@ -241,9 +241,6 @@
     <string name="blocked_apps">Apps bloquées</string>
     <string name="app_blocked">Cette app est bloquée dans votre profil.</string>
     <string name="audio_track">Piste audio</string>
-    <string name="boost_clean">Nettoyer la mémoire</string>
-    <string name="boost_ultra">Nettoyage ultra</string>
-    <string name="boost_optimise">Optimiser toutes les apps</string>
     <string name="caption_style">Style</string>
     <string name="cast">Distribution</string>
     <string name="continue_watching">Reprendre</string>

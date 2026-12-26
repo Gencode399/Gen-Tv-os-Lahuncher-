@@ -241,9 +241,6 @@
     <string name="blocked_apps">ブロックしたアプリ</string>
     <string name="app_blocked">このアプリはあなたのプロフィールではブロックされています。</string>
     <string name="audio_track">音声トラック</string>
-    <string name="boost_clean">メモリを解放</string>
-    <string name="boost_ultra">ウルトラクリーン</string>
-    <string name="boost_optimise">すべてのアプリを最適化</string>
     <string name="caption_style">スタイル</string>
     <string name="cast">キャスト</string>
     <string name="continue_watching">続きを見る</string>

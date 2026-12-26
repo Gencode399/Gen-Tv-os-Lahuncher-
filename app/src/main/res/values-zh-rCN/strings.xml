@@ -241,9 +241,6 @@
     <string name="blocked_apps">已屏蔽的应用</string>
     <string name="app_blocked">此应用在你的个人资料中已被屏蔽。</string>
     <string name="audio_track">音轨</string>
-    <string name="boost_clean">清理内存</string>
-    <string name="boost_ultra">极速清理</string>
-    <string name="boost_optimise">优化所有应用</string>
     <string name="caption_style">样式</string>
     <string name="cast">演员</string>
     <string name="continue_watching">继续观看</string>
