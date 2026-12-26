@@ -50,10 +50,10 @@ class HomeActivity : Activity() {
         fullscreen()
         stage = Stage(this) { recreate() }
         setContentView(stage)
-        if (Os.store[Prefs.setupDone]) {
-            stage.openHome()
-            route(intent)
-        } else stage.push(SetupPage(stage))
+        val setupDone = Os.store[Prefs.setupDone]
+        if (setupDone) stage.openHome() else stage.push(SetupPage(stage))
+        // A discovery request must still be answerable during first-run setup.
+        if (setupDone || intent?.getStringExtra(GO)?.startsWith("companion:") == true) route(intent)
         registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON))
     }
 
@@ -83,6 +83,12 @@ class HomeActivity : Activity() {
     override fun onNewIntent(i: Intent) {
         super.onNewIntent(i)
         setIntent(i)
+        val requested = i.getStringExtra(GO)
+        // Do not navigate Home first: the request belongs above whatever screen is in front.
+        if (requested?.startsWith("companion:") == true) {
+            route(i)
+            return
+        }
         if (!Os.store[Prefs.setupDone]) return
         // Twice in a row, like the double press on Apple's remote.
         val plain = !i.hasExtra(GO) || i.getStringExtra(GO).isNullOrEmpty()
@@ -102,6 +108,10 @@ class HomeActivity : Activity() {
     private fun route(i: Intent?) {
         val go = i?.getStringExtra(GO) ?: return
         i.removeExtra(GO)
+        if (go.startsWith("companion:")) {
+            tv.gen.os.system.CompanionService.ask(stage, go.substringAfter(':'))
+            return
+        }
         if (stage.guarded) return
         when {
             go == "search" -> stage.push(SearchPage(stage))
@@ -111,7 +121,6 @@ class HomeActivity : Activity() {
             go == "control" -> stage.openControl()
             go == "cinema" -> stage.openCinema()
             go == "access" -> stage.push(tv.gen.os.setup.AccessPage(stage))
-            go.startsWith("companion:") -> tv.gen.os.system.CompanionService.ask(stage, go.substringAfter(':'))
             go == "film" -> {
                 val url = i.getStringExtra(FILM_URL).orEmpty()
                 val title = i.getStringExtra(FILM_TITLE).orEmpty().take(200).ifEmpty { "Gen Cinema" }

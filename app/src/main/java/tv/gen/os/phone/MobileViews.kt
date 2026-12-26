@@ -46,7 +46,7 @@ fun Context.mobileText(text: String, size: Float = 18f, bold: Boolean = false, d
     TextView(this).apply {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        setTextColor(if (dim) 0xb8c8d0.toInt() else -1)
+        setTextColor(if (dim) 0xffb8c8d0.toInt() else -1)
         typeface = android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         includeFontPadding = false
     }
@@ -93,7 +93,7 @@ fun mobileInput(ctx: Context, hint: String, value: String = "", secret: Boolean 
         this.hint = hint
         setText(value)
         setTextColor(-1)
-        setHintTextColor(0x9fb8c4.toInt())
+        setHintTextColor(0xff9fb8c4.toInt())
         textSize = 17f
         setPadding(18.dp(ctx), 14.dp(ctx), 18.dp(ctx), 14.dp(ctx))
         background = GradientDrawable().apply {

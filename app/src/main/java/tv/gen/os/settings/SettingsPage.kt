@@ -36,13 +36,12 @@ import tv.gen.os.ui.Stage
 import tv.gen.os.ui.drawIn
 import tv.gen.os.ui.glyph
 import tv.gen.os.ui.screenRect
-import kotlin.math.roundToInt
 
 /** A settings screen as data. [rows] is evaluated again every time the screen becomes visible. */
 class Screen(val title: String, val icon: Int = 0, val note: String = "", val show: Show = Show.ICON, val rows: () -> List<Row>)
 
 /** What stands beside the rows: the screen's glyph or a live sample of what they change. */
-enum class Show { ICON, GLASS, ICONS, WALLPAPER, SAVER, CAPTIONS, MEMORY }
+enum class Show { ICON, GLASS, ICONS, WALLPAPER, SAVER, CAPTIONS }
 
 sealed interface Row {
     val note: String
@@ -236,23 +235,12 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
                 fill(tiles)
             }
             Show.CAPTIONS -> place(caption, 30, 200, 640, 310)
-            Show.MEMORY -> {
-                place(GlassPanel(ctx, scene, 230).apply {
-                    tint = 0x40101216
-                    blur = 16.u
-                    floats = true
-                }, 120, 60, 460, 460)
-                place(Gauge(ctx).also { gauge = it }, 120, 60, 460, 460)
-            }
             else -> Unit
         }
         renew()
     }
 
-    private var gauge: Gauge? = null
-
     fun renew() {
-        gauge?.read()
         if (show != Show.SAVER) wallpaper(Art.current())
         if (show == Show.CAPTIONS) tv.gen.os.cinema.Captions.current().let {
             it.dress(caption)
@@ -274,56 +262,6 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
     }
 
     fun wallpaper(id: String) = picture.show("w:$id") { Art.wallpaper(context, id) }
-
-    /** How full the memory of the TV is, as a ring that follows it. */
-    private class Gauge(ctx: android.content.Context) : View(ctx) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-        }
-        private val big = ctx.label("", 74, 700).paint.apply { textAlign = Paint.Align.CENTER }
-        private val small = ctx.label("", 25, 550).paint.apply { textAlign = Paint.Align.CENTER }
-        private var free = 0L
-        private val used = Spring(0f, 0.8f, 0.8f) { invalidate() }
-        private val again = object : Runnable {
-            override fun run() {
-                read()
-                postDelayed(this, 2000)
-            }
-        }
-
-        override fun onAttachedToWindow() {
-            super.onAttachedToWindow()
-            again.run()
-        }
-
-        override fun onDetachedFromWindow() {
-            removeCallbacks(again)
-            super.onDetachedFromWindow()
-        }
-
-        fun read() {
-            val (f, all) = tv.gen.os.core.Boost.memory()
-            free = f
-            used.to(1f - f.toFloat() / all.coerceAtLeast(1))
-            invalidate()
-        }
-
-        override fun onDraw(c: Canvas) {
-            val m = width / 2f
-            val r = m - 52.u
-            val u = used.value.coerceIn(0f, 1f)
-            p.strokeWidth = 26.u
-            p.color = white(0.18f)
-            c.drawArc(m - r, m - r, m + r, m + r, 135f, 270f, false, p)
-            p.color = if (u > 0.88f) 0xffff6b5e.toInt() else if (u > 0.76f) 0xffffc247.toInt() else 0xff5fd88f.toInt()
-            c.drawArc(m - r, m - r, m + r, m + r, 135f, 270f * u, false, p)
-            big.color = -1
-            c.drawText("${(u * 100).roundToInt()}%", m, m + 18.u, big)
-            small.color = white(0.75f)
-            c.drawText(context.getString(R.string.boost_free, tv.gen.os.core.Boost.size(free)), m, m + 62.u, small)
-        }
-    }
 
     /** Tall slices of the scenes side by side, like the picture beside Apple's screen saver settings. */
     private class Strips(ctx: android.content.Context) : View(ctx) {

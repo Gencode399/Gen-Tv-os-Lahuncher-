@@ -21,6 +21,7 @@ import tv.gen.os.cinema.Title
 import tv.gen.os.cinema.Watch
 import tv.gen.os.core.Os
 import tv.gen.os.core.Ui
+import tv.gen.os.glass.Glass
 import tv.gen.os.glass.GlassScene
 import tv.gen.os.setup.Adb
 import tv.gen.os.ui.Wordmark
@@ -80,6 +81,12 @@ class PhoneActivity : Activity() {
         adbHost = null
         adbPort = null
         adbCommand = null
+        // A new screen must not refract the previous screen's cached snapshot.
+        body.post {
+            scene.touch()
+            scene.invalidate()
+            Glass.sync()
+        }
     }
 
     private fun heading(title: String, subtitle: String = "") {
