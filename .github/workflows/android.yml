@@ -5,6 +5,11 @@ on:
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Draft release tag to receive the TV debug APK"
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -55,6 +60,11 @@ jobs:
       - name: Return debug APK
         if: github.event_name == 'workflow_dispatch'
         run: tools/return.sh apk app/build/outputs/apk/tv/debug/app-tv-debug.apk
+      - name: Upload debug APK release
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" app/build/outputs/apk/tv/debug/app-tv-debug.apk --clobber
       - uses: actions/upload-artifact@v5
         with: { name: gen-tv-os-debug, path: app/build/outputs/apk/tv/debug/app-tv-debug.apk }
       - uses: actions/upload-artifact@v5
