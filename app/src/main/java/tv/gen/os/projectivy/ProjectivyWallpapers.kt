@@ -386,27 +386,31 @@ object ProjectivyWallpapers {
         }
     }
 
-    private fun stream(context: Context, uri: Uri): Bitmap? = try {
-        val input = context.contentResolver.openInputStream(uri) ?: return null
-        input.use { decode(it) }
-    } catch (_: Exception) {
-        null
+    private fun stream(context: Context, uri: Uri): Bitmap? {
+        return try {
+            val input = context.contentResolver.openInputStream(uri) ?: return null
+            input.use { decode(it) }
+        } catch (_: Exception) {
+            null
+        }
     }
 
-    private fun resource(context: Context, uri: Uri): Bitmap? = try {
-        val authority = uri.authority ?: return null
-        val parts = uri.pathSegments
-        val resources = context.createPackageContext(authority, 0).resources
-        if (parts.size in 1..2) {
-            val numericId = parts.last().toIntOrNull()
-            if (numericId != null) return drawable(resources.getDrawable(numericId, null))
+    private fun resource(context: Context, uri: Uri): Bitmap? {
+        return try {
+            val authority = uri.authority ?: return null
+            val parts = uri.pathSegments
+            val resources = context.createPackageContext(authority, 0).resources
+            if (parts.size in 1..2) {
+                val numericId = parts.last().toIntOrNull()
+                if (numericId != null) return drawable(resources.getDrawable(numericId, null))
+            }
+            if (parts.size != 2) return stream(context, uri)
+            val id = resources.getIdentifier(parts[1], parts[0], authority)
+            if (id == 0) return null
+            drawable(resources.getDrawable(id, null))
+        } catch (_: Exception) {
+            null
         }
-        if (parts.size != 2) return stream(context, uri)
-        val id = resources.getIdentifier(parts[1], parts[0], authority)
-        if (id == 0) return null
-        drawable(resources.getDrawable(id, null))
-    } catch (_: Exception) {
-        null
     }
 
     private fun color(value: String): Bitmap? = try {

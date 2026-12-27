@@ -183,7 +183,7 @@ object StoreInstaller {
                 if ((expectedSize > 0 && length > expectedSize) || length > GenStore.MAX_APK_BYTES) {
                     throw IOException("APK is too large")
                 }
-                c.inputStream().buffered().use { input ->
+                c.inputStream.buffered().use { input ->
                     destination.outputStream().buffered().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         var total = 0L

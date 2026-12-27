@@ -199,7 +199,7 @@ object GenStore {
             val fileName = uri.path.substringAfterLast('/')
             // Repo files are named <application id>_<version code>.apk. Do not follow a
             // similarly named asset belonging to another package.
-            if (!fileName.startsWith("$packageName_", ignoreCase = true)) return@forEach
+            if (!fileName.startsWith("${packageName}_", ignoreCase = true)) return@forEach
             out += StoreApk(uri.toString(), fileName = fileName)
         }
         return out.distinctBy { it.url }

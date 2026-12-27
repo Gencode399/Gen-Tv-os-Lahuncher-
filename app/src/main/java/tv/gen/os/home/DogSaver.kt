@@ -83,7 +83,8 @@ class DogSaverView(ctx: Context) : View(ctx) {
 
     private fun oval(c: Canvas, x: Float, y: Float, w: Float, h: Float, color: Int) {
         fill.color = color
-        c.drawOval(box.set(x, y, x + w, y + h), fill)
+        box.set(x, y, x + w, y + h)
+        c.drawOval(box, fill)
     }
 
     private fun rect(c: Canvas, x: Float, y: Float, w: Float, h: Float, color: Int) {
@@ -93,7 +94,8 @@ class DogSaverView(ctx: Context) : View(ctx) {
 
     private fun round(c: Canvas, x: Float, y: Float, w: Float, h: Float, radius: Float, color: Int) {
         fill.color = color
-        c.drawRoundRect(box.set(x, y, x + w, y + h), radius, radius, fill)
+        box.set(x, y, x + w, y + h)
+        c.drawRoundRect(box, radius, radius, fill)
     }
 
     private fun line(c: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, color: Int, width: Float) {
