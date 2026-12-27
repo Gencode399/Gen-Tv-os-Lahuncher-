@@ -48,7 +48,6 @@
     <string name="reset">Resetează</string>
     <string name="resolution">Rezoluție</string>
     <string name="resume_short">Continuă</string>
-    <string name="screen_saver">Screensaver</string>
     <string name="search">Caută</string>
     <string name="settings">Setări</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Accesează</string>
     <string name="key_next">Înainte</string>
     <string name="key_send">Trimite</string>
+    <string name="gen_dream">Ecran de protecție</string>
 </resources>

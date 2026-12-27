@@ -48,7 +48,6 @@
     <string name="reset">Resetovat</string>
     <string name="resolution">Rozlišení</string>
     <string name="resume_short">Pokračovat</string>
-    <string name="screen_saver">Spořič obrazovky</string>
     <string name="search">Hledat</string>
     <string name="settings">Nastavení</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Přejít</string>
     <string name="key_next">Další</string>
     <string name="key_send">Odeslat</string>
+    <string name="gen_dream">Spořič obrazovky</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Berrezarri</string>
     <string name="resolution">Bereizmena</string>
     <string name="resume_short">Egin aurrera</string>
-    <string name="screen_saver">Pantaila-babeslea</string>
     <string name="search">Bilatu</string>
     <string name="settings">Ezarpenak</string>
     <string name="shift">Maius</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Joan</string>
     <string name="key_next">Hurrengoa</string>
     <string name="key_send">Bidali</string>
+    <string name="gen_dream">Pantaila-babeslea</string>
 </resources>

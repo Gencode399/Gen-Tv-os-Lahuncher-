@@ -48,7 +48,6 @@
     <string name="reset">ରିସେଟ କରନ୍ତୁ</string>
     <string name="resolution">ରିଜୋଲ୍ୟୁସନ୍</string>
     <string name="resume_short">ଜାରି ରଖନ୍ତୁ</string>
-    <string name="screen_saver">ସ୍କ୍ରିନ୍‌ ସେଭର୍‌</string>
     <string name="search">ସର୍ଚ୍ଚ କରନ୍ତୁ</string>
     <string name="settings">ସେଟିଂସ</string>
     <string name="shift">ଶିଫ୍ଟ</string>
@@ -69,4 +68,5 @@
     <string name="key_go">ଯାଆନ୍ତୁ</string>
     <string name="key_next">ପରବର୍ତ୍ତୀ</string>
     <string name="key_send">ପଠାନ୍ତୁ</string>
+    <string name="gen_dream">ସ୍କ୍ରିନ୍‌ ସେଭର୍‌</string>
 </resources>

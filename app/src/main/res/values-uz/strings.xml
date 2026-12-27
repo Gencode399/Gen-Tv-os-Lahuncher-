@@ -48,7 +48,6 @@
     <string name="reset">Asliga qaytarish</string>
     <string name="resolution">Tasvir aniqligi</string>
     <string name="resume_short">Davom etish</string>
-    <string name="screen_saver">Ekran lavhasi</string>
     <string name="search">Qidirish</string>
     <string name="settings">Sozlamalar</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Tanlash</string>
     <string name="key_next">Keyingisi</string>
     <string name="key_send">Yuborish</string>
+    <string name="gen_dream">Ekran lavhasi</string>
 </resources>

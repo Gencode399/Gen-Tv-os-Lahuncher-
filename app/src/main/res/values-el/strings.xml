@@ -48,7 +48,6 @@
     <string name="reset">Επαναφορά</string>
     <string name="resolution">Ανάλυση</string>
     <string name="resume_short">Συνέχεια</string>
-    <string name="screen_saver">Προφύλαξη οθόνης</string>
     <string name="search">Αναζήτηση</string>
     <string name="settings">Ρυθμίσεις</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Μετάβαση</string>
     <string name="key_next">Επόμενο</string>
     <string name="key_send">Αποστολή</string>
+    <string name="gen_dream">Προφύλαξη οθόνης</string>
 </resources>

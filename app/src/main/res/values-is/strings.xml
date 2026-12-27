@@ -48,7 +48,6 @@
     <string name="reset">Endurstilla</string>
     <string name="resolution">Upplausn</string>
     <string name="resume_short">Áfram</string>
-    <string name="screen_saver">Skjávari</string>
     <string name="search">Leita</string>
     <string name="settings">Stillingar</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Áfram</string>
     <string name="key_next">Næsta</string>
     <string name="key_send">Senda</string>
+    <string name="gen_dream">Skjávari</string>
 </resources>

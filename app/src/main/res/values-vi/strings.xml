@@ -48,7 +48,6 @@
     <string name="reset">Đặt lại</string>
     <string name="resolution">Độ phân giải</string>
     <string name="resume_short">Tiếp tục</string>
-    <string name="screen_saver">Trình bảo vệ màn hình</string>
     <string name="search">Tìm kiếm</string>
     <string name="settings">Cài đặt</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Đến</string>
     <string name="key_next">Tiếp theo</string>
     <string name="key_send">Gửi</string>
+    <string name="gen_dream">Trình bảo vệ màn hình</string>
 </resources>

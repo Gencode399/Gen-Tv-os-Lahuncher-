@@ -48,7 +48,6 @@
     <string name="reset">Stel terug</string>
     <string name="resolution">Resolusie</string>
     <string name="resume_short">Gaan voort</string>
-    <string name="screen_saver">Sluimerskerm</string>
     <string name="search">Soek</string>
     <string name="settings">Instellings</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Gaan</string>
     <string name="key_next">Volgende</string>
     <string name="key_send">Stuur</string>
+    <string name="gen_dream">Sluimerskerm</string>
 </resources>

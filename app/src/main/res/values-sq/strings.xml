@@ -48,7 +48,6 @@
     <string name="reset">Rivendos</string>
     <string name="resolution">Rezolucioni</string>
     <string name="resume_short">Vazhdo</string>
-    <string name="screen_saver">Mbrojtësi i ekranit</string>
     <string name="search">Kërko</string>
     <string name="settings">Cilësimet</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Shko</string>
     <string name="key_next">Para</string>
     <string name="key_send">Dërgo</string>
+    <string name="gen_dream">Mbrojtësi i ekranit</string>
 </resources>

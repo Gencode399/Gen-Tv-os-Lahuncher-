@@ -48,7 +48,6 @@
     <string name="reset">Զրոյացնել</string>
     <string name="resolution">Լուծաչափ</string>
     <string name="resume_short">Շարունակել</string>
-    <string name="screen_saver">Էկրանապահ</string>
     <string name="search">Որոնել</string>
     <string name="settings">Կարգավորումներ</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Առաջ</string>
     <string name="key_next">Հաջորդ</string>
     <string name="key_send">Ուղարկել</string>
+    <string name="gen_dream">Էկրանապահ</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Reimposta</string>
     <string name="resolution">Risoluzione</string>
     <string name="resume_short">Continua</string>
-    <string name="screen_saver">Salvaschermo</string>
     <string name="search">Cerca</string>
     <string name="settings">Impostazioni</string>
     <string name="shift">Maiuscolo</string>
@@ -254,4 +253,5 @@
     <string name="sources">Sorgenti</string>
     <string name="speech">Migliora dialoghi</string>
     <string name="speed">Velocità</string>
+    <string name="gen_dream">Salvaschermo</string>
 </resources>

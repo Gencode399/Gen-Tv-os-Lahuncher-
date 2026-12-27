@@ -48,7 +48,6 @@
     <string name="reset">איפוס</string>
     <string name="resolution">רזולוציה</string>
     <string name="resume_short">המשך</string>
-    <string name="screen_saver">שומר מסך</string>
     <string name="search">חיפוש</string>
     <string name="settings">הגדרות</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">התחלה</string>
     <string name="key_next">הבא</string>
     <string name="key_send">שליחה</string>
+    <string name="gen_dream">שומר מסך</string>
 </resources>

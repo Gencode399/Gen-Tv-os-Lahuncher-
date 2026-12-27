@@ -48,7 +48,6 @@
     <string name="reset">Скінуць</string>
     <string name="resolution">Раздзяляльнасць</string>
     <string name="resume_short">Працягнуць</string>
-    <string name="screen_saver">Экранная застаўка</string>
     <string name="search">Пошук</string>
     <string name="settings">Налады</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Пачаць</string>
     <string name="key_next">Далей</string>
     <string name="key_send">Адправіць</string>
+    <string name="gen_dream">Экранная застаўка</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Сбросить</string>
     <string name="resolution">Разрешение</string>
     <string name="resume_short">Продолжить</string>
-    <string name="screen_saver">Заставка</string>
     <string name="search">Поиск</string>
     <string name="settings">Настройки</string>
     <string name="shift">Клавиша смены регистра</string>
@@ -254,4 +253,5 @@
     <string name="sources">Источники</string>
     <string name="speech">Усилить диалоги</string>
     <string name="speed">Скорость</string>
+    <string name="gen_dream">Заставка</string>
 </resources>

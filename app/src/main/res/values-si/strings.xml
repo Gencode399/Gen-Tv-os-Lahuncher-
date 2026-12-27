@@ -48,7 +48,6 @@
     <string name="reset">යළි පිහිටුවන්න</string>
     <string name="resolution">විභේදනය</string>
     <string name="resume_short">ඉදිරියට යන්න</string>
-    <string name="screen_saver">තිර සුරැකුම</string>
     <string name="search">සෙවීම</string>
     <string name="settings">සැකසීම්</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">යන්න</string>
     <string name="key_next">මීලඟ</string>
     <string name="key_send">යවන්න</string>
+    <string name="gen_dream">තිර සුරැකුම</string>
 </resources>

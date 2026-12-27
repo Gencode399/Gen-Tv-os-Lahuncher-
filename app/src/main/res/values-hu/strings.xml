@@ -48,7 +48,6 @@
     <string name="reset">Alaphelyzet</string>
     <string name="resolution">Felbontás</string>
     <string name="resume_short">Tovább</string>
-    <string name="screen_saver">Képernyőkímélő</string>
     <string name="search">Keresés</string>
     <string name="settings">Beállítások</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Ugrás</string>
     <string name="key_next">Tovább</string>
     <string name="key_send">Küldés</string>
+    <string name="gen_dream">Képernyőkímélő</string>
 </resources>

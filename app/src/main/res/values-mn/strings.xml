@@ -48,7 +48,6 @@
     <string name="reset">Шинэчлэх</string>
     <string name="resolution">Нягтрал</string>
     <string name="resume_short">Үргэлжлүүлэх</string>
-    <string name="screen_saver">Дэлгэц амраагч</string>
     <string name="search">Хайх</string>
     <string name="settings">Тохиргоо</string>
     <string name="shift">Шифт</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Очих</string>
     <string name="key_next">Дараах</string>
     <string name="key_send">Илгээх</string>
+    <string name="gen_dream">Дэлгэц амраагч</string>
 </resources>

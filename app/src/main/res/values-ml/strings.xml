@@ -48,7 +48,6 @@
     <string name="reset">റീസെറ്റ് ചെയ്യുക</string>
     <string name="resolution">റെസല്യൂഷൻ</string>
     <string name="resume_short">തുടരുക</string>
-    <string name="screen_saver">സ്ക്രീൻ സേവർ</string>
     <string name="search">തിരയുക</string>
     <string name="settings">ക്രമീകരണം</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">പോവുക</string>
     <string name="key_next">അടുത്തത്</string>
     <string name="key_send">അയയ്‌ക്കുക</string>
+    <string name="gen_dream">സ്ക്രീൻ സേവർ</string>
 </resources>

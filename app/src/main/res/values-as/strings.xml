@@ -48,7 +48,6 @@
     <string name="reset">ৰিছেট কৰক</string>
     <string name="resolution">ৰিজ’লিউশ্বন</string>
     <string name="resume_short">অব্যাহত ৰাখক</string>
-    <string name="screen_saver">স্ক্ৰীন ছেভাৰ</string>
     <string name="search">সন্ধান কৰক</string>
     <string name="settings">ছেটিংসমূহ</string>
     <string name="shift">শ্বিফ্ট</string>
@@ -69,4 +68,5 @@
     <string name="key_go">যাওক</string>
     <string name="key_next">পৰৱৰ্তী</string>
     <string name="key_send">পঠিয়াওক</string>
+    <string name="gen_dream">স্ক্ৰীন ছেভাৰ</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Resetten</string>
     <string name="resolution">Resolutie</string>
     <string name="resume_short">Doorgaan</string>
-    <string name="screen_saver">Screensaver</string>
     <string name="search">Zoeken</string>
     <string name="settings">Instellingen</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Ga</string>
     <string name="key_next">Volgende</string>
     <string name="key_send">Verzenden</string>
+    <string name="gen_dream">Screensaver</string>
 </resources>

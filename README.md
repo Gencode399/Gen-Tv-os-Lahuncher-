@@ -38,17 +38,17 @@ If frames keep lagging, it first switches to a lighter engine; your chosen appea
 
 ## Permissions in one go
 
-The TV's own **Settings > Permissions** flow connects to the TV's ADB service over `127.0.0.1:5555`. The phone companion can apply the same protected settings by connecting to the TV's network ADB service with its own client; the TV only approves the phone's key request. Protected settings, default home screen, accessibility service, keyboard, Do Not Disturb, screen saver, and installing updates are configured through these paths. On TVs that only offer debugging via cable or TLS pairing, the phone's network ADB path can't be used; the manual steps on the TV can be used. TLS wireless pairing is not supported.
+The TV's own **Settings > Permissions** flow connects to the TV's ADB service over `127.0.0.1:5555`. The phone companion can apply the same protected settings by connecting to the TV's network ADB service with its own client; the TV only approves the phone's key request. Protected settings, default home screen, accessibility service, keyboard, Do Not Disturb, Gen Dream, and installing updates are configured through these paths. On TVs that only offer debugging via cable or TLS pairing, the phone's network ADB path can't be used; the manual steps on the TV can be used. TLS wireless pairing is not supported.
 
 ## Phone companion
 
-The same Gen OS Core, Gen Cinema sources, Media3 player, and Liquid Glass engines exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. The companion is rebuilt around Apple TV iPhone-style **Home**, **Gen TV**, **Store**, **Library**, and **Search** tabs, with poster rows, title/episode details, and touch player controls. **Store** is Gen's original GitHub + F-Droid catalog: it opens official project and release pages, and never downloads or installs an APK. **Library** and **Search** use the same Stremio, Nuvio, Jellyfin, Emby, and Plex account synchronization as the TV. All five destinations, including Search, live in one floating Liquid dock. Large lists are created only for the visible window, and frame pacing adapts glass cost while scrolling or animating without keeping the renderer awake at idle. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
+The same Gen OS Core, Gen Cinema sources, Media3 player, and Liquid Glass engines exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. The companion is rebuilt around Apple TV iPhone-style **Home**, **Gen TV**, **Library**, and **Search** tabs, with poster rows, title/episode details, and touch player controls. **Library** and **Search** use the same Stremio, Nuvio, Jellyfin, Emby, and Plex account synchronization as the TV. All four destinations, including Search, live in one floating Liquid dock; the phone has no Store or APK installation destination. Large lists are created only for the visible window, and frame pacing adapts glass cost while scrolling or animating without keeping the renderer awake at idle. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
 
 The phone can open Gen Cinema, play a direct HLS/DASH or movie address, use the TV remote, and do the ADB setup through its own connection. The confirmation window on the TV also opens over other apps via the accessibility service; if the service is off, it falls back to Gen TV OS's own window. Network ADB and the TV's key approval are required; TLS wireless pairing is not supported in this beta.
 
 ## Gen Store
 
-The TV and phone include an original **Gen Store** catalog backed by GitHub repository search and the F-Droid search API. Results are bounded, searchable by source, and open only the official GitHub or F-Droid project page (plus GitHub releases). Gen Store does not fetch APKs, offer a download button, or install packages. A small curated catalog remains available when a public API is unreachable.
+The TV includes an original **Gen Store** catalog backed by GitHub repository search and the F-Droid search API. Results are bounded and searchable by source, category, and keyword. GitHub installs use an official release APK with its advertised size and SHA-256 checked before installation. F-Droid installs use the official package page and signed signer metadata; the downloaded package name and signing certificate are checked before installation. Android always asks for the user's approval. A small curated catalog remains available when a public API is unreachable. The phone companion does not include Gen Store.
 
 ## Keyboard
 
@@ -77,13 +77,21 @@ On every push, GitHub Actions runs tests, builds the TV and phone APKs; navigate
 | Icons | Colored, dark, translucent, monochrome; corner radius, names, focus effect and size |
 | Wallpaper | 12 scenes; hourly, daily, or daylight-based changes; blur, dimming |
 | Home Screen | Folders, column count, Dock glass, clock, hidden apps |
-| Screen saver | Scene selection, mixed order, clock and place name |
+| Gen Dream | Scene selection, original dog animation, mixed order, clock and place name |
 
 The most used ones are in Control Center's **Appearance** tab. Pressing the Home key twice opens the app switcher. Since Android doesn't give home screens apps' screenshots, cards use the app's own artwork.
 
 ## Wallpapers
 
-The images were generated with AI for this project, then upscaled to 7680 x 4320 with Real-ESRGAN (`tools/upscale.py`, `wallpapers.yml`). The home screen uses the 4K copy. On devices that render the interface at 4K, the screen saver flies into the 8K image. Sources are in `design/wallpapers`, results in `app/src/main/assets/wallpapers`.
+The images were generated with AI for this project, then upscaled to 7680 x 4320 with Real-ESRGAN (`tools/upscale.py`, `wallpapers.yml`). The home screen uses the 4K copy. On devices that render the interface at 4K, Gen Dream flies into the 8K image. Sources are in `design/wallpapers`, results in `app/src/main/assets/wallpapers`.
+
+## Gen Dream and Projectivy plugins
+
+**Gen Dream** is the project's own fullscreen Android screen saver, available from **Settings > Gen Dream**. It can use Gen's scenes or an installed Projectivy Launcher **Wallpaper Provider** (API v1). **Screensaver style** also offers an original golden-dog animation drawn entirely with Android Canvas primitives: it works offline, uses no third-party character or media assets, and respects Reduce motion. Provider lists are read through the official AIDL contract, and a provider's own settings activity opens in its package. Image, drawable, color, and the first frame of an animated drawable are supported; video and Lottie renderers are not included yet. A failed or empty provider response falls back to Gen's scenes.
+
+While Gen Dream is active it also accepts the Projectivy update action for the selected provider, with a provider-ID check and a short refresh limit. A provider that addresses that broadcast only to Projectivy does not deliver it to Gen; in that case the provider's `itemsCacheDurationMillis` remains the refresh mechanism. Cache refreshes and failure retries use monotonic time with a one-minute minimum; update broadcasts have a separate throttle. Returning from a provider's settings activity requests a fresh list. Saved provider and icon-pack choices are validated off the UI thread when their screens or Gen Dream resume. Package changes invalidate cached artwork and refresh provider metadata; removing a provider or icon pack clears its saved selection.
+
+Installed Android/Projectivy **icon packs** can be selected under **Settings > Icons > Icon pack**. Gen reads the pack's `appfilter.xml` and drawables on the device; it does not bundle third-party artwork. Apps without a matching mapping keep their own icons.
 
 ## Touch screen
 

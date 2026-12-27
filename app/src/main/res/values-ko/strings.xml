@@ -48,7 +48,6 @@
     <string name="reset">재설정</string>
     <string name="resolution">해상도</string>
     <string name="resume_short">계속</string>
-    <string name="screen_saver">화면 보호기</string>
     <string name="search">검색</string>
     <string name="settings">설정</string>
     <string name="shift">Shift 키</string>
@@ -254,4 +253,5 @@
     <string name="sources">소스</string>
     <string name="speech">대화 강화</string>
     <string name="speed">속도</string>
+    <string name="gen_dream">화면 보호기</string>
 </resources>

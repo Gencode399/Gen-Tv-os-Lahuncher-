@@ -26,6 +26,11 @@ import tv.gen.os.glass.Glass
 import tv.gen.os.glass.Tier
 import tv.gen.os.home.Art
 import tv.gen.os.home.Saver
+import tv.gen.os.projectivy.ProjectivyIconPack
+import tv.gen.os.projectivy.ProjectivyIconPacks
+import tv.gen.os.projectivy.ProjectivyProvider
+import tv.gen.os.projectivy.ProjectivyWallpaper
+import tv.gen.os.projectivy.ProjectivyWallpapers
 import tv.gen.os.setup.Access
 import tv.gen.os.setup.AccessPage
 import tv.gen.os.system.PinVault
@@ -67,7 +72,7 @@ class Catalog(private val stage: Stage) {
             add(Row.Link(s(R.string.home_screen)) { home() })
             add(Row.Link(s(R.string.control_center)) { control() })
             add(Row.Link(s(R.string.video_audio)) { media() })
-            add(Row.Link(s(R.string.screen_saver)) { saver() })
+            add(Row.Link(s(R.string.gen_dream)) { saver() })
             add(Row.Link(s(R.string.accessibility)) { accessibility() })
             add(Row.Link(s(R.string.apps)) { apps() })
             if (Os.profiles.current.cinema) add(Row.Link(s(R.string.cinema)) { cinema() })
@@ -366,16 +371,107 @@ class Catalog(private val stage: Stage) {
         }
     }
 
-    private fun icons() = Screen(s(R.string.icons), show = Show.ICONS) {
-        fun tint(i: Int) = s(R.string.color) + " ${i + 1}"
-        buildList {
-            add(choice(R.string.icon_style, Prefs.iconStyle, options = listOf("color", "dark", "clear", "tinted").map { it to s(Looks.icon(it)) }, show = Show.ICONS))
-            if (store[Prefs.iconStyle] == "tinted") add(Row.Slide(s(R.string.color), Prefs.iconTint, 0..tv.gen.os.home.AppTile.TINTS.size - 1, 1, name = { "${it + 1}" }))
-            add(Row.Slide(s(R.string.corners), Prefs.iconCorner, 5..50, 3))
-            add(choice(R.string.icon_names, Prefs.iconNames, options = listOf("focus" to s(R.string.when_focused), "always" to s(R.string.always), "never" to s(R.string.never)), show = Show.ICONS))
-            add(Row.Header(s(R.string.focus)))
-            add(choice(R.string.focus_style, Prefs.focusStyle, options = listOf("lift" to s(R.string.focus_lift), "glow" to s(R.string.focus_glow), "ring" to s(R.string.focus_ring)), show = Show.ICONS))
-            add(Row.Slide(s(R.string.focus_size), Prefs.focusLift, 0..200, 20))
+    private fun icons(): Screen {
+        var selectedPack = ProjectivyIconPacks.stored(ctx)
+        var loaded = false
+        var loading = false
+        var generation = 0
+        fun load() {
+            if (loaded || loading) return
+            loading = true
+            val request = ++generation
+            // PackageManager validation belongs on a worker; the fast stored value stays visible
+            // until this scan finishes and the rows are rebuilt.
+            Os.async({ ProjectivyIconPacks.selected(ctx) }) { result ->
+                if (request != generation) return@async
+                loading = false
+                loaded = true
+                if (result.isSuccess) selectedPack = result.getOrNull()
+                stage.changed()
+            }
+        }
+        fun reload() {
+            generation++
+            loaded = false
+            loading = false
+            selectedPack = ProjectivyIconPacks.stored(ctx)
+            load()
+        }
+        return Screen(s(R.string.icons), show = Show.ICONS, onResume = { reload() }) {
+            if (!loaded && !loading) load()
+            buildList {
+                add(Row.Link(s(R.string.icon_pack), selectedPack?.name ?: s(R.string.icon_pack_none), s(R.string.icon_pack_note)) { iconPacks() })
+                add(choice(R.string.icon_style, Prefs.iconStyle, options = listOf("color", "dark", "clear", "tinted").map { it to s(Looks.icon(it)) }, show = Show.ICONS))
+                if (store[Prefs.iconStyle] == "tinted") add(Row.Slide(s(R.string.color), Prefs.iconTint, 0..tv.gen.os.home.AppTile.TINTS.size - 1, 1, name = { "${it + 1}" }))
+                add(Row.Slide(s(R.string.corners), Prefs.iconCorner, 5..50, 3))
+                add(choice(R.string.icon_names, Prefs.iconNames, options = listOf("focus" to s(R.string.when_focused), "always" to s(R.string.always), "never" to s(R.string.never)), show = Show.ICONS))
+                add(Row.Header(s(R.string.focus)))
+                add(choice(R.string.focus_style, Prefs.focusStyle, options = listOf("lift" to s(R.string.focus_lift), "glow" to s(R.string.focus_glow), "ring" to s(R.string.focus_ring)), show = Show.ICONS))
+                add(Row.Slide(s(R.string.focus_size), Prefs.focusLift, 0..200, 20))
+            }
+        }
+    }
+
+    private fun iconPacks(): Screen {
+        var current = ProjectivyIconPacks.stored(ctx)?.packageName.orEmpty()
+        var packs = emptyList<ProjectivyIconPack>()
+        var loaded = false
+        var loading = false
+        var failed = false
+        var generation = 0
+        fun load() {
+            if (loaded || loading) return
+            loading = true
+            val request = ++generation
+            Os.async({ ProjectivyIconPacks.installed(ctx) }) { result ->
+                if (request != generation) return@async
+                loading = false
+                loaded = true
+                failed = result.isFailure
+                result.onSuccess { packs = it }
+                if (!failed && current.isNotEmpty() && packs.none { it.packageName == current }) {
+                    store[Prefs.homeIconPack] = ""
+                    current = ""
+                    ProjectivyIconPacks.clearCache()
+                    Os.apps.reload()
+                }
+                stage.changed()
+            }
+        }
+        fun reload() {
+            // Invalidate an older scan before asking for a fresh list after returning to Android.
+            current = ProjectivyIconPacks.stored(ctx)?.packageName.orEmpty()
+            generation++
+            loaded = false
+            loading = false
+            failed = false
+            load()
+        }
+        return Screen(s(R.string.icon_pack), show = Show.ICONS, note = s(R.string.icon_pack_note), onResume = { reload() }) {
+            if (!loaded && !loading) load()
+            buildList {
+                add(Row.Pick(s(R.string.icon_pack_none), current.isEmpty()) {
+                    current = ""
+                    store[Prefs.homeIconPack] = ""
+                    ProjectivyIconPacks.clearCache()
+                    Os.apps.reload()
+                })
+                when {
+                    !loaded -> add(Row.Act(s(R.string.loading), note = s(R.string.icon_pack_note)) {})
+                    failed -> add(Row.Act(s(R.string.icon_pack_empty), note = s(R.string.icon_pack_note)) {})
+                    else -> {
+                        packs.forEach { pack ->
+                            add(Row.Pick(pack.name, current == pack.packageName) {
+                                current = pack.packageName
+                                store[Prefs.homeIconPack] = pack.packageName
+                                ProjectivyIconPacks.clearCache(pack.packageName)
+                                Os.apps.reload()
+                            })
+                        }
+                        if (packs.isEmpty()) add(Row.Act(s(R.string.icon_pack_empty), note = s(R.string.icon_pack_note)) {})
+                    }
+                }
+            }
         }
     }
 
@@ -434,20 +530,140 @@ class Catalog(private val stage: Stage) {
         )
     }
 
-    private fun saver() = Screen(s(R.string.screen_saver), note = s(R.string.saver_note), show = Show.SAVER) {
-        listOf(
-            Row.Act(s(R.string.start_now)) { stage.show(Saver(ctx)) },
-            choice(R.string.start_after, Prefs.saverAfter, options = listOf(0 to s(R.string.never), 2 to s(R.string.minutes, 2), 5 to s(R.string.minutes, 5), 10 to s(R.string.minutes, 10), 30 to s(R.string.minutes, 30))),
-            Row.Toggle(s(R.string.show_clock), Prefs.saverClock),
-            Row.Toggle(s(R.string.show_place), Prefs.saverPlace),
-            Row.Toggle(s(R.string.shuffle), Prefs.saverShuffle, s(R.string.shuffle_note)),
-            Row.Header(s(R.string.scenes)),
-        ) + Art.WALLPAPERS.map { id ->
-            val on = store[Prefs.saverScenes].split(',').filter { it in Art.WALLPAPERS }.ifEmpty { Art.WALLPAPERS }
-            Row.Pick(Art.nameOf(ctx, id), id in on) {
-                val now = if (id in on) on - id else on + id
-                // At least one scene stays; all of them is stored as nothing.
-                if (now.isNotEmpty()) store[Prefs.saverScenes] = if (now.size == Art.WALLPAPERS.size) "" else Art.WALLPAPERS.filter { it in now }.joinToString(",")
+    private fun saver(): Screen {
+        var providers = emptyList<ProjectivyProvider>()
+        var providersLoaded = false
+        var providersLoading = false
+        var providersFailed = false
+        var generation = 0
+        fun loadProviders() {
+            if (providersLoaded || providersLoading) return
+            providersLoading = true
+            val request = ++generation
+            Os.async({ ProjectivyWallpapers.installed(ctx) }) { result ->
+                if (request != generation) return@async
+                providersLoading = false
+                providersLoaded = true
+                providersFailed = result.isFailure
+                result.onSuccess {
+                    providers = it
+                    // Validate the saved choice against this scan and persist refreshed metadata.
+                    ProjectivyWallpapers.selected(ctx, providers)
+                }
+                stage.changed()
+            }
+        }
+        fun reloadProviders() {
+            generation++
+            providersLoaded = false
+            providersLoading = false
+            providersFailed = false
+            loadProviders()
+        }
+        return Screen(s(R.string.gen_dream), note = s(R.string.saver_note), show = Show.SAVER, onResume = { reloadProviders() }) {
+            if (!providersLoaded && !providersLoading) loadProviders()
+            val selection = ProjectivyWallpapers.stored(ctx)
+            buildList {
+                add(choice(
+                    R.string.saver_style,
+                    Prefs.saverStyle,
+                    s(R.string.saver_style_note),
+                    options = listOf("scenes" to s(R.string.gen_scenes), "dog" to s(R.string.saver_dog)),
+                    show = Show.SAVER,
+                ))
+                add(Row.Act(s(R.string.start_now)) { stage.show(Saver(ctx)) })
+                add(choice(R.string.start_after, Prefs.saverAfter, options = listOf(0 to s(R.string.never), 2 to s(R.string.minutes, 2), 5 to s(R.string.minutes, 5), 10 to s(R.string.minutes, 10), 30 to s(R.string.minutes, 30))))
+                add(Row.Toggle(s(R.string.show_clock), Prefs.saverClock))
+                add(Row.Toggle(s(R.string.show_place), Prefs.saverPlace))
+                add(Row.Toggle(s(R.string.shuffle), Prefs.saverShuffle, s(R.string.shuffle_note)))
+                add(Row.Header(s(R.string.projectivy_wallpapers)))
+                add(Row.Pick(s(R.string.gen_scenes), selection?.provider == null && selection?.wallpaper == null) {
+                    ProjectivyWallpapers.clearSelection(ctx)
+                })
+                when {
+                    !providersLoaded -> add(Row.Act(s(R.string.loading), note = s(R.string.projectivy_loading)) {})
+                    providersFailed -> add(Row.Act(s(R.string.projectivy_empty), note = s(R.string.projectivy_unavailable)) {})
+                    else -> {
+                        providers.forEach { provider ->
+                            val selected = selection?.provider?.id == provider.id
+                            add(Row.Link(provider.name, if (selected) s(R.string.selected) else "", s(R.string.projectivy_provider_note)) { projectivyProvider(provider) })
+                        }
+                        if (providers.isEmpty()) add(Row.Act(s(R.string.projectivy_empty), note = s(R.string.projectivy_note)) {})
+                    }
+                }
+                add(Row.Header(s(R.string.scenes)))
+            } + Art.WALLPAPERS.map { id ->
+                val on = store[Prefs.saverScenes].split(',').filter { it in Art.WALLPAPERS }.ifEmpty { Art.WALLPAPERS }
+                Row.Pick(Art.nameOf(ctx, id), id in on) {
+                    val now = if (id in on) on - id else on + id
+                    // At least one scene stays; all of them is stored as nothing.
+                    if (now.isNotEmpty()) store[Prefs.saverScenes] = if (now.size == Art.WALLPAPERS.size) "" else Art.WALLPAPERS.filter { it in now }.joinToString(",")
+                }
+            }
+        }
+    }
+
+    /** A provider's own settings activity remains in its package; Gen only launches it. */
+    private fun projectivyProvider(provider: ProjectivyProvider): Screen {
+        var loaded = false
+        var loading = false
+        var failed = false
+        var items = emptyList<ProjectivyWallpaper>()
+        var generation = 0
+        fun load() {
+            if (loaded || loading) return
+            loading = true
+            val request = ++generation
+            Os.async({ ProjectivyWallpapers.wallpapers(ctx, provider) }) { result ->
+                if (request != generation) return@async
+                loading = false
+                loaded = true
+                failed = result.isFailure
+                items = result.getOrNull().orEmpty().filter { it.renderable }
+                stage.changed()
+            }
+        }
+        fun invalidate() {
+            generation++
+            loaded = false
+            loading = false
+            failed = false
+            items = emptyList()
+        }
+        fun reload() {
+            invalidate()
+            load()
+        }
+        return Screen(provider.name, note = s(R.string.projectivy_provider_note), onResume = { reload() }) {
+            if (!loaded && !loading) load()
+            val selection = ProjectivyWallpapers.stored(ctx)
+            buildList {
+                val useProvider = selection?.let { it.provider?.id == provider.id && it.wallpaper == null } == true
+                add(Row.Pick(s(R.string.projectivy_use_provider), useProvider) {
+                    ProjectivyWallpapers.useProvider(ctx, provider)
+                })
+                add(Row.Header(s(R.string.projectivy_wallpaper)))
+                when {
+                    !loaded -> add(Row.Act(s(R.string.loading), note = s(R.string.projectivy_loading)) {})
+                    items.isEmpty() -> add(Row.Act(s(R.string.projectivy_empty), note = s(if (failed) R.string.projectivy_unavailable else R.string.projectivy_empty_note)) {})
+                    else -> items.forEach { wallpaper ->
+                        val checked = selection?.wallpaper?.let {
+                            it.provider.id == provider.id && it.uri == wallpaper.uri && it.type == wallpaper.type
+                        } == true
+                        add(Row.Pick(wallpaper.label, checked, wallpaper.author.orEmpty()) {
+                            ProjectivyWallpapers.useWallpaper(ctx, wallpaper)
+                        })
+                    }
+                }
+                if (provider.settingsActivity != null) add(Row.Act(s(R.string.projectivy_settings), chevron = true) {
+                    if (!ProjectivyWallpapers.openSettings(ctx, provider)) {
+                        stage.toast(s(R.string.projectivy_unavailable))
+                    } else {
+                        // The provider's own screen may have changed its preferences. Invalidate
+                        // any old request now; resumed() asks for a fresh list on return.
+                        invalidate()
+                    }
+                })
             }
         }
     }

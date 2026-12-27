@@ -48,7 +48,6 @@
     <string name="reset">Setha kabusha</string>
     <string name="resolution">Ukulungiswa</string>
     <string name="resume_short">Qhubeka</string>
-    <string name="screen_saver">Isigciniskrini</string>
     <string name="search">Sesha</string>
     <string name="settings">Izilungiselelo</string>
     <string name="shift">Beka kwenye indawo</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Iya</string>
     <string name="key_next">Okulandelayo</string>
     <string name="key_send">Thumela</string>
+    <string name="gen_dream">Isigciniskrini</string>
 </resources>

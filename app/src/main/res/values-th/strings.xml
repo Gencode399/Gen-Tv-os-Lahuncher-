@@ -48,7 +48,6 @@
     <string name="reset">รีเซ็ต</string>
     <string name="resolution">ความละเอียด</string>
     <string name="resume_short">ทำต่อ</string>
-    <string name="screen_saver">โหมดภาพพักหน้าจอ</string>
     <string name="search">ค้นหา</string>
     <string name="settings">การตั้งค่า</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">ไป</string>
     <string name="key_next">ถัดไป</string>
     <string name="key_send">ส่ง</string>
+    <string name="gen_dream">โหมดภาพพักหน้าจอ</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Resetuj</string>
     <string name="resolution">Rezolucija</string>
     <string name="resume_short">Nastavi</string>
-    <string name="screen_saver">Čuvar ekrana</string>
     <string name="search">Pretraži</string>
     <string name="settings">Podešavanja</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Idi</string>
     <string name="key_next">Dalje</string>
     <string name="key_send">Pošalji</string>
+    <string name="gen_dream">Čuvar ekrana</string>
 </resources>

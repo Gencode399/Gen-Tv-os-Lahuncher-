@@ -48,7 +48,6 @@
     <string name="reset">Återställ</string>
     <string name="resolution">Upplösning</string>
     <string name="resume_short">Fortsätt</string>
-    <string name="screen_saver">Skärmsläckare</string>
     <string name="search">Sök</string>
     <string name="settings">Inställningar</string>
     <string name="shift">Skift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Kör</string>
     <string name="key_next">Nästa</string>
     <string name="key_send">Skicka</string>
+    <string name="gen_dream">Skärmsläckare</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">रिसेट गर्नुहोस्</string>
     <string name="resolution">रिजोल्युसन</string>
     <string name="resume_short">जारी राख्नुहोस्</string>
-    <string name="screen_saver">स्क्रिन सेभर</string>
     <string name="search">खोज्नुहोस्</string>
     <string name="settings">सेटिङहरू</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">जानुहोस्</string>
     <string name="key_next">अर्को</string>
     <string name="key_send">पठाउनुहोस्</string>
+    <string name="gen_dream">स्क्रिन सेभर</string>
 </resources>

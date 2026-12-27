@@ -48,7 +48,6 @@
     <string name="reset">Weka upya</string>
     <string name="resolution">Ubora</string>
     <string name="resume_short">Endelea</string>
-    <string name="screen_saver">Taswira ya skrini</string>
     <string name="search">Tafuta</string>
     <string name="settings">Mipangilio</string>
     <string name="shift">Songa</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Nenda</string>
     <string name="key_next">Ifuatayo</string>
     <string name="key_send">Tuma</string>
+    <string name="gen_dream">Taswira ya skrini</string>
 </resources>

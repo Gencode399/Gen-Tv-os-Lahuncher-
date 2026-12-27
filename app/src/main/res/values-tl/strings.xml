@@ -48,7 +48,6 @@
     <string name="reset">I-reset</string>
     <string name="resolution">Resolution</string>
     <string name="resume_short">Magpatuloy</string>
-    <string name="screen_saver">Screen saver</string>
     <string name="search">Paghahanap</string>
     <string name="settings">Mga Setting</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Pumunta</string>
     <string name="key_next">Susunod</string>
     <string name="key_send">Ipadala</string>
+    <string name="gen_dream">Tagapangalaga ng screen</string>
 </resources>

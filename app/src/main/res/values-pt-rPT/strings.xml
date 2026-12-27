@@ -48,7 +48,6 @@
     <string name="reset">Repor</string>
     <string name="resolution">Resolução</string>
     <string name="resume_short">Continuar</string>
-    <string name="screen_saver">Proteção de ecrã</string>
     <string name="search">Pesquisar</string>
     <string name="settings">Definições</string>
     <string name="shift">Shift</string>
@@ -254,4 +253,5 @@
     <string name="sources">Fontes</string>
     <string name="speech">Realçar diálogos</string>
     <string name="speed">Velocidade</string>
+    <string name="gen_dream">Proteção de ecrã</string>
 </resources>

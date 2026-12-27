@@ -48,7 +48,6 @@
     <string name="reset">Ресетирај</string>
     <string name="resolution">Резолуција</string>
     <string name="resume_short">Продолжи</string>
-    <string name="screen_saver">Штедач на екран</string>
     <string name="search">Пребарај</string>
     <string name="settings">Поставки</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Оди</string>
     <string name="key_next">Следно</string>
     <string name="key_send">Испрати</string>
+    <string name="gen_dream">Штедач на екран</string>
 </resources>

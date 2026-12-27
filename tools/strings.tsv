@@ -134,9 +134,28 @@ restart_ui	Restart interface	Arayüzü yeniden başlat
 resume	Resume where you left off	Kaldığın yerden devam et
 resume_note	Remembers the position on this TV only.	Konum yalnızca bu televizyonda saklanır.
 resume_short	Resume	Devam et
-saver_note	Slow moving scenes when the TV is idle.	Televizyon boştayken ağır ağır akan manzaralar.
+saver_note	Gen Dream scenes, Projectivy wallpapers or the original dog animation when the TV is idle.	Televizyon boştayken Gen Dream manzaraları, Projectivy duvar kağıtları veya özgün köpek animasyonu.
 scenes	Scenes	Manzaralar
-screen_saver	Screen Saver	Ekran Koruyucu
+gen_dream	Gen Dream	Ekran koruyucu
+gen_scenes	Gen scenes	Gen manzaraları
+saver_style	Screensaver style	Ekran koruyucu stili
+saver_style_note	Choose the original Canvas-drawn dog animation or the existing landscape scenes.	Özgün, kodla çizilen köpek animasyonu veya mevcut manzaralardan birini seçin.
+saver_dog	Dog animation	Köpek animasyonu
+selected	Selected	Seçili
+icon_pack	Icon pack	Simge paketi
+icon_pack_none	None	Hiçbiri
+icon_pack_note	Use an installed Android or Projectivy icon pack.	Yüklü Android veya Projectivy simge paketini kullan.
+icon_pack_empty	No icon packs found	Simge paketi bulunamadı
+projectivy_wallpapers	Projectivy wallpaper providers	Projectivy duvar kağıdı sağlayıcıları
+projectivy_provider_note	Installed Projectivy Launcher wallpaper provider.	Yüklü Projectivy Launcher duvar kağıdı sağlayıcısı.
+projectivy_use_provider	Use provider for Gen Dream	Gen Dream için sağlayıcıyı kullan
+projectivy_wallpaper	Wallpaper	Duvar kağıdı
+projectivy_settings	Provider settings	Sağlayıcı ayarları
+projectivy_loading	Loading wallpapers…	Duvar kağıtları yükleniyor…
+projectivy_empty	No wallpapers	Duvar kağıdı yok
+projectivy_empty_note	This provider returned no usable pictures.	Sağlayıcı kullanılabilir görsel döndürmedi.
+projectivy_unavailable	Provider is unavailable or could not be read.	Sağlayıcı kullanılamıyor veya okunamadı.
+projectivy_note	Install a Projectivy Launcher wallpaper provider to use it here.	Burada kullanmak için Projectivy Launcher duvar kağıdı sağlayıcısı kur.
 search	Search	Ara
 search_hint	Search apps	Uygulama ara
 season	Season %1$d	%1$d. Sezon

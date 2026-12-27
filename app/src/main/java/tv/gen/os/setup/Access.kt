@@ -23,6 +23,13 @@ object Access {
 
     private fun service(c: Context) = ComponentName(c, GenAccessibilityService::class.java).flattenToString()
 
+    private fun dreamEnabled(c: Context): Boolean {
+        val packageName = c.packageName
+        return Settings.Secure.getString(c.contentResolver, "screensaver_components").orEmpty()
+            .split(':')
+            .any { it.substringBefore('/') == packageName }
+    }
+
     private fun services(c: Context): String {
         val now = Settings.Secure.getString(c.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
         return (now.split(':').filter { it.isNotEmpty() && it != "null" && Regex("[\\w.$/]+").matches(it) } + service(c)).distinct().joinToString(":")
@@ -44,14 +51,14 @@ object Access {
             listOf("ime enable $id", "ime set $id")
         },
         Item(R.string.dnd, { it.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted }) { listOf("cmd notification allow_dnd ${it.packageName}") },
-        Item(R.string.screen_saver, { Settings.Secure.getString(it.contentResolver, "screensaver_components").orEmpty().startsWith(it.packageName + "/") }) {
+        Item(R.string.gen_dream, ::dreamEnabled) {
             listOf("settings put secure screensaver_components ${ComponentName(it, GenDream::class.java).flattenToString()}", "settings put secure screensaver_enabled 1")
         },
         Item(R.string.access_updates, { it.packageManager.canRequestPackageInstalls() }) { listOf("appops set ${it.packageName} REQUEST_INSTALL_PACKAGES allow") },
     )
 
     /** Without a remote there is no Home button to hold, and a phone keeps its own keyboard and saver. */
-    val items get() = if (Touch.only) all.filter { it.name !in listOf(R.string.control_center, R.string.keyboard_name, R.string.screen_saver) } else all
+    val items get() = if (Touch.only) all.filter { it.name !in listOf(R.string.control_center, R.string.keyboard_name, R.string.gen_dream) } else all
 
     fun complete(c: Context) = items.all { it.held(c) }
 
