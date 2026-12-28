@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        System changes that must not throw away the page somebody is on; HomeActivity handles those that matter.
+        All of the public android:configChanges flags (0x5000ffff) and asset paths (0x80000000), for which there is
+        no public name: phones change them when the wallpaper colours are applied, usually right after starting.
+    -->
+    <integer name="kept_changes">0xd000ffff</integer>
+</resources>

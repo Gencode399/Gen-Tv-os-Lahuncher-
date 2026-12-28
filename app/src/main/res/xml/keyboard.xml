@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One subtype for all languages: the keyboard follows the language of Gen TV OS. -->
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="tv.gen.os.HomeActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:imeSubtypeMode="keyboard"
+        android:label="@string/keyboard_name"
+        android:overridesImplicitlyEnabledSubtype="true" />
+</input-method>

@@ -1,0 +1,1 @@
+{"name": "Gen Test", "version": "1.0", "scrapers": [{"id": "check", "name": "Gen Check", "version": "1.0", "filename": "check.js", "supportedTypes": ["movie", "tv"], "enabled": true}]}

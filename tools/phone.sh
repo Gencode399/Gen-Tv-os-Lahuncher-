@@ -1,0 +1,142 @@
+#!/bin/bash
+# Smoke-test the rebuilt phone companion on an Android phone emulator: tools/phone.sh <debug apk> <folder>
+set -u
+APK=$1 OUT=$2 P=tv.gen.os.phone
+mkdir -p "$OUT"
+adb() { timeout "${T:-25}" "$(type -P adb)" "$@" < /dev/null; }
+
+# Never accept a stale hierarchy when uiautomator could not write a fresh one.
+dump() {
+  adb shell rm -f /sdcard/phone.xml >/dev/null 2>&1 || true
+  adb shell uiautomator dump /sdcard/phone.xml >/dev/null 2>&1 || return 1
+  adb exec-out cat /sdcard/phone.xml > "$OUT/phone.xml"
+}
+
+find_coord() {
+  python3 - "$OUT/phone.xml" "$1" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as X
+mode = sys.argv[2]
+names = {
+    'home': ('Home', 'Ana Sayfa'),
+    'gen': ('Gen TV',),
+    'library': ('Library', 'Kütüphane'),
+    'search': ('Search', 'Ara'),
+    'direct': ('Add a stream', 'Video ekle'),
+    'back': ('Back', 'Geri'),
+    'cinema': ('Gen Cinema', 'Gen Sinema'),
+    'url': ('Film or HLS/DASH address', 'Film veya HLS/DASH adresi'),
+    'play': ('Play', 'Oynat'),
+    'rewind': ('Rewind 10 seconds', '10 saniye geri'),
+}[mode]
+for node in X.parse(sys.argv[1]).iter('node'):
+    values = (node.get('text'), node.get('content-desc'))
+    if any(value in names for value in values):
+        a, b, c, d = map(int, re.findall(r'-?\d+', node.get('bounds')))
+        print((a + c) // 2, (b + d) // 2)
+        break
+PY
+}
+
+tap() {
+  coord=$(find_coord "$1")
+  if [ -z "$coord" ]; then
+    echo "MISSING: $1 control"
+    return 1
+  fi
+  adb shell input tap $coord
+}
+
+crash_check() {
+  adb logcat -d > "$OUT/logcat.txt" || exit 1
+  if grep -qE 'FATAL EXCEPTION.*tv\.gen\.os\.phone|Process: tv\.gen\.os\.phone' "$OUT/logcat.txt"; then
+    echo 'MISSING: phone process crashed'
+    exit 1
+  fi
+}
+
+T=120 adb install -r -g "$APK" || exit 1
+adb logcat -c
+adb shell am start -n "$P/.PhoneActivity" || exit 1
+sleep 15
+adb exec-out screencap -p > "$OUT/phone.png" || exit 1
+ok=1
+for i in 1 2 3 4 5; do
+  if dump && grep -q 'Gen TV OS' "$OUT/phone.xml"; then ok=0; break; fi
+  sleep 3
+done
+crash_check
+if [ "$ok" -ne 0 ]; then
+  echo 'MISSING: Gen TV OS phone screen'
+  exit 1
+fi
+
+# The dock stays visible while each page is opened.
+tap gen || exit 1
+sleep 3
+dump || { echo 'MISSING: Gen TV hierarchy'; exit 1; }
+grep -q 'Gen Cinema' "$OUT/phone.xml" || { echo 'MISSING: Gen Cinema page'; exit 1; }
+adb exec-out screencap -p > "$OUT/gen.png"
+
+tap library || exit 1
+sleep 3
+dump || { echo 'MISSING: Library hierarchy'; exit 1; }
+grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: Add a stream action'; exit 1; }
+adb exec-out screencap -p > "$OUT/library.png"
+
+tap direct || exit 1
+sleep 3
+dump || { echo 'MISSING: direct stream hierarchy'; exit 1; }
+grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: direct stream form'; exit 1; }
+adb exec-out screencap -p > "$OUT/direct.png"
+tap back || exit 1
+sleep 2
+dump || { echo 'MISSING: return from direct stream'; exit 1; }
+grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: return to Library'; exit 1; }
+
+# Open a real HLS stream and exercise the custom player controls.
+tap direct || exit 1
+sleep 2
+dump || { echo 'MISSING: player setup hierarchy'; exit 1; }
+grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: player address field'; exit 1; }
+tap url || exit 1
+STREAM='https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8'
+for ((offset = 0; offset < ${#STREAM}; offset += 12)); do
+  T=60 adb shell input text "${STREAM:offset:12}" || exit 1
+  sleep 0.2
+done
+dump || { echo 'MISSING: entered URL hierarchy'; exit 1; }
+cp "$OUT/phone.xml" "$OUT/url.xml"
+grep -q 'bipbop_16x9_variant.m3u8' "$OUT/url.xml" || { echo 'MISSING: URL text'; exit 1; }
+tap play || exit 1
+sleep 12
+dump || { echo 'MISSING: player hierarchy'; exit 1; }
+adb logcat -d > "$OUT/player-logcat.txt" || true
+grep -q 'Rewind 10 seconds' "$OUT/phone.xml" || { echo 'MISSING: player controls'; exit 1; }
+grep -q 'Could not open film' "$OUT/phone.xml" && { echo 'MISSING: HLS playback'; exit 1; }
+adb exec-out screencap -p > "$OUT/player.png" || exit 1
+tap rewind || exit 1
+sleep 1
+tap back || exit 1
+sleep 3
+dump || { echo 'MISSING: return from player'; exit 1; }
+grep -q 'Film or HLS/DASH address' "$OUT/phone.xml" || { echo 'MISSING: direct stream after player'; exit 1; }
+tap back || exit 1
+sleep 2
+dump || { echo 'MISSING: return from player setup'; exit 1; }
+grep -q 'Add a stream' "$OUT/phone.xml" || { echo 'MISSING: Library after player'; exit 1; }
+crash_check
+
+tap search || exit 1
+sleep 3
+dump || { echo 'MISSING: Search hierarchy'; exit 1; }
+grep -q 'Shows, movies, and more' "$OUT/phone.xml" || { echo 'MISSING: media search'; exit 1; }
+adb exec-out screencap -p > "$OUT/search.png"
+
+tap home || exit 1
+sleep 2
+dump || { echo 'MISSING: return home'; exit 1; }
+grep -q 'Home' "$OUT/phone.xml" || { echo 'MISSING: phone home'; exit 1; }
+crash_check
+exit 0

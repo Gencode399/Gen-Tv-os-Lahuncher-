@@ -1,0 +1,650 @@
+about	About	Hakkında
+accessibility	Accessibility	Erişilebilirlik
+add_addon	Add an add-on	Eklenti ekle
+add_addon_note	Works with every add-on that speaks the Stremio protocol, including those used in Nuvio.	Nuvio'da kullandıkların dahil, Stremio protokolünü konuşan her eklentiyle çalışır.
+add_profile	Add profile	Profil ekle
+addon_added	%1$s was added	%1$s eklendi
+addon_failed	That address is not a working add-on. Scan the new code and try again.	Bu adres çalışan bir eklenti değil. Yeni kodu okutup tekrar dene.
+addon_url	Add-on address (manifest.json)	Eklenti adresi (manifest.json)
+addons	Add-ons	Eklentiler
+allowed	Allowed	İzinli
+app_failed	This app could not be opened	Bu uygulama açılamadı
+app_info	App info	Uygulama bilgisi
+appearance	Appearance	Görünüm
+apps	Apps	Uygulamalar
+ask_profile	Who is watching	Kim izliyor ekranı
+ask_profile_note	Asks for a profile each time Gen TV OS starts.	Gen TV OS her açıldığında profil sorar.
+audio	Audio	Ses
+automatic	Automatic	Otomatik
+bold_text	Bold text	Kalın yazı
+button	Button	Tuş
+button_back	Back	Geri
+button_home	Home	Ana Ekran
+cancel	Cancel	Vazgeç
+cinema	Gen Cinema	Gen Sinema
+cinema_connect	Connect an account	Hesap bağla
+cinema_empty	Your add-ons do not offer any catalogs yet.	Eklentilerin henüz bir katalog sunmuyor.
+cinema_note	A player for your own accounts and add-ons. Gen Cinema does not provide any videos itself.	Kendi hesapların ve eklentilerin için bir oynatıcı. Gen Sinema kendisi video sunmaz.
+cinema_offline	Could not reach the internet. Check the network and try again.	İnternete ulaşılamadı. Ağı kontrol edip tekrar dene.
+cinema_permission_note	Only profiles with permission can see Gen Cinema on the Home Screen, in search and in Settings.	Gen Sinema'yı ana ekranda, aramada ve ayarlarda yalnızca izinli profiller görür.
+clock_24	24-hour time	24 saat biçimi
+color	Color	Renk
+color_changed	Color changed	Renk değişti
+connected	Connected	Bağlı
+contrast	Increase contrast	Kontrastı artır
+control_center	Control Center	Denetim Merkezi
+control_note	Quick controls for sound, network, Do Not Disturb and the sleep timer.	Ses, ağ, Rahatsız Etmeyin ve uyku zamanlayıcısı için hızlı denetimler.
+current_profile	Current profile	Geçerli profil
+default_home	Default Home app	Varsayılan ana ekran
+default_home_note	Makes the Home button open Gen TV OS. Some TVs do not allow another Home app.	Ana Ekran tuşu Gen TV OS'i açar. Bazı televizyonlar başka bir ana ekrana izin vermez.
+delete	Delete	Sil
+delete_profile	Delete profile	Profili sil
+device_name	Device name	Cihaz adı
+disconnect	Disconnect	Bağlantıyı kes
+display	Display	Ekran
+dnd	Do Not Disturb	Rahatsız Etmeyin
+done	Done	Bitti
+enable	Turn on	Aç
+enter_pin	Enter PIN	PIN gir
+episode_short	S%1$d E%2$d	S%1$d B%2$d
+ethernet	Ethernet	Ethernet
+general	General	Genel
+glass	Liquid Glass	Sıvı Cam
+glass_clear	Clear	Saydam
+glass_engine	Glass engine	Cam motoru
+glass_note	Glass bends and lights whatever is behind it.	Cam, arkasındaki görüntüyü büker ve aydınlatır.
+glass_tinted	Tinted	Renkli
+global_access	Open over other apps	Diğer uygulamaların üzerinde aç
+global_note	Hold the Home button to open Control Center in any app. On TVs that keep their own Home app, a short press opens Gen TV OS. This needs Gen TV OS to be turned on in the accessibility settings. It listens only for the remote's Home and Back buttons. For the glass it takes one still picture of the screen, which stays in memory and is gone when the panel closes.	Her uygulamada Ana Ekran tuşunu basılı tutarak Denetim Merkezi'ni aç. Kendi ana ekranını bırakmayan televizyonlarda kısa basış da Gen TV OS'i açar. Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalıdır. Yalnızca kumandanın Ana Ekran ve Geri tuşlarını dinler. Cam için ekranın tek bir durağan görüntüsünü alır; bu görüntü yalnızca bellekte durur ve panel kapanınca silinir.
+hidden_apps	Hidden apps	Gizli uygulamalar
+hide	Hide	Gizle
+hide_home	Hide from Home Screen	Ana ekranda gizle
+hold_button	Hold to open	Basılı tutunca aç
+home_fixed	This TV keeps its own Home app. Turn on Gen TV OS in the accessibility settings and the Home button will open it.	Bu televizyon kendi ana ekranını bırakmıyor. Erişilebilirlik ayarlarında Gen TV OS'i açarsan Ana Ekran tuşu onu açar.
+home_key	Home button opens Gen TV OS	Ana Ekran tuşu Gen TV OS'i açsın
+home_key_note	For TVs that always return to their own Home app. Needs Gen TV OS to be turned on in the accessibility settings.	Hep kendi ana ekranına dönen televizyonlar için. Erişilebilirlik ayarlarında Gen TV OS açık olmalıdır.
+home_screen	Home Screen	Ana Ekran
+icons_per_row	Icons per row	Satırdaki simge sayısı
+language	Language	Dil
+later	Later	Daha sonra
+licenses	Licenses	Lisanslar
+link_addon_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nPaste the add-on address and send it.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nEklenti adresini yapıştırıp gönder.
+link_expired	This code has expired. Go back and try again.	Bu kodun süresi doldu. Geri dönüp tekrar dene.
+link_failed	The account could not be connected. Go back and try again.	Hesap bağlanamadı. Geri dönüp tekrar dene.
+link_stremio	Connect your Stremio account	Stremio hesabını bağla
+link_stremio_steps	Scan the code with your phone and sign in on Stremio's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve Stremio'nun kendi sayfasında giriş yap.\nŞifren bu televizyona hiç gelmez.
+linked	Connected. Add-ons received: %1$d	Bağlandı. Gelen eklenti sayısı: %1$d
+loading	Loading…	Yükleniyor…
+minutes	%1$d minutes	%1$d dakika
+model	Model	Model
+move	Move	Taşı
+move_hint	Use the arrows to move, OK to finish	Oklarla taşı, OK ile bitir
+movies	Movies	Filmler
+name	Name	Ad
+need_service	This needs Gen TV OS to be turned on in the accessibility settings.	Bunun için erişilebilirlik ayarlarında Gen TV OS açılmalı.
+network	Network	Ağ
+network_settings	Network settings	Ağ ayarları
+never	Never	Hiçbir zaman
+new_pin	New PIN	Yeni PIN
+next	Continue	Devam
+no_local_network	Not connected to a local network	Yerel ağ bağlantısı yok
+no_results	No results	Sonuç yok
+no_source_addon	None of your add-ons offers sources for this title. You can add one that does.	Eklentilerinden hiçbiri bu yapım için kaynak sunmuyor. Sunan bir eklenti ekleyebilirsin.
+no_sources	No source that can be played directly was found. Torrent sources are not supported.	Doğrudan oynatılabilen bir kaynak bulunamadı. Torrent kaynakları desteklenmiyor.
+not_allowed	Not allowed	İzinli değil
+not_connected	Not connected	Bağlı değil
+not_supported	This TV does not offer that screen	Bu televizyonda böyle bir ekran yok
+off	Off	Kapalı
+on	On	Açık
+open	Open	Aç
+open_now	Open now	Şimdi aç
+opens_system	Opens the TV's own settings.	Televizyonun kendi ayarlarını açar.
+other_profiles	Other profiles	Diğer profiller
+owner_pin	PIN of %1$s	%1$s için PIN
+phone_type_hint	Scan to type with your phone	Telefonunla yazmak için okut
+phone_type_title	Type on your TV	Televizyonuna yaz
+pin	PIN	PIN
+pin_note	Four digits, asked when switching to this profile.	Bu profile geçerken sorulan dört rakam.
+play_failed	Could not play this	Bu oynatılamadı
+power_off	Power Off	Kapat
+press_ok	Press OK to start	Başlamak için OK'e bas
+profile_name	Profile name	Profil adı
+profiles	Profiles	Profiller
+profiles_note	Every profile has its own apps, look and permissions.	Her profilin kendi uygulamaları, görünümü ve izinleri vardır.
+q_high	High	Yüksek
+q_low	Low	Düşük
+q_medium	Medium	Orta
+q_ultra	Ultra	Ultra
+quality	Quality	Kalite
+quality_note	Automatic lowers the quality when animations are not smooth.	Otomatik, animasyonlar akıcı değilse kaliteyi düşürür.
+reduce_motion	Reduce motion	Hareketi azalt
+reduce_motion_note	Replaces movement with short fades.	Hareketlerin yerine kısa geçişler kullanır.
+reduce_transparency	Reduce transparency	Saydamlığı azalt
+reduce_transparency_note	Makes glass solid so text is easier to read.	Yazılar daha kolay okunsun diye camı opaklaştırır.
+refraction	Refraction	Kırılma
+remotes	Remotes and Devices	Kumandalar ve Aygıtlar
+remove	Remove	Kaldır
+repeat_pin	Enter the PIN again	PIN'i yeniden gir
+reset	Reset	Sıfırla
+reset_all	Reset Gen TV OS	Gen TV OS'i sıfırla
+reset_layout	Reset app order	Uygulama sırasını sıfırla
+reset_note	Deletes all profiles, settings and connected accounts from Gen TV OS. Your apps stay.	Gen TV OS'teki tüm profilleri, ayarları ve bağlı hesapları siler. Uygulamaların kalır.
+resolution	Resolution	Çözünürlük
+restart_ui	Restart interface	Arayüzü yeniden başlat
+resume	Resume where you left off	Kaldığın yerden devam et
+resume_note	Remembers the position on this TV only.	Konum yalnızca bu televizyonda saklanır.
+resume_short	Resume	Devam et
+saver_note	Gen Dream scenes, Projectivy wallpapers or the original dog animation when the TV is idle.	Televizyon boştayken Gen Dream manzaraları, Projectivy duvar kağıtları veya özgün köpek animasyonu.
+scenes	Scenes	Manzaralar
+gen_dream	Gen Dream	Ekran koruyucu
+gen_scenes	Gen scenes	Gen manzaraları
+saver_style	Screensaver style	Ekran koruyucu stili
+saver_style_note	Choose the original Canvas-drawn dog animation or the existing landscape scenes.	Özgün, kodla çizilen köpek animasyonu veya mevcut manzaralardan birini seçin.
+saver_dog	Dog animation	Köpek animasyonu
+selected	Selected	Seçili
+icon_pack	Icon pack	Simge paketi
+icon_pack_none	None	Hiçbiri
+icon_pack_note	Use an installed Android or Projectivy icon pack.	Yüklü Android veya Projectivy simge paketini kullan.
+icon_pack_empty	No icon packs found	Simge paketi bulunamadı
+projectivy_wallpapers	Projectivy wallpaper providers	Projectivy duvar kağıdı sağlayıcıları
+projectivy_provider_note	Installed Projectivy Launcher wallpaper provider.	Yüklü Projectivy Launcher duvar kağıdı sağlayıcısı.
+projectivy_use_provider	Use provider for Gen Dream	Gen Dream için sağlayıcıyı kullan
+projectivy_wallpaper	Wallpaper	Duvar kağıdı
+projectivy_settings	Provider settings	Sağlayıcı ayarları
+projectivy_loading	Loading wallpapers…	Duvar kağıtları yükleniyor…
+projectivy_empty	No wallpapers	Duvar kağıdı yok
+projectivy_empty_note	This provider returned no usable pictures.	Sağlayıcı kullanılabilir görsel döndürmedi.
+projectivy_unavailable	Provider is unavailable or could not be read.	Sağlayıcı kullanılamıyor veya okunamadı.
+projectivy_note	Install a Projectivy Launcher wallpaper provider to use it here.	Burada kullanmak için Projectivy Launcher duvar kağıdı sağlayıcısı kur.
+search	Search	Ara
+search_hint	Search apps	Uygulama ara
+season	Season %1$d	%1$d. Sezon
+series	Series	Diziler
+set_default	Choose Gen TV OS	Gen TV OS'i seç
+settings	Settings	Ayarlar
+setup_done	Welcome to Gen TV OS	Gen TV OS'e hoş geldin
+setup_done_note	Everything can be changed later in Settings.	Her şeyi daha sonra Ayarlar'dan değiştirebilirsin.
+setup_manual	Use the remote	Kumandayla devam et
+setup_phone	Set up with your phone	Telefonunla kur
+setup_phone_note	Point your phone's camera at the code. The phone must be on the same Wi-Fi.	Telefonunun kamerasını koda tut. Telefon aynı Wi-Fi ağında olmalı.
+companion_title	Phone connection	Telefon bağlantısı
+companion_note	A phone on this network wants to connect. Only continue if you recognise it.	Bu ağdaki bir telefon Gen TV OS'e bağlanmak istiyor. Yalnızca tanıyorsanız devam edin.
+companion_accept	Connect	Bağlan
+companion_deny	Cancel	Vazgeç
+setup_title	Set up Gen TV	Gen TV'yi kur
+shelf_app	App in focus	Seçili uygulama
+shelf_cinema	Films and series from your add-ons	Eklentilerinden filmler ve diziler
+shelf_open	Press OK to open	Açmak için OK'e bas
+shelf_search	Find any app in a moment	Her uygulamayı anında bul
+shelf_settings	Make this TV yours	Bu televizyonu kendine göre ayarla
+shift	Shift	Shift
+show	Show	Göster
+show_clock	Show clock	Saati göster
+sleep_timer	Sleep Timer	Uyku Zamanlayıcısı
+software	Software	Yazılım
+sound_settings	Sound settings	Ses ayarları
+space	Space	Boşluk
+specials	Specials	Özel bölümler
+start	Start	Başla
+start_after	Start after	Başlama süresi
+start_now	Start now	Şimdi başlat
+stremio_account	Stremio account	Stremio hesabı
+stremio_note	Brings your add-ons to Gen Cinema.	Eklentilerini Gen Sinema'ya getirir.
+stremio_unlink	Signs this TV out. The add-ons already here stay until you remove them.	Bu televizyonun oturumunu kapatır. Gelen eklentiler sen kaldırana kadar kalır.
+subtitles	Subtitles	Altyazı
+system	System	Sistem
+system_accessibility	Android accessibility	Android erişilebilirlik
+top_shelf	Top Shelf	Üst Raf
+top_shelf_note	Shows the app selected in the Dock at the top of the Home Screen.	Dock'ta seçili uygulamayı ana ekranın üstünde gösterir.
+ui_sounds	Interface sounds	Arayüz sesleri
+uninstall	Uninstall	Kaldır
+unknown	Unknown	Bilinmiyor
+update	Software update	Yazılım güncelleme
+update_checking	Checking for updates…	Güncelleme aranıyor…
+update_downloading	Downloading the update…	Güncelleme indiriliyor…
+update_failed	The update did not work. Check the network and try again.	Güncelleme yapılamadı. Ağı kontrol edip tekrar dene.
+update_install	Install	Yükle
+update_none	Gen TV OS %1$s is the newest version.	Gen TV OS %1$s en yeni sürüm.
+update_note	Updates come from the project's GitHub releases.	Güncellemeler projenin GitHub sürümlerinden gelir.
+version	Version	Sürüm
+video_audio	Video and Audio	Video ve Ses
+volume	Volume	Ses düzeyi
+waiting_phone	Waiting for your phone…	Telefonun bekleniyor…
+wall_alpine	Alpine lake	Dağ gölü
+wall_bosphorus	Bosphorus	İstanbul Boğazı
+wall_dunes	Dunes	Kumullar
+wall_reef	Reef	Mercan resifi
+wallpaper	Wallpaper	Duvar kâğıdı
+who	Who's watching?	Kim izliyor?
+service_label	Gen TV OS Control Center	Gen TV OS Denetim Merkezi
+service_note	Lets you open Control Center in any app by holding the Home or Back button, makes the Home button open Gen TV OS, and lets the sleep timer switch the TV off. Gen TV OS listens only for these buttons. For its glass it takes a still picture of the screen when Control Center or Gen Keyboard opens; the picture stays in memory and is never stored or sent.	Ana Ekran veya Geri tuşunu basılı tutarak her uygulamada Denetim Merkezi'ni açmanı, Ana Ekran tuşunun Gen TV OS'i açmasını ve uyku zamanlayıcısının televizyonu kapatmasını sağlar. Gen TV OS yalnızca bu tuşları dinler. Denetim Merkezi veya Gen Klavye açılırken cam için ekranın durağan bir görüntüsünü alır; bu görüntü yalnızca bellekte durur, kaydedilmez ve gönderilmez.
+back_10	Back 10 seconds	10 saniye geri
+forward_10	Forward 10 seconds	10 saniye ileri
+play_pause	Play or pause	Oynat veya duraklat
+tap_start	Tap the screen or press OK to start	Başlamak için ekrana dokun veya OK'e bas
+move_hint_touch	Drag apps where you want them, then tap an empty spot	Uygulamaları istediğin yere sürükle, bitince boş bir yere dokun
+setup_done_touch	Swipe down from the top for Control Center and in from the edge to go back. Hold an app to move or hide it.	Denetim Merkezi için üstten aşağı, geri dönmek için kenardan içeri kaydır. Taşımak veya gizlemek için uygulamayı basılı tut.
+open_here	Open on this device	Bu cihazda aç
+setup_manual_touch	Continue on this screen	Bu ekranda devam et
+always	Always	Her zaman
+blur	Blur	Bulanıklık
+caption_classic	Classic	Klasik
+caption_clear	Transparent background	Saydam arka plan
+caption_large	Large text	Büyük yazı
+caption_outline	Outline	Kenarlıklı
+change_wallpaper	Change automatically	Otomatik değiştir
+change_wallpaper_note	Time of day picks bright pictures by day and dark ones by night.	Günün saatine göre, gündüz aydınlık gece karanlık görüntüleri seçer.
+channels	Channels & Apps	Kanallar ve Uygulamalar
+corners	Corners	Köşe yuvarlaklığı
+dim	Dim	Karartma
+dock_glass	Dock glass	Dock camı
+every_day	Every day	Her gün
+every_hour	Every hour	Her saat
+focus	Focus	Odak
+focus_glow	Glow	Parıltı
+focus_lift	Lift and tilt	Yükselme ve eğilme
+focus_ring	Ring	Halka
+focus_size	Size in focus	Odaktaki boyut
+focus_style	Focus effect	Odak efekti
+folder	Folder	Klasör
+folder_name	Folder name	Klasör adı
+from_folder	Take out of folder	Klasörden çıkar
+glass_default	Back to the tvOS look	tvOS görünümüne dön
+glass_edge	Edge light	Kenar ışığı
+glass_frost	Haze	Buğu
+glass_opacity	Clear to solid	Saydamdan opağa
+glass_opacity_note	Left is almost invisible, right is solid. 25% looks like tvOS.	Sol neredeyse görünmez, sağ opak. %25 tvOS gibi görünür.
+home	Home	Ana Sayfa
+icon_color	Color	Renkli
+icon_names	App names	Uygulama adları
+icon_style	Icon style	Simge stili
+icons	Icons	Simgeler
+look_note	Glass, colors, text and movement.	Cam, renkler, yazı ve hareket.
+more_looks	More options	Diğer seçenekler
+motion	Motion	Hareket
+motion_calm	Calm	Sakin
+motion_fluid	Fluid	Akışkan
+motion_note	How far glass and icons stretch when they move.	Cam ve simgelerin hareket ederken ne kadar esnediği.
+motion_playful	Playful	Oyuncu
+new_folder	New folder	Yeni klasör
+no_recent	No recently used apps yet	Henüz son kullanılan uygulama yok
+rename	Rename	Yeniden adlandır
+show_place	Show location	Yer adını göster
+shuffle	Shuffle	Karıştır
+shuffle_note	Starts with scenes that match the time of day.	Günün saatine uyan manzaralarla başlar.
+sidebar	Sidebar	Kenar çubuğu
+switcher	App Switcher	Uygulama Değiştirici
+switcher_note	Press the Home button twice to open it anywhere on the Home Screen.	Ana ekrandayken Ana Ekran tuşuna iki kez basınca açılır.
+text_size	Text Size	Yazı Boyutu
+text_size_note	Choose the size that reads best from where you sit.	Oturduğun yerden en rahat okunan boyutu seç.
+text_size_sample	This is how text in menus, settings and descriptions will look.	Menülerdeki, ayarlardaki ve açıklamalardaki yazılar böyle görünecek.
+theme	Theme	Tema
+theme_dark	Dark	Koyu
+theme_light	Light	Açık
+theme_note	Automatic is light by day and dark by night.	Otomatik, gündüz açık gece koyudur.
+time_of_day	Time of day	Günün saatine göre
+to_folder	Move to folder	Klasöre taşı
+ungroup	Ungroup	Grubu dağıt
+wall_aurora	Northern Lights	Kuzey Işıkları
+wall_cappadocia	Cappadocia	Kapadokya
+wall_city	City at night	Gece şehir
+wall_earth	Earth	Dünya
+wall_forest	Forest	Orman
+wall_jelly	Jellyfish	Denizanaları
+wall_liquid	Liquid	Sıvı
+wall_silk	Silk	İpek
+when_focused	When focused	Odaklanınca
+caret_left	Move left	Sola git
+caret_right	Move right	Sağa git
+center	Center	Orta
+key_enter	Enter	Enter
+key_go	Go	Git
+key_next	Next	İleri
+key_send	Send	Gönder
+keyboard	Keyboard	Klavye
+keyboard_glass_note	The glass shows what lies behind it. In other apps this needs the Gen TV OS accessibility service, which takes one still picture when the keyboard opens. Without it the glass is smoked.	Cam, arkasında duran görüntüyü gösterir. Diğer uygulamalarda bunun için Gen TV OS erişilebilirlik hizmeti gerekir; klavye açılırken tek bir durağan görüntü alır. Hizmet kapalıysa cam füme görünür.
+keyboard_layout	Layout	Düzen
+keyboard_layout_note	Grid is a compact block like on a computer. Linear puts the alphabet into one long row like on Apple TV.	Izgara, bilgisayardaki gibi derli toplu bir bloktur. Doğrusal, alfabeyi Apple TV'deki gibi tek uzun sıraya dizer.
+keyboard_name	Gen Keyboard	Gen Klavye
+keyboard_note	A Liquid Glass keyboard for every app. It works with the remote, a finger or your phone, and stores nothing you type.	Her uygulama için sıvı cam klavye. Kumandayla, parmakla veya telefonunla çalışır ve yazdığın hiçbir şeyi saklamaz.
+keyboard_on	Turn on Gen Keyboard	Gen Klavye'yi aç
+keyboard_on_note	Opens Android's keyboard list. Turn on Gen Keyboard there and come back. Some TVs do not allow another keyboard.	Android'in klavye listesini açar. Orada Gen Klavye'yi açıp geri dön. Bazı televizyonlar başka klavyeye izin vermez.
+keyboard_pick	Keyboard in use	Kullanılan klavye
+keyboard_pick_note	Choose Gen Keyboard to use it in every app.	Her uygulamada kullanmak için Gen Klavye'yi seç.
+keyboard_place	Position	Konum
+keyboard_try	Try the keyboard	Klavyeyi dene
+layout_grid	Grid	Izgara
+layout_line	Linear	Doğrusal
+left	Left	Sol
+right	Right	Sağ
+try_email	Email	E-posta
+try_password	Password	Parola
+try_text	Text	Metin
+add_plugins	Add plugins	Eklenti deposu ekle
+go_on	Continue %1$s	%1$s ile devam et
+keep_watching	Continue Watching	İzlemeye Devam Et
+link_nuvio	Connect your Nuvio account	Nuvio hesabını bağla
+link_nuvio_steps	Scan the code with your phone and approve this TV on Nuvio's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve Nuvio'nun kendi sayfasında bu televizyonu onayla.\nŞifren bu televizyona hiç gelmez.
+link_plugin_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nPaste the address of the plugin repository and send it.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nEklenti deposunun adresini yapıştırıp gönder.
+my_library	Nuvio Library	Nuvio Kitaplığı
+nuvio_account	Nuvio account	Nuvio hesabı
+nuvio_counts	%1$d add-ons, %2$d plugins	%1$d eklenti, %2$d kaynak
+nuvio_expired	Nuvio signed this TV out. Connect the account again.	Nuvio bu televizyonun oturumunu kapattı. Hesabı yeniden bağla.
+nuvio_foreign	%1$d CloudStream repositories only run in Nuvio itself.	%1$d CloudStream deposu yalnızca Nuvio'nun kendisinde çalışır.
+nuvio_note	Brings your add-ons, plugins, library and where you left off, and keeps them in step.	Eklentilerini, kaynaklarını, kitaplığını ve kaldığın yerleri getirir ve eşit tutar.
+nuvio_person	Profile %1$d	Profil %1$d
+nuvio_pin	Nuvio PIN for %1$s	%1$s için Nuvio PIN'i
+nuvio_sync	Sync now	Şimdi eşitle
+nuvio_sync_note	Synced every hour while Gen Cinema is open. What you watch here appears in Nuvio on your other devices.	Gen Sinema açıkken saatte bir eşitlenir. Burada izlediklerin diğer cihazlarındaki Nuvio'da görünür.
+nuvio_synced	Nuvio is ready: %1$d add-ons, %2$d plugins.	Nuvio hazır: %1$d eklenti, %2$d kaynak.
+nuvio_syncing	Fetching your Nuvio…	Nuvio'n getiriliyor…
+nuvio_unlink	Signs this TV out and removes everything that came from the account.	Bu televizyonun oturumunu kapatır ve hesaptan gelen her şeyi kaldırır.
+nuvio_who	Who are you in Nuvio?	Nuvio'da hangisisin?
+nuvio_who_note	This Gen profile gets the add-ons, library and progress of that person.	Bu Gen profili o kişinin eklentilerini, kitaplığını ve kaldığı yerleri alır.
+plugin_url	Repository address (manifest.json)	Depo adresi (manifest.json)
+plugins	Plugins	Kaynak eklentileri
+plugins_note	Small programs that look for sources, as used in Nuvio. They run in a sealed room and reach nothing but the web. Gen brings none of its own.	Nuvio'daki gibi kaynak arayan küçük programlar. Kapalı bir odada çalışır, internetten başka hiçbir yere ulaşamazlar. Gen kendisi eklenti getirmez.
+still_searching	%1$d still searching	%1$d kaynak hâlâ arıyor
+use	Use	Kullan
+profile	Profile	Profil
+access	Permissions	İzinler
+access_allow	Allow Gen TV OS	Gen TV OS'e izin ver
+access_asking	Your TV is asking now. Choose "Always allow from this computer" and then "Allow". The computer it means is this TV itself.	Televizyonun şimdi soruyor. "Bu bilgisayardan her zaman izin ver"i işaretle, sonra "İzin ver"i seç. Bilgisayar dediği bu televizyonun kendisi.
+access_brings	What Gen TV OS gets	Gen TV OS'in alacakları
+access_by_hand	Do it by hand	Elle yap
+access_close	Finish and turn debugging off	Bitir ve hata ayıklamayı kapat
+access_debugging	Turn on debugging	Hata ayıklamayı aç
+access_developer	Turn on developer options	Geliştirici seçeneklerini aç
+access_done	Everything is set up. You can take any of it back in the TV's settings.	Her şey hazır. İstediğini televizyonun ayarlarından geri alabilirsin.
+access_done_open	Done. Debugging is still on and would let other devices on your network ask for access. It is safer to turn it off now.	Tamam. Hata ayıklama hâlâ açık ve ağındaki başka cihazların erişim istemesine izin verir. Şimdi kapatmak daha güvenli.
+access_keep	Leave debugging on	Hata ayıklama açık kalsın
+access_no_port	This TV offers debugging only by cable or pairing, so Gen cannot reach it. If there is a "Network debugging" or "ADB over network" switch, turn it on and try again. Otherwise go on by hand.	Bu televizyon hata ayıklamayı yalnızca kabloyla veya eşleştirmeyle sunuyor, Gen ona ulaşamıyor. "Ağ üzerinden hata ayıklama" veya "ADB over network" anahtarı varsa açıp tekrar dene. Yoksa elle devam et.
+access_note	Home button, Control Center in every app, keyboard and more in one go.	Ana Ekran tuşu, her uygulamada Denetim Merkezi, klavye ve fazlası tek seferde.
+access_open_about	Open About	Hakkında'yı aç
+access_open_developer	Open developer options	Geliştirici seçeneklerini aç
+access_refused	The TV did not allow it. Try again and choose "Allow", or go on by hand.	Televizyon izin vermedi. Tekrar deneyip "İzin ver"i seç ya da elle devam et.
+access_settings	Protected settings	Korumalı ayarlar
+access_start	Set everything up	Hepsini ayarla
+access_step_allow	One question from your TV is left. Gen TV OS then sets up everything on the right by itself.	Televizyonunun tek bir sorusu kaldı. Ardından Gen TV OS sağdakilerin hepsini kendisi ayarlar.
+access_step_debugging	Now turn on "USB debugging" or "ADB debugging" in the developer options, then press Back until you are here again.	Şimdi geliştirici seçeneklerinde "USB hata ayıklama" veya "ADB hata ayıklama"yı aç, sonra buraya dönene kadar Geri'ye bas.
+access_step_developer	Three short steps and you never have to look for permissions. First open About and press "Android TV OS build" seven times, then press Back until you are here again.	Üç kısa adım, sonra hiç izin aramazsın. Önce Hakkında'yı açıp "Android TV işletim sistemi derlemesi"ne yedi kez bas, sonra buraya dönene kadar Geri'ye bas.
+access_title	Everything in one go	Hepsi tek seferde
+access_updates	Installing updates	Güncelleme kurma
+access_working	Setting up…	Ayarlanıyor…
+try_again	Try again	Tekrar dene
+core	Gen OS Core	Gen OS Çekirdeği
+core_note	Everything Gen TV OS consists of. The core starts the parts in order, watches over them and starts again what failed. Nothing here leaves the TV.	Gen TV OS'i oluşturan her şey. Çekirdek parçaları sırayla başlatır, gözetir ve takılanı yeniden başlatır. Buradaki hiçbir bilgi televizyondan çıkmaz.
+core_engine	Glass and motion	Cam ve hareket
+core_store	Settings storage	Ayar deposu
+core_screen	Screen	Ekran
+core_access	Permissions	İzinler
+core_pictures	Pictures	Görseller
+core_accounts	Accounts	Hesaplar
+core_waiting	Waiting	Bekliyor
+core_starting	Starting	Başlıyor
+core_running	Running	Çalışıyor
+core_failed	Stopped	Durdu
+core_memory	Memory in use	Kullanılan bellek
+core_memory_note	Press OK to give back everything that is not needed right now.	Şu anda gerekmeyen her şeyi geri vermek için OK'e bas.
+core_frames	Frame time	Kare süresi
+core_frames_note	How long one picture takes: usually, and for the slowest tenth. At 60 pictures per second it is 17 ms.	Bir karenin süresi: çoğunlukla ve en yavaş onda birinde. Saniyede 60 karede bu 17 ms'dir.
+core_diary	Diary	Günlük
+link_server	Connect %1$s	%1$s bağla
+link_plex_steps	Scan the code with your phone and approve this TV on Plex's own page.\nYour password never reaches this TV.	Kodu telefonunla okut ve bu televizyonu Plex'in kendi sayfasında onayla.\nParolan bu televizyona hiç gelmez.
+link_server_steps	Scan the code with your phone. The phone must be on the same Wi-Fi.\nEnter your server and your account. The TV keeps only the key it receives, not your password.	Kodu telefonunla okut. Telefon aynı Wi-Fi ağında olmalı.\nSunucunu ve hesabını yaz. Televizyon parolanı değil, yalnızca aldığı anahtarı saklar.
+link_code_steps	Found: %1$s\nScan the code, or open Quick Connect in Jellyfin on your phone, and enter the number below.	Bulundu: %1$s\nKodu okut veya telefonundaki Jellyfin'de Hızlı Bağlan'ı aç ve aşağıdaki numarayı gir.
+with_password	Use name and password	Ad ve parola kullan
+server_linked	%1$s is connected: %2$s	%1$s bağlandı: %2$s
+server_looking	Looking for your server…	Sunucun aranıyor…
+server_none	The account is connected, but none of its servers can be reached from here.	Hesap tamam, ancak sunucularından hiçbirine buradan ulaşılamıyor.
+server_wrong	The name or the password is not right. Scan the new code and try again.	Ad veya parola doğru değil. Yeni kodu okutup tekrar dene.
+server_unreachable	The server did not answer. Check the address, scan the new code and try again.	Sunucu yanıt vermedi. Adresi kontrol et, yeni kodu okutup tekrar dene.
+server_signed_out	%1$s signed this TV out. Connect it again in the settings.	%1$s bu televizyonun oturumunu kapattı. Ayarlardan yeniden bağla.
+server_address	Server address	Sunucu adresi
+user_name	User name	Kullanıcı adı
+plex_note	Your own Plex server: its films and series, and where you left off.	Kendi Plex sunucun: filmlerin, dizilerin ve kaldığın yer.
+server_note	Your own server: its films and series, and where you left off. Found by itself in your home network.	Kendi sunucun: filmlerin, dizilerin ve kaldığın yer. Ev ağında kendiliğinden bulunur.
+server_unlink	Signs this TV out of %1$s. Nothing changes on the server.	Bu televizyonun %1$s oturumunu kapatır. Sunucuda hiçbir şey değişmez.
+converted	Converted by the server	Sunucu dönüştürür
+playback	Playback	Oynatma
+captions	Subtitles and captions	Altyazılar
+captions_note	How subtitles look in Gen Cinema.	Gen Sinema'da altyazıların görünümü.
+caption_own	My own style	Kendi stilim
+caption_font	Font	Yazı tipi
+caption_size	Size	Boyut
+caption_back	Background	Arka plan
+caption_opacity	Background strength	Arka plan yoğunluğu
+caption_sample	This is how subtitles look.	Altyazılar böyle görünür.
+font_sans	Standard	Standart
+font_light	Light	İnce
+font_serif	With serifs	Tırnaklı
+font_mono	Typewriter	Daktilo
+color_white	White	Beyaz
+color_yellow	Yellow	Sarı
+color_cyan	Light blue	Açık mavi
+color_green	Green	Yeşil
+color_pink	Pink	Pembe
+color_black	Black	Siyah
+color_gray	Gray	Gri
+color_blue	Blue	Mavi
+restrictions	Restrictions	Kısıtlamalar
+child	Child profile	Çocuk profili
+child_note	No Gen Cinema, and Settings only open with the PIN of the first profile. Give the other profiles a PIN too, or a child can switch to them.	Gen Sinema yoktur ve Ayarlar yalnızca ilk profilin PIN'iyle açılır. Diğer profillere de PIN ver, yoksa çocuk onlara geçebilir.
+blocked_apps	Blocked apps	Engellenen uygulamalar
+blocked_note	These only open from Gen TV OS with the PIN of the first profile. Another app can still open them.	Bunlar Gen TV OS'ten yalnızca ilk profilin PIN'iyle açılır. Başka bir uygulama yine de açabilir.
+app_blocked	This app is blocked in your profile.	Bu uygulama senin profilinde engelli.
+owner_needs_pin	First give %1$s a PIN. Without one, anybody could lift the restrictions.	Önce %1$s için bir PIN belirle. PIN olmadan herkes kısıtlamaları kaldırabilir.
+audio_track	Audio track	Ses parçası
+boost_told	%1$s freed · %2$s free now	%1$s boşaltıldı · şimdi %2$s boş
+boost_told_none	Memory was already clean · %1$s free	Bellek zaten temizdi · %1$s boş
+boost_told_own	Gen itself was cleaned · %1$s free. Other apps need the one-time permission.	Gen'in kendisi temizlendi · %1$s boş. Diğer uygulamalar için tek seferlik izin gerekir.
+caption_style	Style	Stil
+cast	Cast	Oyuncular
+continue_watching	Continue Watching	İzlemeye Devam Et
+episodes	Episodes	Bölümler
+fit_fill	Fill the screen	Ekranı doldur
+fit_stretch	Stretch	Esnet
+fit_whole	Whole picture	Görüntünün tamamı
+from_start	From the beginning	Baştan başlat
+info	Info	Bilgi
+manage_styles	Manage styles…	Stilleri yönet…
+next_episode	Next episode	Sonraki bölüm
+no_decoder	picture format not supported by this TV	bu TV görüntü biçimini desteklemiyor
+no_sound_format	This TV cannot play the sound of this source. Another source may work.	Bu TV bu kaynağın sesini çözemiyor. Başka bir kaynak çalışabilir.
+no_subtitles	No subtitles	Altyazı yok
+picture	Picture	Görüntü
+play_failed_all	%1$d sources were tried and none of them started. The last answer was: %2$s. Try again later or choose another source.	%1$d kaynak denendi, hiçbiri başlamadı. Son yanıt: %2$s. Daha sonra tekrar dene ya da başka bir kaynak seç.
+playing_now	Playing now	Şimdi oynuyor
+soft_sound	Reduce loud sounds	Yüksek sesleri azalt
+sources	Sources	Kaynaklar
+speech	Enhance dialogue	Diyaloğu güçlendir
+speech_more	Enhance	Güçlendir
+speech_most	Enhance more	Daha çok güçlendir
+speed	Speed	Hız
+speed_normal	Normal	Normal
+trying_next	Trying source %1$d…	%1$d. kaynak deneniyor…
+phone_core_failed	Gen OS core could not start. Reopen the app.	Gen OS çekirdeği başlatılamadı. Uygulamayı yeniden açın.
+phone_home_subtitle	Phone · Gen Cinema · local TV link	Telefon · Gen Cinema · yerel TV bağlantısı
+phone_tv	Television	Televizyon
+phone_no_tv	No connected television	Bağlı televizyon yok
+phone_find_tv	Find television	Televizyonu bul
+phone_refresh	Refresh connection	Bağlantıyı yenile
+phone_connect_address	Connect by address	Adresle bağlan
+phone_finish_setup	Finish setup on TV	Kurulumu TV'de tamamla
+phone_remote	TV remote	TV kumandası
+phone_adb_setup	Set up with ADB	ADB ile kurulum
+phone_privacy	Privacy	Gizlilik
+phone_privacy_note	Discovery and commands stay on your local network. The TV asks you to approve the phone’s ADB key.	Keşif ve komutlar yerel ağda kalır. TV, telefonun ADB anahtarını kendi ekranında onaylar.
+phone_finding_tv	Finding television… Approve the request on the TV screen.	Televizyon aranıyor… TV ekranındaki isteği onaylayın.
+phone_connected	Connected: %1$s · %2$s:%3$d	Bağlı: %1$s · %2$s:%3$d
+phone_tv_not_found	Television not found	Televizyon bulunamadı
+phone_connect_title	Connect to television	Televizyona bağlan
+phone_connect_note	If discovery does not work, enter the TV’s address and one-time key.	Keşif çalışmazsa TV'nin adresini ve tek kullanımlık anahtarını girin.
+phone_tv_address	TV IP address	TV IP adresi
+phone_http_port	HTTP port	HTTP portu
+phone_connection_key	Connection key	Bağlantı anahtarı
+phone_connect	Connect	Bağlan
+phone_invalid_connection	Enter a valid address, port and key.	Geçerli bir adres, port ve anahtar girin.
+phone_connected_success	Connection established	Bağlantı kuruldu
+phone_connection_failed	Could not connect	Bağlantı kurulamadı
+phone_note	Note	Not
+phone_key_note	The key is issued after you accept the TV’s approval window. ADB uses a separate port and approval.	Anahtar, TV'deki onay penceresini kabul ettikten sonra verilir. ADB için ayrı port ve onay gerekir.
+phone_sending_tv	Sending to TV…	TV'ye gönderiliyor…
+phone_opened_tv	Opened on TV	TV'de açıldı
+phone_tv_unreachable	Could not reach the TV	TV'ye ulaşılamadı
+phone_cinema_subtitle	Same accounts, same sources and the same Media3 player	Aynı hesaplar, aynı kaynaklar ve aynı Media3 oynatıcı
+phone_film_address	Film or HLS/DASH address	Film veya HLS/DASH adresi
+phone_film_name	Film name	Film adı
+phone_play	Play	Oynat
+phone_http_address	Enter an HTTP or HTTPS address.	HTTP veya HTTPS adres girin.
+phone_load_library	Load library	Kitaplığı yükle
+phone_cinema_note	Enter an address or open the library from your own add-ons.	Adres yazabilir veya kendi eklentilerinizin kitaplığını açabilirsiniz.
+phone_loading_library	Loading library…	Kitaplık yükleniyor…
+phone_library_failed	Could not load library	Kitaplık yüklenemedi
+phone_no_addon	No browsable add-on	Göz atılabilir eklenti yok
+phone_titles_subtitle	Titles selected from your own add-ons	Kendi eklentilerinizden seçilen başlıklar
+phone_empty	Empty	Boş
+phone_no_titles	No titles were found in this catalog.	Bu katalogda başlık bulunamadı.
+phone_finding_source	Finding source…	Kaynak aranıyor…
+phone_no_source	This title has no playable source	Bu başlığın oynatılabilir kaynağı yok
+phone_film_failed	Could not open film	Film açılamadı
+phone_connect_first	Find a television or connect by address first.	Önce televizyonu bulun veya adresle bağlanın.
+phone_remote_subtitle	TV remote · %1$s	TV kumandası · %1$s
+phone_up	Up	Yukarı
+phone_down	Down	Aşağı
+phone_left	Left	Sola
+phone_right	Right	Sağa
+phone_open_cinema_tv	Open Gen Cinema on TV	Gen Cinema'yı TV'de aç
+phone_open_setup_tv	Open TV setup	TV kurulumunu aç
+phone_remote_note	Keys use the phone’s ADB connection; the TV asks for key approval.	Tuşlar telefonun ADB bağlantısıyla gider; TV'de anahtar onayı gerekir.
+phone_sending_command	Sending TV command…	TV komutu gönderiliyor…
+phone_approve_adb	Approve the ADB key on the TV	TV'de ADB anahtarını onaylayın
+phone_command_sent	TV command sent	TV komutu gönderildi
+phone_command_failed	Could not send command	Komut gönderilemedi
+phone_adb_title	Set up with ADB	ADB ile kurulum
+phone_adb_subtitle	The phone’s own ADB client · TV approval required	Telefonun kendi ADB istemcisi · TV onayı gerekir
+phone_adb_port	ADB port	ADB portu
+phone_adb_command	ADB command (optional)	ADB komutu (isteğe bağlı)
+phone_apply_setup	Apply setup from phone	Kurulumu telefonla uygula
+phone_only_home	Home screen only	Yalnızca Ana ekran
+phone_only_keyboard	Gen keyboard only	Yalnızca Gen klavyesi
+phone_run_command	Run entered command	Yazılan komutu çalıştır
+phone_adb_note	For the first connection, enable network ADB on the TV and accept its key prompt. TLS wireless pairing is not supported in this beta; port 5555 is used.	İlk bağlantı için TV'de ağ ADB'sini etkinleştirin ve anahtar isteğini kabul edin. TLS kablosuz eşleştirme bu betada desteklenmez; port 5555 kullanılır.
+phone_tv_address_required	TV IP address is required.	TV IP adresi gerekli.
+phone_adb_connecting	Connecting ADB; waiting for key approval on the TV…	ADB bağlantısı kuruluyor; TV'de anahtar onayını bekleyin…
+phone_adb_empty	ADB command is empty	ADB komutu boş
+phone_adb_done	ADB completed\n%1$s	ADB tamamlandı\n%1$s
+phone_adb_failed	ADB connection failed	ADB bağlantısı başarısız
+phone_link_no_tv	No TV is connected	Bağlı TV yok
+phone_link_unknown_key	Unknown TV key	Bilinmeyen TV tuşu
+phone_link_adb_address	Valid ADB address required	Geçerli bir ADB adresi gerekli
+phone_link_connection	TV address, port and key are required	TV adresi, port ve anahtar gerekli
+phone_link_discovery	No TV answered. Open Gen TV OS on the TV and allow its accessibility service.	TV yanıt vermedi. Gen TV OS'u TV'de açın ve erişilebilirlik hizmetine izin verin.
+phone_link_http	TV: HTTP %1$d %2$s	TV: HTTP %1$d %2$s
+phone_home_title	Home	Ana Sayfa
+phone_tab_gen_tv	Gen TV	Gen TV
+phone_tab_library	Library	Kütüphane
+phone_top_series	Top 10: series	Top 10: diziler
+phone_top_movies	Top 10: movies	Top 10: filmler
+phone_new_popular	New & popular	Yeni ve popüler
+phone_search_media_hint	Shows, movies, and more	Diziler, filmler ve daha fazlası
+phone_searching	Searching…	Aranıyor…
+phone_no_results	No results found	Sonuç bulunamadı
+phone_direct	Add a stream	Video ekle
+phone_rewind	Rewind 10 seconds	10 saniye geri
+phone_forward	Forward 10 seconds	10 saniye ileri
+phone_pause	Pause	Duraklat
+phone_home_empty	Load your library to see featured titles.	Kitaplığınızı yükleyerek öne çıkan içerikleri görün.
+phone_all_titles	All titles	Tüm başlıklar
+phone_browse	Browse	Göz at
+store_title	Gen Store	Gen Mağazası
+store_subtitle	Discover free and open-source apps directly from F-Droid	F-Droid’den doğrudan özgür ve açık kaynak uygulamalar keşfedin
+store_fdroid	F-Droid	F-Droid
+store_search	Search F-Droid	F-Droid’de ara
+store_refresh	Refresh catalog	Katalogu yenile
+store_loading	Finding apps…	Uygulamalar aranıyor…
+store_empty	No apps found	Uygulama bulunamadı
+store_empty_hint	Try another search or browse the monthly picks.	Başka bir arama deneyin veya aylık önerilere göz atın.
+store_error	The catalog could not be refreshed. Your saved entries are still available.	Katalog yenilenemedi. Kayıtlı girişleriniz hâlâ kullanılabilir.
+store_open_project	Open F-Droid page	F-Droid sayfasını aç
+store_links_note	Gen verifies the APK before Android asks for your installation approval.	Gen, Android yükleme onayı istemeden önce APK’yı doğrular.
+store_details	App details	Uygulama ayrıntıları
+store_discover	Discover	Keşfet
+store_games	Games	Oyunlar
+store_apps	Apps	Uygulamalar
+store_arcade	Arcade	Arcade
+store_purchased	Library	Kitaplık
+store_featured	FEATURED	ÖNE ÇIKAN
+store_monthly_picks	Automatic picks · %1$s	Otomatik öneriler · %1$s
+store_monthly_status	%1$s · chosen automatically from F-Droid	%1$s · F-Droid’den otomatik seçildi
+store_verified_owner	F-Droid · verified packages	F-Droid · doğrulanmış paketler
+store_screenshots	Screenshots	Ekran görüntüleri
+store_no_screenshots	No screenshots published on F-Droid	F-Droid’de ekran görüntüsü yayınlanmamış
+store_screenshot	Screenshot %1$d	Ekran görüntüsü %1$d
+store_purchased_empty	Apps installed from Gen Store appear here.	Gen Store’dan yüklenen uygulamalar burada görünür.
+store_download_install	Download and install	İndir ve yükle
+store_install_dialog	Download and verify %1$s? Android will ask for your approval again before installation.	%1$s indirilip doğrulansın mı? Yüklemeden önce Android tekrar onayınızı isteyecek.
+store_resolving	Loading F-Droid artwork and release…	F-Droid görselleri ve sürüm yükleniyor…
+store_no_apk	No suggested F-Droid APK with verified signer metadata is available.	Doğrulanmış imza meta verisi olan önerilen bir F-Droid APK’sı yok.
+store_verified_ready	F-Droid release %1$s. Package and signature will be checked before installation.	F-Droid sürümü %1$s. Kurulumdan önce paket ve imza kontrol edilecek.
+store_allow_unknown	Allow unknown apps for Gen, then choose Download and install again.	Gen için bilinmeyen uygulamalara izin verin, sonra İndir ve yükle seçeneğine tekrar dokunun.
+store_downloading	Downloading and verifying the APK…	APK indiriliyor ve doğrulanıyor…
+store_download_progress	Downloaded %1$d MB. Verification is still required.	%1$d MB indirildi. Doğrulama sürüyor.
+store_confirm_install	APK verified. Confirm installation in Android.	APK doğrulandı. Yüklemeyi Android’de onaylayın.
+store_installed	Installation complete.	Yükleme tamamlandı.
+store_install_failed	The APK could not be verified or installed. Nothing was installed.	APK doğrulanamadı veya yüklenemedi. Hiçbir şey yüklenmedi.
+shelf_store	F-Droid · original artwork · verified APK installs	F-Droid · özgün uygulama görselleri · doğrulanmış APK kurulumları
+phone_account_sync	Sync accounts	Hesapları eşitle
+phone_accounts_synced	Accounts synchronized	Hesaplar eşitlendi
+phone_accounts_sync_failed	Some accounts could not be synchronized	Bazı hesaplar eşitlenemedi
+phone_accounts_none	No accounts connected	Bağlı hesap yok
+phone_accounts_linked	%1$d of %2$d accounts connected	%1$d/%2$d hesap bağlı
+phone_library_sync_note	Stremio, Nuvio, Jellyfin, Emby and Plex use the same account sync.	Stremio, Nuvio, Jellyfin, Emby ve Plex aynı hesap eşitlemesini kullanır.
+avatar_studio	3D avatar	3B avatar
+avatar_studio_note	Original procedural avatar. Only style choices are saved—no camera, photo, face or hand data.	Özgün prosedürel avatar. Yalnızca stil seçimleri kaydedilir; kamera, fotoğraf, yüz veya el verisi toplanmaz.
+avatar_studio_row_note	Create an original 3D look without a camera.	Kamera olmadan özgün bir 3B görünüm oluşturun.
+avatar_preview	Live 3D avatar preview	Canlı 3B avatar önizlemesi
+avatar_live_note	Real-time original geometry · Reduce motion is respected	Gerçek zamanlı özgün geometri · Hareketi azalt tercihi uygulanır
+avatar_random	Surprise me	Şaşırt beni
+avatar_save	Save avatar	Avatarı kaydet
+avatar_saved	Avatar saved to this profile.	Avatar bu profile kaydedildi.
+avatar_skin	Skin tone	Cilt tonu
+avatar_skin_0	Porcelain	Porselen
+avatar_skin_1	Sand	Kum
+avatar_skin_2	Honey	Bal
+avatar_skin_3	Bronze	Bronz
+avatar_skin_4	Umber	Kahverengi
+avatar_skin_5	Ebony	Abanoz
+avatar_hair	Hairstyle	Saç modeli
+avatar_hair_0	Soft	Yumuşak
+avatar_hair_1	Crop	Kısa
+avatar_hair_2	Curls	Kıvırcık
+avatar_hair_3	Long	Uzun
+avatar_hair_4	Buzz	Çok kısa
+avatar_hair_color	Hair color	Saç rengi
+avatar_hair_color_0	Midnight	Gece
+avatar_hair_color_1	Chestnut	Kestane
+avatar_hair_color_2	Copper	Bakır
+avatar_hair_color_3	Gold	Altın
+avatar_hair_color_4	Silver	Gümüş
+avatar_eyes	Eye color	Göz rengi
+avatar_eyes_0	Brown	Kahverengi
+avatar_eyes_1	Blue	Mavi
+avatar_eyes_2	Green	Yeşil
+avatar_eyes_3	Hazel	Elâ
+avatar_outfit	Outfit color	Kıyafet rengi
+avatar_outfit_0	Lagoon	Lagün
+avatar_outfit_1	Coral	Mercan
+avatar_outfit_2	Violet	Menekşe
+avatar_outfit_3	Forest	Orman
+avatar_outfit_4	Mono	Monokrom
+avatar_accessory	Accessory	Aksesuar
+avatar_accessory_0	None	Yok
+avatar_accessory_1	Glasses	Gözlük
+avatar_accessory_2	Sunglasses	Güneş gözlüğü
+avatar_background	Background	Arka plan
+avatar_background_0	Aurora	Aurora
+avatar_background_1	Dusk	Alacakaranlık
+avatar_background_2	Mint	Nane
+avatar_background_3	Rose	Gül
+avatar_background_4	Graphite	Grafit

@@ -1,0 +1,28 @@
+# Draws the 8K wallpapers from the pictures in design/wallpapers/. Runs only when those or the tool change.
+name: Wallpapers
+on:
+  push:
+    branches: ["**"]
+    paths: ["design/wallpapers/**", "tools/upscale.py", ".github/workflows/wallpapers.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { name: [alpine, aurora, bosphorus, cappadocia, city, dunes, earth, forest, jelly, liquid, reef, silk] }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: |
+          pip install -q ncnn numpy pillow
+          pip download -q --no-deps --python-version 3.11 --only-binary=:all: --platform manylinux1_x86_64 -d w realesrgan-ncnn-py==2.0.0
+          python -m zipfile -e w/*.whl esr
+          python tools/upscale.py design/wallpapers/${{ matrix.name }}.jpg ${{ matrix.name }}.jpg
+      - uses: actions/upload-artifact@v5
+        with: { name: "8k-${{ matrix.name }}", path: "${{ matrix.name }}.jpg" }
+      - run: tools/return.sh ${{ matrix.name }} ${{ matrix.name }}.jpg

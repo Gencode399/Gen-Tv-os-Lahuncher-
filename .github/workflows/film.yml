@@ -1,0 +1,240 @@
+# Makes the advertisement for Gen TV OS. film/todo says what to do in this push.
+name: Film
+on:
+  push:
+    branches: ["**"]
+    paths: ["film/todo"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: film-${{ github.sha }} # Runs beside each other: one may repair parts while another still makes the rest.
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { todo: "${{ steps.t.outputs.todo }}", scenes: "${{ steps.t.outputs.scenes }}", parts: "${{ steps.t.outputs.parts }}", width: "${{ steps.t.outputs.width }}", samples: "${{ steps.t.outputs.samples }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - id: t
+        run: |
+          echo "todo=$(awk '{print $1}' film/todo | tr '\n' ' ')" >> $GITHUB_OUTPUT
+          echo "scenes=$(sed -n 's/^capture //p' film/todo | tr ' ' '\n' | grep . | jq -Rnc '[inputs]')" >> $GITHUB_OUTPUT
+          # render <width> <samples> <parts> [only these parts ...]
+          R=($(sed -n 's/^render //p' film/todo)); [ -n "$R" ] || exit 0
+          pip install --break-system-packages -q pillow; python3 film/film.py words words
+          echo "width=${R[0]}" >> $GITHUB_OUTPUT; echo "samples=${R[1]}" >> $GITHUB_OUTPUT
+          echo "parts=$(WORDS=words python3 film/film.py parts ${R[2]} | jq -c --arg o " ${R[*]:3} " 'if ($o | test("[0-9]")) then map(select(.part as $p | $o | contains(" " + $p + " "))) else . end')" >> $GITHUB_OUTPUT
+
+  scout:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'scout')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    strategy: { fail-fast: false, matrix: { part: [0, 1, 2, 3] } }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg; }
+          python3 -u film/scout.py films 4 ${{ matrix.part }} > scout.log 2>&1 || true
+          mkdir sheets; mv films/*.jpg sheets || true
+          tools/return.sh scout${{ matrix.part }} scout.log sheets
+      - uses: actions/upload-artifact@v5
+        with: { name: "films-${{ matrix.part }}", path: films, compression-level: 0 }
+
+  library:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'library')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
+          pip install --break-system-packages -q pillow
+          python3 -u film/library.py make library > library.log 2>&1 || true
+          ls -la library >> library.log
+          mkdir look; mv library/sheet-*.jpg look || true
+          montage library/*-poster.jpg -resize 300x -geometry +6+6 -tile 7x look/posters.jpg
+          montage $(ls library/*.jpg | grep -v poster) -resize 640x -geometry +6+6 -tile 4x look/wide.jpg
+          tools/return.sh library library.log look
+      - uses: actions/upload-artifact@v5
+        with: { name: library, path: library, compression-level: 0 }
+
+  build:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'capture')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { cache-read-only: false }
+      - run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          ./gradlew --stacktrace :app:assembleTvDebug > build.log 2>&1 || { grep -E '^e: |error:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; tools/return.sh build build.log; exit 1; }
+      - uses: actions/upload-artifact@v5
+        with: { name: film-app, path: app/build/outputs/apk/tv/debug/app-tv-debug.apk }
+
+  capture:
+    needs: [plan, build, library]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.library.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions: { contents: write, actions: read }
+    strategy: { fail-fast: false, matrix: { scene: "${{ fromJSON(needs.plan.outputs.scenes) }}" } }
+    env: { GH_TOKEN: "${{ github.token }}", ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: film-app }
+      - name: Free software for the Home Screen
+        run: |
+          mkdir -p apps; cd apps
+          gh release download -R jellyfin/jellyfin-androidtv -p '*-release.apk'
+          gh release download -R moonlight-stream/moonlight-android -p '*nonRoot-release.apk'
+          gh release download -R tapframe/NuvioTV -p '*full-x86-release.apk'
+          curl -sfLO https://get.videolan.org/vlc-android/3.6.5/VLC-Android-3.6.5-x86.apk || true
+          ls -la
+      - name: Start Android TV in 4K
+        run: |
+          exec > setup.log 2>&1; set -x +o pipefail
+          command -v ffmpeg montage || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg imagemagick; }
+          sudo chmod 666 /dev/kvm
+          mkdir -p $ANDROID_AVD_HOME
+          B=$ANDROID_HOME/cmdline-tools/latest/bin I="system-images;android-34;android-tv;x86"
+          yes | $B/sdkmanager emulator platform-tools "$I" > /dev/null
+          echo no | $B/avdmanager create avd -n tv -k "$I" -d tv_4k
+          printf 'hw.keyboard=yes\nhw.cpu.ncore=4\ndisk.dataPartition.size=16G\n' >> $ANDROID_AVD_HOME/tv.avd/config.ini
+          cat $ANDROID_AVD_HOME/tv.avd/config.ini
+          mkdir -p ~/.android; $ANDROID_HOME/platform-tools/adb keygen ~/.android/adbkey; $ANDROID_HOME/platform-tools/adb start-server
+          nohup $ANDROID_HOME/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -partition-size 8192 > emulator.log 2>&1 &
+          timeout 600 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          sleep 25
+          $ANDROID_HOME/platform-tools/adb shell wm density 640; sleep 15 # The size stays 1080p whatever one asks for; see zoom in Ui.kt.
+          $ANDROID_HOME/platform-tools/adb shell wm size; $ANDROID_HOME/platform-tools/adb shell wm density
+      - name: Film
+        run: |
+          pip install --break-system-packages -q pillow
+          film/fetch.sh library library
+          nohup python3 film/library.py serve library > library.log 2>&1 &
+          sleep 3
+          PATH=$ANDROID_HOME/platform-tools:$PATH film/capture.sh app-tv-debug.apk raw ${{ matrix.scene }} > capture.log 2>&1
+      - name: Return a look at it
+        if: always()
+        run: |
+          S=${{ matrix.scene }}; mkdir -p look
+          for f in raw/*-start.png; do convert $f -resize 1920x -quality 88 look/$(basename $f .png).jpg; done
+          N=$(ls raw/$S | wc -l); echo "$N pictures" >> capture.log
+          montage $(ls raw/$S/*.jpg | awk -v n=$N 'NR % int(n / 24 + 1) == 1') -resize 640x -geometry +4+4 -tile 4x look/$S.jpg
+          cp raw/$S/$(printf %05d $((N / 2))).jpg look/$S-4k.jpg
+          SIZE=$(identify -format %wx%h look/$S-4k.jpg); echo "$SIZE" >> capture.log; [ "$SIZE" = 3840x2160 ] || { echo "::error::$S is only $SIZE"; BAD=1; }
+          ffmpeg -v error -framerate 60 -i raw/$S/%05d.jpg -vf scale=960:-2 -c:v libx264 -crf 26 -pix_fmt yuv420p look/$S.mp4
+          tools/return.sh cap-$S capture.log setup.log emulator.log library.log look || true
+          [ -z "$BAD" ]
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: "raw-${{ matrix.scene }}", path: raw, compression-level: 0 }
+
+  # The models, the words, the music and the renderer: everything the pictures need besides the captured screens.
+  studio:
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'render') || contains(needs.plan.outputs.todo, 'join') || contains(needs.plan.outputs.todo, 'draft')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          pip install --break-system-packages -q pillow numpy scipy shapely
+          mkdir studio; cd studio
+          npm pack -s sculta-3d@0.5.0; tar xzf sculta-3d-*.tgz
+          python3 ../film/models/logo.py > logo.sculta
+          python3 ../film/models/shapes.py glass > glass.sculta
+          python3 ../film/models/shapes.py tv > tv.sculta
+          for m in logo glass tv; do
+            node package/bin/sculta.mjs eval --strict --scene --out $m.glb $m.sculta
+            python3 ../film/render/glb.py $m.glb tri
+          done
+          python3 ../film/film.py words words
+          python3 ../film/music.py music.wav
+          curl -sfLO https://raw.githubusercontent.com/nothings/stb/5c205738c191bcb0abc65c4febfa9bd25ff35234/stb_image.h || curl -sfLO https://raw.githubusercontent.com/nothings/stb/master/stb_image.h
+          rm -rf package *.tgz *.glb; ls -la . tri
+      - uses: actions/upload-artifact@v5
+        with: { name: studio, path: studio }
+
+  render:
+    needs: [plan, studio, capture]
+    if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'render') && needs.studio.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy: { fail-fast: false, max-parallel: 18, matrix: { p: "${{ fromJSON(needs.plan.outputs.parts || '[]') }}" } }
+    env: { GH_TOKEN: "${{ github.token }}", W: "${{ needs.plan.outputs.width }}", N: "${{ needs.plan.outputs.samples }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: studio, path: studio }
+      - run: |
+          set -eo pipefail
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -yqq ffmpeg; }
+          for s in ${{ matrix.p.scenes }}; do film/fetch.sh raw-$s raw; done
+          clang++ -std=c++17 -O3 -march=native -ffast-math -Istudio film/render/render.cpp -o render -lpthread
+          export RAW=raw TRI=studio/tri WORDS=studio/words
+          time python3 film/film.py frames ${{ matrix.p.from }} ${{ matrix.p.to }} 1 $W $N | ./render |
+            ffmpeg -v error -f rawvideo -pix_fmt rgb48le -s ${W}x$((W * 9 / 16)) -r 60 -i - -vf scale=out_color_matrix=bt709:out_range=tv -c:v libx264 -preset veryfast -crf 6 -pix_fmt yuv444p10le part-$W-${{ matrix.p.part }}.mkv
+          HAVE=$(ffprobe -v error -count_packets -show_entries stream=nb_read_packets -of csv=p=0 part-*.mkv | tr -d ,)
+          [ "$HAVE" = $((${{ matrix.p.to }} - ${{ matrix.p.from }})) ] || { echo "::error::$HAVE pictures"; exit 1; }
+      - uses: actions/upload-artifact@v5
+        with: { name: "part-${{ needs.plan.outputs.width }}-${{ matrix.p.part }}", path: "part-*.mkv", compression-level: 0 }
+
+  # draft <width> <parts>: joins parts that are there already, while others are still being made.
+  draft:
+    needs: [plan, studio]
+    if: contains(needs.plan.outputs.todo, 'draft')
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: studio, path: studio }
+      - run: |
+          film/join.sh $(sed -n 's/^draft //p' film/todo) > run.log 2>&1 || true
+          cat run.log >> join.log; tools/return.sh draft join.log look
+
+  # join <width> <parts>
+  join:
+    needs: [plan, studio, render]
+    if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'join') && needs.studio.result == 'success' && (needs.render.result == 'success' || needs.render.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v6
+        with: { name: studio, path: studio }
+      - run: |
+          film/join.sh $(sed -n 's/^join //p' film/todo) || BAD=1
+          tools/return.sh join join.log look
+          [ -z "$BAD" ]
+      - uses: actions/upload-artifact@v5
+        with: { name: film, path: film-out, compression-level: 0, if-no-files-found: ignore }
+
+  # Puts the newest finished film into a release of its own. A pre-release, so the app's updater never sees it.
+  publish:
+    needs: [plan, join]
+    if: ${{ !cancelled() && contains(needs.plan.outputs.todo, 'publish') && (needs.join.result == 'success' || needs.join.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          film/fetch.sh film out; ls -la out
+          [ $(ls out/*.mp4 | wc -l) = 3 ]
+          gh release delete film-1 --yes --cleanup-tag || true
+          gh release create film-1 out/*.mp4 --prerelease --target "$GITHUB_SHA" --title "Gen TV OS · Your TV. All new." --notes-file .github/film-notes.md
