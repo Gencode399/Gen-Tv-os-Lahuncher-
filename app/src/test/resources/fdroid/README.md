@@ -4,7 +4,7 @@ These tiny JARs were generated for Gen TV OS tests with new self-signed test cer
 
 - `valid-signer-index.jar`: one `signer-index.json` payload and a SHA-256 JAR signature with authenticated PKCS#7 attributes.
 - `valid-attributes-signer-index.jar`: the same signed payload in payload-first (apksigner-style) ZIP order.
-- `legacy-signer-index.jar`: the same payload with the SHA1/SHA1withRSA format that fdroidserver deliberately uses for `signer-index.jar`. Its certificate predates Java's SHA1 deny-after boundary; this fixture is accepted only by the legacy signer-index policy, never by the modern entry policy.
+- `legacy-signer-index.jar`: the same payload with the SHA1/SHA1withRSA format that fdroidserver deliberately uses for `signer-index.jar`. It has no trusted RFC3161 timestamp, so the local JDK 21 treats its SHA1 signature as unsigned; Android libcore accepts the legacy format. This fixture is accepted only by the legacy signer-index policy, never by the modern entry policy. Positive SHA1 verification is exercised by the Android TV tours; JVM tests cover the modern rejection and legacy negative cases.
 - `tampered-signer-index.jar`: the payload changed after signing; verification must fail.
 - `extra-payload-signer-index.jar`: an additional unsigned payload; verification must fail even though the original signed entry remains intact.
 
