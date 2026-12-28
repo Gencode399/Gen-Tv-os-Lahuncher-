@@ -96,7 +96,7 @@ object StoreArtwork {
                     continue
                 }
                 if (code != 200) throw IOException("F-Droid artwork returned HTTP $code")
-                val body = response.body
+                val body = response.body ?: throw IOException("F-Droid artwork returned an empty response")
                 if (body.contentLength() > MAX_BYTES) throw IOException("F-Droid artwork is too large")
                 val output = ByteArrayOutputStream()
                 body.byteStream().buffered().use { input ->

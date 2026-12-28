@@ -117,7 +117,7 @@ internal object StoreNet {
                     }
                     // Partial content and other 2xx responses are not complete repository objects.
                     if (code != 200) throw IOException("F-Droid download returned HTTP $code")
-                    val body = response.body
+                    val body = response.body ?: throw IOException("F-Droid download returned an empty response")
                     val advertised = body.contentLength()
                     if (advertised > maxBytes || expectedSize > 0 && advertised > expectedSize ||
                         expectedSize > 0 && advertised >= 0 && advertised != expectedSize
