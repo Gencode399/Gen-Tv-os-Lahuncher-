@@ -67,6 +67,8 @@ android {
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Streaming index-v2 parser; unlike android.util.JsonReader it is also real in local JVM tests.
+    implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.2")

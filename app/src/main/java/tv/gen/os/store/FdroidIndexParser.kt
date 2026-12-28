@@ -1,8 +1,9 @@
 package tv.gen.os.store
 
 import android.os.Build
-import android.util.JsonReader
-import android.util.JsonToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.IOException
 import java.io.InputStream
 import java.time.Instant
 import java.util.Locale
@@ -60,7 +61,7 @@ internal class FdroidIndexParser(
 
     private fun readPackage(reader: JsonReader, packageName: String): StoreApp? {
         var metadata: Metadata? = null
-        val versions = ArrayList<StoreApk>()
+        val versions = VersionCandidates()
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
@@ -73,6 +74,12 @@ internal class FdroidIndexParser(
         val m = metadata ?: return null
         val name = m.name.ifBlank { packageName }
         val categories = m.categories.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val preferredSigner = m.preferredSigner
+        val selectedApk = if (preferredSigner != null && !preferredSigner.matches(Regex("[0-9a-f]{64}"))) {
+            null
+        } else {
+            versions.select(preferredSigner)
+        }
         return StoreApp(
             id = "fdroid:$packageName",
             name = name,
@@ -91,7 +98,7 @@ internal class FdroidIndexParser(
             description = m.description,
             addedEpochMs = m.added,
             updatedEpochMs = m.lastUpdated,
-            apk = selectApk(versions, sdkInt, supportedAbis),
+            apk = selectedApk,
         )
     }
 
@@ -110,6 +117,7 @@ internal class FdroidIndexParser(
                 "added" -> result.added = readLong(reader)
                 "lastUpdated" -> result.lastUpdated = readLong(reader)
                 "license" -> result.license = readString(reader)
+                "preferredSigner" -> result.preferredSigner = readString(reader).lowercase(Locale.ROOT).ifEmpty { null }
                 "categories" -> result.categories = readStringArray(reader)
                 "icon" -> result.icon = readLocalizedFiles(reader).firstOrNull().orEmpty()
                 "featureGraphic" -> result.featureGraphic = readLocalizedFiles(reader).firstOrNull().orEmpty()
@@ -122,12 +130,11 @@ internal class FdroidIndexParser(
         return result
     }
 
-    private fun readVersions(reader: JsonReader, packageName: String, out: MutableList<StoreApk>) {
+    private fun readVersions(reader: JsonReader, packageName: String, out: VersionCandidates) {
         if (reader.peek() == JsonToken.NULL) {
             reader.nextNull()
             return
         }
-        var best: StoreApk? = null
         reader.beginObject()
         while (reader.hasNext()) {
             val key = reader.nextName()
@@ -135,16 +142,32 @@ internal class FdroidIndexParser(
                 reader.nextNull()
                 continue
             }
-            // The versions map is keyed by file.sha256. Keep only the best eligible candidate,
-            // so even a pathological package cannot grow memory with its version count.
+            // The versions map is keyed by file.sha256. Keep bounded best candidates rather than
+            // every historical version; preferredSigner is applied after the whole package is read.
             val version = readVersion(reader, packageName, key)
-            if (version != null && isEligible(version, sdkInt, supportedAbis)) {
-                val current = best
-                if (current == null || apkPreference.compare(version, current) < 0) best = version
-            }
+            if (version != null && isEligible(version, sdkInt, supportedAbis)) out.add(version)
         }
         reader.endObject()
-        best?.let { out += it }
+    }
+
+    /** At most eight signer candidates plus the overall best exist while one package is read. */
+    private class VersionCandidates {
+        private var best: StoreApk? = null
+        private val bySigner = HashMap<String, StoreApk>()
+
+        fun add(version: StoreApk) {
+            val overall = best
+            if (overall == null || apkPreference.compare(version, overall) < 0) best = version
+            val current = bySigner[version.signer]
+            if (current == null && bySigner.size >= MAX_SIGNER_CANDIDATES) return
+            if (current == null || apkPreference.compare(version, current) < 0) bySigner[version.signer] = version
+        }
+
+        fun select(preferredSigner: String?): StoreApk? {
+            if (preferredSigner == null) return best
+            // If a pathological package exceeded the small map, never guess from another signer.
+            return bySigner[preferredSigner] ?: best?.takeIf { it.signer == preferredSigner }
+        }
     }
 
     private fun readVersion(reader: JsonReader, packageName: String, key: String): StoreApk? {
@@ -159,7 +182,7 @@ internal class FdroidIndexParser(
                 "added" -> added = readLong(reader)
                 "file" -> file = readFile(reader, setOf("apk"))
                 "manifest" -> manifest = readManifest(reader)
-                "releaseChannels" -> channels = readStringArray(reader)
+                "releaseChannels" -> channels = readRequiredStringArray(reader)
                 "antiFeatures" -> knownVulnerability = readAntiFeatures(reader)
                 else -> reader.skipValue()
             }
@@ -192,15 +215,16 @@ internal class FdroidIndexParser(
     }
 
     private fun readAntiFeatures(reader: JsonReader): Boolean {
-        if (reader.peek() == JsonToken.NULL) {
-            reader.nextNull()
-            return false
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            throw IOException("invalid F-Droid antiFeatures; expected an object")
         }
         var known = false
         reader.beginObject()
         while (reader.hasNext()) {
             val name = reader.nextName()
-            if (name.equals("KnownVulnerability", ignoreCase = true)) known = true
+            // This is the exact, case-sensitive key in F-Droid's PackageV2.kt. Presence matters,
+            // even when its localized description is empty; similarly-spelled keys do not count.
+            if (name == KNOWN_VULNERABILITY) known = true
             reader.skipValue()
         }
         reader.endObject()
@@ -223,7 +247,7 @@ internal class FdroidIndexParser(
                     Int.MAX_VALUE
                 } else readLong(reader).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
                 "signer" -> readSigner(reader, result)
-                "nativecode" -> result.abis = readStringArray(reader)
+                "nativecode" -> result.abis = readRequiredStringArray(reader)
                 "usesSdk" -> readUsesSdk(reader, result)
                 else -> reader.skipValue()
             }
@@ -380,6 +404,11 @@ internal class FdroidIndexParser(
         return values.values.firstOrNull()
     }
 
+    private fun readRequiredStringArray(reader: JsonReader): List<String> {
+        if (reader.peek() != JsonToken.BEGIN_ARRAY) throw IOException("invalid F-Droid string array")
+        return readStringArray(reader)
+    }
+
     private fun readStringArray(reader: JsonReader): List<String> {
         if (reader.peek() == JsonToken.NULL) {
             reader.nextNull()
@@ -439,6 +468,7 @@ internal class FdroidIndexParser(
         var added: Long = 0,
         var lastUpdated: Long = 0,
         var license: String = "",
+        var preferredSigner: String? = null,
         var categories: List<String> = emptyList(),
         var icon: String = "",
         var featureGraphic: String = "",
@@ -459,6 +489,8 @@ internal class FdroidIndexParser(
     )
 
     companion object {
+        internal const val KNOWN_VULNERABILITY = "KnownVuln"
+        private const val MAX_SIGNER_CANDIDATES = 8
         private val apkPreference = compareByDescending<StoreApk> { it.versionCode }
             .thenByDescending { it.addedEpochMs }
             .thenByDescending { it.abis.isEmpty() }
@@ -469,9 +501,9 @@ internal class FdroidIndexParser(
             if (apk.releaseChannels.isNotEmpty() && apk.releaseChannels.none { it.equals("stable", ignoreCase = true) }) {
                 return false
             }
-            return apk.abis.isEmpty() || supportedAbis.isEmpty() || apk.abis.any { wanted ->
-                supportedAbis.any { it.equals(wanted, ignoreCase = true) }
-            }
+            if (apk.abis.isEmpty()) return true
+            if (supportedAbis.isEmpty()) return false
+            return apk.abis.any { wanted -> supportedAbis.any { it.equals(wanted, ignoreCase = true) } }
         }
 
         /** Select a compatible stable APK, preferring universal binaries for equal version codes. */

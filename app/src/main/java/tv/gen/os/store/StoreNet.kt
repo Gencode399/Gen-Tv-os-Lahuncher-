@@ -12,6 +12,15 @@ import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
+/** A real network/availability failure; unlike policy failures, display may use a stale cache. */
+internal class TransportException : IOException {
+    constructor(message: String) : super(message)
+    constructor(cause: IOException) : super(cause)
+}
+
+/** Origin, redirect, HTTP, size or hash policy violation; stale cache must never hide it. */
+internal class UnsafeDownloadException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
 /** Strict HTTPS transport shared by F-Droid metadata, artwork and APK downloads. */
 internal object StoreNet {
     private const val HOST = "f-droid.org"
@@ -20,14 +29,14 @@ internal object StoreNet {
     /** OkHttp connects to these exact addresses but keeps the original host for SNI/cert checks. */
     private object PublicFdroidDns : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
-            if (!hostname.equals(HOST, ignoreCase = true)) throw UnknownHostException("non-F-Droid host")
+            if (!hostname.equals(HOST, ignoreCase = true)) throw UnsafeDownloadException("non-F-Droid host")
             val addresses = try {
                 InetAddress.getAllByName(hostname).toList()
             } catch (e: Exception) {
                 throw UnknownHostException("F-Droid DNS failed: ${e.message}")
             }
             if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
-                throw UnknownHostException("non-public F-Droid DNS answer")
+                throw UnsafeDownloadException("non-public F-Droid DNS answer")
             }
             return addresses
         }
@@ -65,7 +74,7 @@ internal object StoreNet {
 
     /** A single manual-request primitive; redirects are always revalidated by the caller. */
     fun get(uri: URI, accept: String): Response {
-        if (!isFdroidHttps(uri)) throw IOException("F-Droid download must use its canonical HTTPS origin")
+        if (!isFdroidHttps(uri)) throw UnsafeDownloadException("F-Droid download must use its canonical HTTPS origin")
         val request = Request.Builder()
             .url(uri.toString())
             .header("User-Agent", "GenTvOs")
@@ -73,7 +82,24 @@ internal object StoreNet {
             .header("Accept-Encoding", "identity")
             .get()
             .build()
-        return client.newCall(request).execute()
+        return try {
+            client.newCall(request).execute()
+        } catch (e: UnsafeDownloadException) {
+            throw e
+        } catch (e: IOException) {
+            throw findPolicyFailure(e) ?: TransportException(e)
+        }
+    }
+
+    /** Preserve a policy failure even if an OkHttp connection layer wrapped it. */
+    internal fun findPolicyFailure(error: Throwable): UnsafeDownloadException? {
+        var current: Throwable? = error
+        repeat(16) {
+            val failure = current
+            if (failure is UnsafeDownloadException) return failure
+            current = failure?.cause ?: return null
+        }
+        return null
     }
 
     /** Download to a temporary file, verifying every redirect, byte count and optional SHA-256. */
@@ -88,14 +114,14 @@ internal object StoreNet {
         onProgress: (Long) -> Unit = {},
     ): Long {
         require(maxBytes > 0)
-        if (expectedSize < 0 || expectedSize > maxBytes) throw IOException("invalid expected download size")
+        if (expectedSize < 0 || expectedSize > maxBytes) throw UnsafeDownloadException("invalid expected download size")
         if (expectedSha256.isNotEmpty() && !expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) {
-            throw IOException("invalid expected SHA-256")
+            throw UnsafeDownloadException("invalid expected SHA-256")
         }
         var current = try {
             URI(initial).normalize()
         } catch (e: Exception) {
-            throw IOException("invalid download address", e)
+            throw UnsafeDownloadException("invalid download address", e)
         }
         var redirects = 0
         var complete = false
@@ -103,26 +129,32 @@ internal object StoreNet {
         var total = 0L
         try {
             while (true) {
-                if (isCancelled()) throw IOException("download cancelled")
-                if (!isFdroidHttps(current) || !accept(current)) throw IOException("unsafe F-Droid download address")
+                if (isCancelled()) throw UnsafeDownloadException("download cancelled")
+                if (!isFdroidHttps(current) || !accept(current)) throw UnsafeDownloadException("unsafe F-Droid download address")
                 val response = get(current, "*/*")
                 try {
                     val code = response.code
                     if (code in setOf(301, 302, 303, 307, 308)) {
-                        if (redirects >= MAX_REDIRECTS) throw IOException("too many F-Droid redirects")
-                        val location = response.header("Location") ?: throw IOException("redirect is missing")
-                        current = current.resolve(location).normalize()
+                        if (redirects >= MAX_REDIRECTS) throw UnsafeDownloadException("too many F-Droid redirects")
+                        val location = response.header("Location") ?: throw UnsafeDownloadException("redirect is missing")
+                        current = try {
+                            current.resolve(location).normalize()
+                        } catch (e: Exception) {
+                            throw UnsafeDownloadException("invalid F-Droid redirect", e)
+                        }
                         redirects++
                         continue
                     }
+                    // A temporary repository failure may use a display cache; client/policy errors may not.
+                    if (code in 500..599) throw TransportException("F-Droid download returned HTTP $code")
                     // Partial content and other 2xx responses are not complete repository objects.
-                    if (code != 200) throw IOException("F-Droid download returned HTTP $code")
-                    val body = response.body ?: throw IOException("F-Droid download returned an empty response")
+                    if (code != 200) throw UnsafeDownloadException("F-Droid download returned HTTP $code")
+                    val body = response.body ?: throw UnsafeDownloadException("F-Droid download returned an empty response")
                     val advertised = body.contentLength()
                     if (advertised > maxBytes || expectedSize > 0 && advertised > expectedSize ||
                         expectedSize > 0 && advertised >= 0 && advertised != expectedSize
                     ) {
-                        throw IOException("download size does not match the signed metadata")
+                        throw UnsafeDownloadException("download size does not match the signed metadata")
                     }
                     body.byteStream().buffered().use { input ->
                         destination.outputStream().buffered().use { output ->
@@ -130,12 +162,16 @@ internal object StoreNet {
                             var nextReport = 1024L * 1024
                             onProgress(0)
                             while (true) {
-                                if (isCancelled()) throw IOException("download cancelled")
-                                val count = input.read(buffer)
+                                if (isCancelled()) throw UnsafeDownloadException("download cancelled")
+                                val count = try {
+                                    input.read(buffer)
+                                } catch (e: IOException) {
+                                    throw TransportException(e)
+                                }
                                 if (count < 0) break
                                 if (count == 0) continue
                                 if (total > maxBytes - count || expectedSize > 0 && total > expectedSize - count) {
-                                    throw IOException("download exceeds the verified size")
+                                    throw UnsafeDownloadException("download exceeds the verified size")
                                 }
                                 output.write(buffer, 0, count)
                                 digest.update(buffer, 0, count)
@@ -164,10 +200,10 @@ internal object StoreNet {
 
     internal fun verifyDownload(actualSize: Long, actualSha256: String, expectedSize: Long, expectedSha256: String) {
         if (expectedSize > 0 && actualSize != expectedSize) {
-            throw IOException("download size does not match the signed metadata")
+            throw UnsafeDownloadException("download size does not match the signed metadata")
         }
         if (expectedSha256.isNotEmpty() && !actualSha256.equals(expectedSha256, ignoreCase = true)) {
-            throw IOException("download SHA-256 does not match the signed metadata")
+            throw UnsafeDownloadException("download SHA-256 does not match the signed metadata")
         }
     }
 
@@ -181,26 +217,35 @@ internal object StoreNet {
         if (bytes.size == 4) {
             val a = bytes[0].toInt() and 255
             val b = bytes[1].toInt() and 255
+            val c = bytes[2].toInt() and 255
             return !(a == 0 || a == 10 || a == 127 || a == 169 && b == 254 ||
                 a == 172 && b in 16..31 || a == 192 && b == 168 ||
-                a == 100 && b in 64..127 || a == 198 && (b == 18 || b == 19) || a >= 224)
+                a == 100 && b in 64..127 || a == 198 && (b == 18 || b == 19) ||
+                a == 192 && b == 0 && (c == 0 || c == 2) ||
+                a == 192 && b == 88 && c == 99 ||
+                a == 198 && b == 51 && c == 100 || a == 203 && b == 0 && c == 113 || a >= 224)
         }
         if (bytes.size == 16) {
-            // IPv4-mapped addresses must undergo the same IPv4 checks.
+            // IPv4-mapped and deprecated IPv4-compatible forms inherit every IPv4 rule.
             if (bytes.copyOfRange(0, 10).all { it == 0.toByte() } &&
                 bytes[10] == 0xff.toByte() && bytes[11] == 0xff.toByte()
             ) {
                 return isPublicAddress(InetAddress.getByAddress(bytes.copyOfRange(12, 16)))
             }
-            val first = bytes[0].toInt() and 255
-            val second = bytes[1].toInt() and 255
-            if (first == 0xff || first == 0xfc || first == 0xfd ||
-                first == 0xfe && (second and 0xc0) == 0x80
-            ) return false
-            // Unspecified and loopback have dedicated checks even on Android implementations
-            // whose InetAddress convenience methods do not recognise every IPv6 form.
-            if (bytes.all { it == 0.toByte() } ||
-                bytes.copyOfRange(0, 15).all { it == 0.toByte() } && bytes[15] == 1.toByte()
+            if (bytes.copyOfRange(0, 12).all { it == 0.toByte() }) {
+                return isPublicAddress(InetAddress.getByAddress(bytes.copyOfRange(12, 16)))
+            }
+            fun word(index: Int) = ((bytes[index * 2].toInt() and 255) shl 8) or (bytes[index * 2 + 1].toInt() and 255)
+            val first = word(0)
+            // IANA global unicast is currently 2000::/3. This also excludes unspecified,
+            // loopback, unique-local, link/site-local, multicast, NAT64 and discard-only space.
+            if ((first and 0xe000) != 0x2000) return false
+            val second = word(1)
+            val third = word(2)
+            if ((first == 0x2001 && third <= 0x01ff) || // 2001::/23 protocol assignments
+                (first == 0x2001 && second == 0x0db8) || // 2001:db8::/32 documentation
+                first == 0x2002 || // 6to4 can embed a private IPv4 address
+                (first == 0x3fff && (second and 0xf000) == 0) // 3fff::/20 documentation
             ) return false
         }
         return true

@@ -27,13 +27,18 @@ object StoreSecurity {
     private var signerCacheLoadedAt = 0L
 
     @Synchronized
-    fun fdroidSigner(context: Context, packageName: String): String {
+    fun fdroidSigner(
+        context: Context,
+        packageName: String,
+        force: Boolean = false,
+        allowStale: Boolean = true,
+    ): String {
         if (!packageName.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))) {
             throw IOException("invalid F-Droid package name")
         }
         val now = System.currentTimeMillis()
         var root = signerCache
-        if (root == null || now - signerCacheLoadedAt !in 0..SIGNER_CACHE_MAX_AGE_MS) {
+        if (force || root == null || now - signerCacheLoadedAt !in 0..SIGNER_CACHE_MAX_AGE_MS) {
             val jarFile = File.createTempFile("fdroid-signer-", ".jar", context.cacheDir)
             try {
                 try {
@@ -43,11 +48,11 @@ object StoreSecurity {
                         maxBytes = MAX_SIGNER_JAR_BYTES,
                         accept = { uri -> isRepoFile(uri, "signer-index.jar") },
                     )
-                } catch (e: Exception) {
-                    // Only transport failure may use a stale snapshot. A bad signature or malformed
-                    // signer index always fails closed instead of silently accepting the old map.
+                } catch (e: TransportException) {
+                    // Display may ride out a network outage with its previously verified map.
+                    // Installation passes allowStale=false. Policy/signature/JSON errors never fall back.
                     val stale = root
-                    if (stale != null) return stale[packageName]
+                    if (allowStale && stale != null) return stale[packageName]
                         ?: throw IOException("F-Droid signer is not published")
                     throw e
                 }
@@ -75,28 +80,41 @@ object StoreSecurity {
     }
 
     /** Verify the signed entry and pin its signer before returning signer-index.json. */
-    internal fun readSignedSignerIndex(file: File): String =
-        readSignedJarEntry(file, "signer-index.json", MAX_SIGNER_INDEX_BYTES) { name ->
-            name == "signer-index.json" || name.endsWith("/signer-index.json")
-        }
+    internal fun readSignedSignerIndex(file: File, expectedFingerprint: String = FDROID_REPO_SIGNER_SHA256): String =
+        readSignedJarEntry(file, "signer-index.json", MAX_SIGNER_INDEX_BYTES, expectedFingerprint)
 
     /**
-     * Read one signed JAR entry with a bounded allocation. A valid signature from an arbitrary
-     * key is not enough: the entry certificate must be F-Droid's pinned repository certificate.
+     * F-Droid signs exactly one JSON payload plus JAR signature metadata. Read every payload to
+     * EOF so JarFile verifies its digest, then require one signer, one certificate and our pin.
+     * The expected fingerprint is injectable only for local signed-fixture tests.
      */
     internal fun readSignedJarEntry(
         file: File,
         entryName: String,
         maxBytes: Int,
-        matches: (String) -> Boolean = { it == entryName || it.endsWith("/$entryName") },
+        expectedFingerprint: String = FDROID_REPO_SIGNER_SHA256,
     ): String {
+        require(entryName.isNotEmpty() && !entryName.contains('/') && maxBytes > 0)
+        require(expectedFingerprint.matches(Regex("[0-9a-fA-F]{64}")))
         var json: String? = null
-        var signedEntries = 0
-        JarFile(file, true).use { jar ->
+        var payloadEntries = 0
+        try {
+            JarFile(file, true).use { jar ->
             val entries = jar.entries()
             while (entries.hasMoreElements()) {
                 val entry = entries.nextElement()
-                if (entry.isDirectory || !matches(entry.name)) continue
+                if (entry.isDirectory || isJarSignatureMetadata(entry.name)) continue
+                // The official publisher creates one root JSON file. Nested, additional or
+                // unsigned payloads are outside that format and must not be ignored.
+                if (entry.name != entryName) throw IOException("unexpected F-Droid JAR payload: ${entry.name}")
+                payloadEntries++
+                if (payloadEntries > 1) throw IOException("duplicate signed F-Droid metadata")
+                val attributes = entry.attributes ?: throw IOException("F-Droid metadata has no signature attributes")
+                if (attributes.keys.any {
+                        it.toString().equals("MD5-Digest", ignoreCase = true) ||
+                            it.toString().equals("SHA1-Digest", ignoreCase = true)
+                    }
+                ) throw IOException("weak F-Droid metadata digest")
                 val bytes = jar.getInputStream(entry).use { input ->
                     val out = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(16 * 1024)
@@ -108,18 +126,31 @@ object StoreSecurity {
                     }
                     out.toByteArray()
                 }
-                val certificates = entry.certificates
-                if (certificates.isNullOrEmpty()) throw IOException("unsigned F-Droid metadata")
-                if (certificates.size != 1 || sha256(certificates[0].encoded) != FDROID_REPO_SIGNER_SHA256) {
+                val signers = entry.codeSigners
+                if (signers.isNullOrEmpty()) throw IOException("unsigned F-Droid metadata")
+                if (signers.size != 1) throw IOException("F-Droid metadata must have one code signer")
+                val certificates = signers[0].signerCertPath.certificates
+                val certificate = certificates.singleOrNull() as? java.security.cert.X509Certificate
+                    ?: throw IOException("F-Droid metadata must have one X.509 certificate")
+                if (!sha256(certificate.encoded).equals(expectedFingerprint, ignoreCase = true)) {
                     throw IOException("untrusted F-Droid metadata certificate")
                 }
-                if (json != null) throw IOException("duplicate signed F-Droid metadata")
                 json = String(bytes, Charsets.UTF_8)
-                signedEntries++
             }
+            }
+        } catch (e: SecurityException) {
+            throw IOException("invalid F-Droid JAR signature", e)
         }
-        if (signedEntries != 1 || json == null) throw IOException("invalid signed F-Droid metadata")
+        if (payloadEntries != 1 || json == null) throw IOException("invalid signed F-Droid metadata")
         return json!!
+    }
+
+    private fun isJarSignatureMetadata(name: String): Boolean {
+        if (!name.startsWith("META-INF/")) return false
+        val relative = name.substring("META-INF/".length)
+        if (relative.isEmpty() || '/' in relative) return false
+        return relative == "MANIFEST.MF" || relative.endsWith(".SF") || relative.endsWith(".RSA") ||
+            relative.endsWith(".DSA") || relative.endsWith(".EC") || relative.startsWith("SIG-")
     }
 
     /** Read and validate an APK without installing it or asking Android to confirm it. */

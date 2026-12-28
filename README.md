@@ -21,7 +21,7 @@ Every frame on screen was captured frame by frame from the running app. The mode
 | Sealed JavaScript room for Nuvio resource addons | C++ (QuickJS-ng) | `native/cpp/script.cpp` |
 | Icon, sound, and language generation | Python | `tools` |
 
-The interface doesn't use Compose or a ready-made glass library. AndroidX supplies lists and Media3 video playback; OkHttp is used only for the strict F-Droid HTTPS transport.
+The interface doesn't use Compose or a ready-made glass library. AndroidX supplies lists and Media3 video playback; OkHttp is used only for the strict F-Droid HTTPS transport, and Gson streams the large signed index without loading it into one object.
 
 ## Liquid Glass engine
 
@@ -49,9 +49,9 @@ The phone can open Gen Cinema, play a direct HLS/DASH or movie address, use the 
 
 The TV includes an original **Gen Store** backed only by the official F-Droid repository. Monthly picks are deterministic local ordering over the verified catalog, using month/category affinity, update freshness, and metadata quality; there is no recommendation server, GitHub repository search, or hand-picked offline substitute. Search and category filters run locally against the same snapshot.
 
-The store downloads the signed `entry.jar`, pins F-Droid's repository certificate, and checks the full `index-v2.json` size and SHA-256 before parsing it as a bounded stream. A previous verified snapshot can be used offline, but an unverified or malformed download never replaces it. Artwork and every redirect stay on the canonical F-Droid HTTPS origin; the transport connects only to public DNS answers while retaining normal TLS host verification.
+The store downloads the signed `entry.jar`, pins F-Droid's repository certificate, and checks the full `index-v2.json` size and SHA-256 before parsing it as a bounded stream. A previous verified snapshot can be used for offline browsing/search, but an unverified or malformed download never replaces it. Artwork and every redirect stay on the canonical F-Droid HTTPS origin; the transport connects only to public DNS answers while retaining normal TLS host verification.
 
-Installation requires a compatible stable APK without F-Droid's KnownVulnerability marker. The package index and `signer-index.jar` must agree on the signer. Downloaded bytes are checked again for exact file name, size, and SHA-256, then Android reads the APK to recheck its package, version, and signing certificate before a package-installer session is created. Android always asks for the user's approval. The phone companion does not include Gen Store or APK installation.
+Installation requires a compatible stable APK without F-Droid's exact `KnownVuln` marker and respects `preferredSigner`. Every install freshly re-reads the signed entry and `signer-index.jar`; a search/result object or stale signer cache is never an installation trust anchor. The package index and signer index must agree on the signer. Downloaded bytes are checked again for exact file name, size, and SHA-256, then Android reads the APK to recheck its package, version, and signing certificate before a package-installer session is created. Android always asks for the user's approval. The phone companion does not include Gen Store or APK installation.
 
 ## Procedural profile avatars
 
@@ -173,6 +173,6 @@ The first profile is the device owner. If it has a PIN, other profiles can block
 
 ## Acknowledgements
 
-Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project translations, via LineageOS (Apache 2.0), AndroidX Media3 and OkHttp (Apache 2.0). Real-ESRGAN (BSD 3-Clause) and ncnn (BSD 3-Clause) were used to upscale the wallpapers. License texts: `third_party`.
+Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project translations, via LineageOS (Apache 2.0), AndroidX Media3, OkHttp and Gson (Apache 2.0). Real-ESRGAN (BSD 3-Clause) and ncnn (BSD 3-Clause) were used to upscale the wallpapers. License texts: `third_party`.
 
 Not affiliated with Apple. tvOS is a trademark of Apple Inc.

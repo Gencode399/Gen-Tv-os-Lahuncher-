@@ -1,6 +1,8 @@
 package tv.gen.os.store
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,13 +25,25 @@ class StoreNetTest {
     fun dnsAnswersMustAllBePublic() {
         assertTrue(StoreNet.isPublicAddress(InetAddress.getByName("1.1.1.1")))
         assertTrue(StoreNet.isPublicAddress(InetAddress.getByName("2606:4700:4700::1111")))
+        assertTrue(StoreNet.isPublicAddress(InetAddress.getByName("2001:4860:4860::8888")))
+        assertTrue(StoreNet.isPublicAddress(InetAddress.getByName("::ffff:8.8.8.8")))
         listOf(
             "0.0.0.0", "10.0.0.1", "127.0.0.1", "169.254.1.1", "172.16.0.1",
             "192.168.1.1", "100.64.0.1", "198.18.0.1", "224.0.0.1",
-            "::", "::1", "fc00::1", "fd00::1", "fe80::1", "ff02::1", "::ffff:127.0.0.1",
+            "192.0.0.1", "192.0.2.1", "192.88.99.1", "198.51.100.1", "203.0.113.1",
+            "::", "::1", "::127.0.0.1", "fc00::1", "fd00::1", "fe80::1", "fec0::1",
+            "ff02::1", "::ffff:127.0.0.1", "64:ff9b::127.0.0.1", "100::1",
+            "2001:db8::1", "2001::1", "2002::1", "3fff::1",
         ).forEach { value ->
             assertFalse(value, StoreNet.isPublicAddress(InetAddress.getByName(value)))
         }
+    }
+
+    @Test
+    fun wrappedPolicyFailuresNeverBecomeTransportFallbacks() {
+        val policy = UnsafeDownloadException("non-public DNS answer")
+        assertSame(policy, StoreNet.findPolicyFailure(IOException("wrapped", IOException("again", policy))))
+        assertNull(StoreNet.findPolicyFailure(IOException("network failed")))
     }
 
     @Test
@@ -37,8 +51,8 @@ class StoreNetTest {
         val hash = "a".repeat(64)
         StoreNet.verifyDownload(123, hash, 123, hash.uppercase())
         StoreNet.verifyDownload(123, "", 0, "")
-        assertThrows(IOException::class.java) { StoreNet.verifyDownload(122, hash, 123, hash) }
-        assertThrows(IOException::class.java) { StoreNet.verifyDownload(123, "b".repeat(64), 123, hash) }
+        assertThrows(UnsafeDownloadException::class.java) { StoreNet.verifyDownload(122, hash, 123, hash) }
+        assertThrows(UnsafeDownloadException::class.java) { StoreNet.verifyDownload(123, "b".repeat(64), 123, hash) }
     }
 
     @Test

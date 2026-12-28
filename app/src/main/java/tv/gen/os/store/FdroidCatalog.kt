@@ -23,12 +23,12 @@ internal object FdroidCatalog {
 
     /** Blocking: call through Os.async, never from a view's main-thread callback. */
     @Synchronized
-    fun apps(context: Context, force: Boolean = false): List<StoreApp> {
+    fun apps(context: Context, force: Boolean = false, allowStale: Boolean = true): List<StoreApp> {
         val now = System.currentTimeMillis()
         memory?.let { if (!force && now - it.loadedAt in 0..MEMORY_MAX_AGE_MS) return it.apps }
         val entryFile = File(context.cacheDir, "fdroid-entry-v2.json")
         val indexFile = File(context.cacheDir, "fdroid-index-v2.json")
-        val result = readEntry(context, entryFile, force)
+        val result = readEntry(context, entryFile, force, allowStale)
         val spec = indexSpec(result.entry)
         try {
             if (indexFile.isFile && indexFile.length() == spec.size && StoreSecurity.sha256(indexFile) == spec.sha256) {
@@ -57,10 +57,10 @@ internal object FdroidCatalog {
                 temporary.delete()
             }
         } catch (e: Exception) {
-            memory?.let { return it.apps }
-            // A fresh entry may describe a new index while its download is unavailable. Fall back
-            // to the previous entry only when the existing index still matches that entry's hash.
-            if (result.fresh) {
+            if (allowStale) memory?.let { return it.apps }
+            // A fresh entry may describe a new index while its download is unavailable. Display
+            // may fall back only when the existing index still matches that entry's hash.
+            if (allowStale && result.fresh) {
                 val previous = readCachedEntry(entryFile)
                 if (previous != null) {
                     val oldSpec = indexSpec(previous.entry)
@@ -75,13 +75,18 @@ internal object FdroidCatalog {
         }
     }
 
-    /** Return current signed-index metadata and require the independent signer index to agree. */
-    fun resolve(context: Context, app: StoreApp): StoreApp {
+    /** Return signed-index metadata and require the independent signer index to agree. */
+    fun resolve(
+        context: Context,
+        app: StoreApp,
+        force: Boolean = false,
+        allowStale: Boolean = true,
+    ): StoreApp {
         if (!app.packageName.matches(GenStore.packageRegex)) throw IOException("invalid F-Droid package name")
-        val current = apps(context).firstOrNull { it.packageName == app.packageName }
+        val current = apps(context, force, allowStale).firstOrNull { it.packageName == app.packageName }
             ?: throw IOException("package is not present in the official F-Droid index")
         val selected = current.apk ?: return current
-        val publishedSigner = StoreSecurity.fdroidSigner(context, current.packageName)
+        val publishedSigner = StoreSecurity.fdroidSigner(context, current.packageName, force, allowStale)
         if (!selected.signer.equals(publishedSigner, ignoreCase = true)) {
             throw IOException("F-Droid signer indexes disagree")
         }
@@ -107,7 +112,7 @@ internal object FdroidCatalog {
     }
 
     /** Fresh entry bytes are not persisted until their index has passed hash and parser checks. */
-    private fun readEntry(context: Context, entryFile: File, force: Boolean): EntryResult {
+    private fun readEntry(context: Context, entryFile: File, force: Boolean, allowStale: Boolean): EntryResult {
         val cached = readCachedEntry(entryFile)
         val now = System.currentTimeMillis()
         if (cached != null && !force) {
@@ -130,9 +135,9 @@ internal object FdroidCatalog {
             indexSpec(fresh)
             return EntryResult(fresh, now, true)
         } catch (e: Exception) {
-            // Display/offline use may continue with the last verified entry. The index hash is
-            // independently checked above; installation additionally requires signer-index.jar.
-            if (cached != null) return EntryResult(cached.entry, cached.savedAt, false)
+            // Only display/offline use may continue with the last verified entry. Installation
+            // passes allowStale=false, so a bad signature or unavailable refresh fails closed.
+            if (allowStale && cached != null) return EntryResult(cached.entry, cached.savedAt, false)
             throw e
         } finally {
             temporary.delete()

@@ -77,14 +77,18 @@ internal class AvatarGLRenderer(initial: AvatarConfig) : GLSurfaceView.Renderer 
 
     override fun onDrawFrame(gl: GL10?) {
         if (program == 0) createProgram()
-        if (built != wanted) {
+        // One snapshot per frame: an update on the UI thread can only affect the next frame,
+        // never make an old mesh look as though it already represents the new configuration.
+        val requested = wanted
+        if (built != requested) {
             // A style change creates fresh mesh instances; release the previous GL buffers too.
             meshes.values.forEach { it.delete() }
             meshes.clear()
-            parts = AvatarMesh.build(wanted)
-            built = wanted
+            parts = AvatarMesh.build(requested)
+            built = requested
         }
-        val background = AvatarPalette.rgb(AvatarPalette.BACKGROUND[wanted.background])
+        val current = built ?: requested
+        val background = AvatarPalette.rgb(AvatarPalette.BACKGROUND[current.background])
         GLES20.glClearColor(background[0], background[1], background[2], 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         if (program == 0) return
@@ -125,57 +129,73 @@ internal class AvatarGLRenderer(initial: AvatarConfig) : GLSurfaceView.Renderer 
     private fun mesh(data: AvatarMeshData): GpuMesh = meshes[data] ?: GpuMesh(data).also { meshes[data] = it }
 
     private fun program(): Int {
-        val vertex = shader(GLES20.GL_VERTEX_SHADER, """
-            attribute vec3 aPosition;
-            attribute vec3 aNormal;
-            uniform mat4 uModel;
-            uniform mat4 uMVPMatrix;
-            varying vec3 vNormal;
-            varying vec3 vWorld;
-            void main() {
-                vec4 world = uModel * vec4(aPosition, 1.0);
-                vWorld = world.xyz;
-                vNormal = normalize((uModel * vec4(aNormal, 0.0)).xyz);
-                gl_Position = uMVPMatrix * vec4(aPosition, 1.0);
-            }
-        """.trimIndent())
-        val fragment = shader(GLES20.GL_FRAGMENT_SHADER, """
-            precision mediump float;
-            uniform vec3 uColor;
-            uniform vec3 uEye;
-            varying vec3 vNormal;
-            varying vec3 vWorld;
-            void main() {
-                vec3 n = normalize(vNormal);
-                vec3 lightDir = normalize(vec3(-0.45, 0.85, 1.0));
-                vec3 viewDir = normalize(uEye - vWorld);
-                float diffuse = max(dot(n, lightDir), 0.0);
-                float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 2.4);
-                float specular = pow(max(dot(reflect(-lightDir, n), viewDir), 0.0), 24.0);
-                vec3 lit = uColor * (0.34 + 0.70 * diffuse) + vec3(0.15 * rim + 0.20 * specular);
-                gl_FragColor = vec4(lit, 1.0);
-            }
-        """.trimIndent())
-        return GLES20.glCreateProgram().also { result ->
+        var vertex = 0
+        var fragment = 0
+        var result = 0
+        try {
+            vertex = shader(GLES20.GL_VERTEX_SHADER, """
+                attribute vec3 aPosition;
+                attribute vec3 aNormal;
+                uniform mat4 uModel;
+                uniform mat4 uMVPMatrix;
+                varying vec3 vNormal;
+                varying vec3 vWorld;
+                void main() {
+                    vec4 world = uModel * vec4(aPosition, 1.0);
+                    vWorld = world.xyz;
+                    vNormal = normalize((uModel * vec4(aNormal, 0.0)).xyz);
+                    gl_Position = uMVPMatrix * vec4(aPosition, 1.0);
+                }
+            """.trimIndent())
+            fragment = shader(GLES20.GL_FRAGMENT_SHADER, """
+                precision mediump float;
+                uniform vec3 uColor;
+                uniform vec3 uEye;
+                varying vec3 vNormal;
+                varying vec3 vWorld;
+                void main() {
+                    vec3 n = normalize(vNormal);
+                    vec3 lightDir = normalize(vec3(-0.45, 0.85, 1.0));
+                    vec3 viewDir = normalize(uEye - vWorld);
+                    float diffuse = max(dot(n, lightDir), 0.0);
+                    float rim = pow(1.0 - max(dot(n, viewDir), 0.0), 2.4);
+                    float specular = pow(max(dot(reflect(-lightDir, n), viewDir), 0.0), 24.0);
+                    vec3 lit = uColor * (0.34 + 0.70 * diffuse) + vec3(0.15 * rim + 0.20 * specular);
+                    gl_FragColor = vec4(lit, 1.0);
+                }
+            """.trimIndent())
+            result = GLES20.glCreateProgram()
+            if (result == 0) throw IllegalStateException("cannot create avatar GL program")
             GLES20.glAttachShader(result, vertex)
             GLES20.glAttachShader(result, fragment)
             GLES20.glLinkProgram(result)
             val linked = IntArray(1)
             GLES20.glGetProgramiv(result, GLES20.GL_LINK_STATUS, linked, 0)
             if (linked[0] == 0) throw IllegalStateException(GLES20.glGetProgramInfoLog(result))
-            GLES20.glDeleteShader(vertex)
-            GLES20.glDeleteShader(fragment)
+            return result
+        } catch (error: Throwable) {
+            if (result != 0) GLES20.glDeleteProgram(result)
+            throw error
+        } finally {
+            if (vertex != 0) GLES20.glDeleteShader(vertex)
+            if (fragment != 0) GLES20.glDeleteShader(fragment)
         }
     }
 
     private fun shader(type: Int, source: String): Int {
         val result = GLES20.glCreateShader(type)
-        GLES20.glShaderSource(result, source)
-        GLES20.glCompileShader(result)
-        val compiled = IntArray(1)
-        GLES20.glGetShaderiv(result, GLES20.GL_COMPILE_STATUS, compiled, 0)
-        if (compiled[0] == 0) throw IllegalStateException(GLES20.glGetShaderInfoLog(result))
-        return result
+        if (result == 0) throw IllegalStateException("cannot create avatar GL shader")
+        try {
+            GLES20.glShaderSource(result, source)
+            GLES20.glCompileShader(result)
+            val compiled = IntArray(1)
+            GLES20.glGetShaderiv(result, GLES20.GL_COMPILE_STATUS, compiled, 0)
+            if (compiled[0] == 0) throw IllegalStateException(GLES20.glGetShaderInfoLog(result))
+            return result
+        } catch (error: Throwable) {
+            GLES20.glDeleteShader(result)
+            throw error
+        }
     }
 
     private class GpuMesh(data: AvatarMeshData) {

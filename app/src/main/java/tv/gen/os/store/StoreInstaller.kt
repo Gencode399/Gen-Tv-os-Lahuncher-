@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import tv.gen.os.BuildConfig
 import tv.gen.os.R
 import tv.gen.os.core.Os
 import java.io.File
@@ -45,13 +46,17 @@ object StoreInstaller {
         isCancelled: () -> Boolean = { false },
         done: (Result<StoreArchive>) -> Unit,
     ) = Os.async({
+        if (BuildConfig.FLAVOR != "tv") throw IOException("Gen Store is only available on TV")
         if (!context.packageManager.canRequestPackageInstalls()) {
             throw IOException("Android unknown-app access has not been approved")
         }
         if (app.source != StoreSource.FDROID) throw IOException("only F-Droid packages can be installed")
-        val apk = app.apk ?: throw IOException("No verified APK is available")
-        requireVerifiedMetadata(app, apk)
-        val initial = checkedApkUrl(app, apk, apk.url)
+        // A search/result object is not an installation trust anchor. Re-read the signed entry,
+        // verify the current index hash and cross-check signer-index.jar before every install.
+        val verified = FdroidCatalog.resolve(context, app, force = true, allowStale = false)
+        val apk = verified.apk ?: throw IOException("No verified APK is available")
+        requireVerifiedMetadata(verified, apk)
+        val initial = checkedApkUrl(verified, apk, apk.url)
         if (isCancelled()) throw IOException("installation cancelled")
         val file = File.createTempFile("gen-store-", ".apk", context.cacheDir)
         var session: PackageInstaller.Session? = null
@@ -61,7 +66,7 @@ object StoreInstaller {
                 initial = initial,
                 destination = file,
                 maxBytes = GenStore.MAX_APK_BYTES,
-                accept = { uri -> expectedApkUri(app, apk, uri) },
+                accept = { uri -> expectedApkUri(verified, apk, uri) },
                 expectedSize = apk.size,
                 expectedSha256 = apk.sha256,
                 isCancelled = isCancelled,
@@ -72,7 +77,7 @@ object StoreInstaller {
             val archive = StoreSecurity.inspectApk(
                 context,
                 file,
-                expectedPackage = app.packageName,
+                expectedPackage = verified.packageName,
                 expectedSigner = apk.signer,
                 expectedSha256 = apk.sha256,
                 expectedSize = apk.size,
@@ -102,7 +107,7 @@ object StoreInstaller {
                 }
             }
             if (isCancelled()) throw IOException("installation cancelled")
-            val recorded = app.copy(packageName = archive.packageName)
+            val recorded = verified.copy(packageName = archive.packageName)
             val status = Intent(context, StoreInstallReceiver::class.java).apply {
                 putExtra(StoreInstallReceiver.EXTRA_APP, StoreLibrary.toJson(recorded).toString())
             }
@@ -187,11 +192,11 @@ class StoreInstallReceiver : BroadcastReceiver() {
                 val json = intent.getStringExtra(EXTRA_APP)
                 val app = json?.let { runCatching { StoreLibrary.fromJson(org.json.JSONObject(it)) }.getOrNull() }
                 // Do not turn an arbitrary broadcast extra into a Library entry.
-                val installed = app?.let {
+                val installedApp = app?.takeIf {
                     runCatching { context.packageManager.getPackageInfo(it.packageName, 0) }.getOrNull() != null
-                } == true
-                if (installed && app != null) {
-                    StoreLibrary.record(context, app)
+                }
+                if (installedApp != null) {
+                    StoreLibrary.record(context, installedApp)
                     Toast.makeText(context, R.string.store_installed, Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(context, R.string.store_install_failed, Toast.LENGTH_LONG).show()

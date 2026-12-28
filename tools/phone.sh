@@ -58,6 +58,11 @@ crash_check() {
 
 T=120 adb install -r -g "$APK" || exit 1
 adb logcat -c
+adb shell dumpsys package "$P" > "$OUT/package.txt"
+if grep -qE 'tv\.gen\.os\.HomeActivity|tv\.gen\.os\.store\.StoreInstallReceiver|REQUEST_INSTALL_PACKAGES' "$OUT/package.txt"; then
+  echo 'MISSING: TV Store activity/receiver/install permission leaked into the phone package'
+  exit 1
+fi
 adb shell am start -n "$P/.PhoneActivity" || exit 1
 sleep 15
 adb exec-out screencap -p > "$OUT/phone.png" || exit 1

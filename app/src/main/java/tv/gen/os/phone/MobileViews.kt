@@ -1,5 +1,6 @@
 package tv.gen.os.phone
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -58,6 +59,7 @@ class MobileBackdrop(ctx: Context) : View(ctx) {
 fun Int.dp(ctx: Context): Int = (this * ctx.resources.displayMetrics.density).roundToInt()
 
 /** The same shared spring clock as the TV, tuned for a finger rather than a remote. */
+@SuppressLint("ClickableViewAccessibility") // False lets View perform click, long-press and accessibility actions.
 fun View.mobileTouchFeedback() {
     if (Motion.reduced) return
     post { pivotX = width / 2f; pivotY = height / 2f }
