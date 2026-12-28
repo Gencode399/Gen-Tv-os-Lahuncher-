@@ -9,6 +9,8 @@ import org.junit.Test
 import java.io.IOException
 import java.net.InetAddress
 import java.net.URI
+import java.security.cert.CertificateException
+import javax.net.ssl.SSLHandshakeException
 
 class StoreNetTest {
     @Test
@@ -37,6 +39,21 @@ class StoreNetTest {
         ).forEach { value ->
             assertFalse(value, StoreNet.isPublicAddress(InetAddress.getByName(value)))
         }
+    }
+
+    @Test
+    fun ipv6ProtocolAssignmentBoundaryUsesTheSecondWord() {
+        assertFalse(StoreNet.isPublicAddress(InetAddress.getByName("2001:1ff:ffff::1")))
+        assertFalse(StoreNet.isPublicAddress(InetAddress.getByName("2001:1ff::1")))
+        assertTrue(StoreNet.isPublicAddress(InetAddress.getByName("2001:200::1")))
+        assertTrue(StoreNet.isPublicAddress(InetAddress.getByName("2001:4860:4860::8888")))
+    }
+
+    @Test
+    fun tlsAndCertificateFailuresNeverBecomeTransportFallbacks() {
+        assertTrue(StoreNet.classifyFailure(SSLHandshakeException("bad certificate")) is UnsafeDownloadException)
+        assertTrue(StoreNet.classifyFailure(IOException("wrapped", CertificateException("bad chain"))) is UnsafeDownloadException)
+        assertTrue(StoreNet.classifyFailure(IOException("timeout")) is TransportException)
     }
 
     @Test

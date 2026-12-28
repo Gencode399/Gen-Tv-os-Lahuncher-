@@ -3,6 +3,7 @@ package tv.gen.os.store
 import android.os.Build
 import com.google.gson.stream.JsonReader
 import com.google.gson.stream.JsonToken
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.time.Instant
@@ -22,13 +23,46 @@ internal class FdroidIndexParser(
         "en",
     ).distinct()
 
+    /**
+     * Read the verified index twice: metadata first, then only the selected signer's best version.
+     * This is independent of JSON field order and needs one candidate per package, not one per signer.
+     */
+    fun parse(file: File): List<StoreApp> {
+        if (!file.isFile || file.length() > MAX_INDEX_BYTES) throw IOException("invalid F-Droid index size")
+        val metadata = file.inputStream().buffered().use { input -> readMetadataIndex(input) }
+        return file.inputStream().buffered().use { input -> readAppIndex(input, metadata) }
+    }
+
+    /** Convenience for local tests and other bounded streams; production passes its verified file directly. */
     fun parse(input: InputStream): List<StoreApp> {
-        val result = ArrayList<StoreApp>()
-        JsonReader(input.buffered().reader(Charsets.UTF_8)).use { reader ->
+        val temporary = File.createTempFile("fdroid-index-parser-", ".json")
+        try {
+            input.buffered().use { source ->
+                temporary.outputStream().buffered().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > MAX_INDEX_BYTES) throw IOException("F-Droid index is too large")
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            return parse(temporary)
+        } finally {
+            temporary.delete()
+        }
+    }
+
+    private fun readMetadataIndex(input: InputStream): MutableMap<String, Metadata> {
+        val result = LinkedHashMap<String, Metadata>()
+        JsonReader(input.reader(Charsets.UTF_8)).use { reader ->
             reader.beginObject()
             while (reader.hasNext()) {
                 when (reader.nextName()) {
-                    "packages" -> readPackages(reader, result)
+                    "packages" -> readMetadataPackages(reader, result)
                     else -> reader.skipValue()
                 }
             }
@@ -37,7 +71,7 @@ internal class FdroidIndexParser(
         return result
     }
 
-    private fun readPackages(reader: JsonReader, result: MutableList<StoreApp>) {
+    private fun readMetadataPackages(reader: JsonReader, result: MutableMap<String, Metadata>) {
         if (reader.peek() == JsonToken.NULL) {
             reader.nextNull()
             return
@@ -53,33 +87,78 @@ internal class FdroidIndexParser(
                 reader.skipValue()
                 continue
             }
-            val app = readPackage(reader, packageName)
-            if (app != null && result.size < packageLimit) result += app
+            val metadata = readPackageMetadata(reader)
+            if (metadata != null && result.size < packageLimit) result[packageName] = metadata
         }
         reader.endObject()
     }
 
-    private fun readPackage(reader: JsonReader, packageName: String): StoreApp? {
+    private fun readPackageMetadata(reader: JsonReader): Metadata? {
         var metadata: Metadata? = null
-        val versions = VersionCandidates()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            if (reader.nextName() == "metadata") metadata = readMetadata(reader) else reader.skipValue()
+        }
+        reader.endObject()
+        return metadata
+    }
+
+    private fun readAppIndex(input: InputStream, metadata: MutableMap<String, Metadata>): List<StoreApp> {
+        val result = ArrayList<StoreApp>()
+        JsonReader(input.reader(Charsets.UTF_8)).use { reader ->
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "packages" -> readPackages(reader, result, metadata)
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+        }
+        return result
+    }
+
+    private fun readPackages(
+        reader: JsonReader,
+        result: MutableList<StoreApp>,
+        metadata: MutableMap<String, Metadata>,
+    ) {
+        if (reader.peek() == JsonToken.NULL) {
+            reader.nextNull()
+            return
+        }
+        reader.beginObject()
+        while (reader.hasNext()) {
+            val packageName = reader.nextName()
+            val m = metadata[packageName]
+            if (m == null || result.size >= packageLimit || reader.peek() == JsonToken.NULL) {
+                reader.skipValue()
+                continue
+            }
+            val app = readPackage(reader, packageName, m)
+            metadata.remove(packageName) // Release the first-pass object as the result retains its values.
+            result += app
+        }
+        reader.endObject()
+    }
+
+    private fun readPackage(reader: JsonReader, packageName: String, m: Metadata): StoreApp {
+        val preferredSigner = m.preferredSigner
+        val validPreference = preferredSigner == null || preferredSigner.matches(SIGNER_REGEX)
+        val versions = VersionCandidates(
+            preferredSigner = if (validPreference) preferredSigner else null,
+            acceptVersions = validPreference,
+        )
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
-                "metadata" -> metadata = readMetadata(reader)
                 "versions" -> readVersions(reader, packageName, versions)
                 else -> reader.skipValue()
             }
         }
         reader.endObject()
-        val m = metadata ?: return null
         val name = m.name.ifBlank { packageName }
         val categories = m.categories.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-        val preferredSigner = m.preferredSigner
-        val selectedApk = if (preferredSigner != null && !preferredSigner.matches(Regex("[0-9a-f]{64}"))) {
-            null
-        } else {
-            versions.select(preferredSigner)
-        }
         return StoreApp(
             id = "fdroid:$packageName",
             name = name,
@@ -98,7 +177,7 @@ internal class FdroidIndexParser(
             description = m.description,
             addedEpochMs = m.added,
             updatedEpochMs = m.lastUpdated,
-            apk = selectedApk,
+            apk = if (validPreference) versions.select() else null,
         )
     }
 
@@ -117,7 +196,7 @@ internal class FdroidIndexParser(
                 "added" -> result.added = readLong(reader)
                 "lastUpdated" -> result.lastUpdated = readLong(reader)
                 "license" -> result.license = readString(reader)
-                "preferredSigner" -> result.preferredSigner = readString(reader).lowercase(Locale.ROOT).ifEmpty { null }
+                "preferredSigner" -> result.preferredSigner = readNullableString(reader)?.lowercase(Locale.ROOT)
                 "categories" -> result.categories = readStringArray(reader)
                 "icon" -> result.icon = readLocalizedFiles(reader).firstOrNull().orEmpty()
                 "featureGraphic" -> result.featureGraphic = readLocalizedFiles(reader).firstOrNull().orEmpty()
@@ -142,32 +221,28 @@ internal class FdroidIndexParser(
                 reader.nextNull()
                 continue
             }
-            // The versions map is keyed by file.sha256. Keep bounded best candidates rather than
-            // every historical version; preferredSigner is applied after the whole package is read.
+            // The versions map is keyed by file.sha256. Metadata is already known in this pass,
+            // so only the overall best or the preferred signer's best candidate needs to be retained.
             val version = readVersion(reader, packageName, key)
             if (version != null && isEligible(version, sdkInt, supportedAbis)) out.add(version)
         }
         reader.endObject()
     }
 
-    /** At most eight signer candidates plus the overall best exist while one package is read. */
-    private class VersionCandidates {
+    /** One candidate per package; a null preference means no signer restriction, as in F-Droid. */
+    private class VersionCandidates(
+        private val preferredSigner: String?,
+        private val acceptVersions: Boolean,
+    ) {
         private var best: StoreApk? = null
-        private val bySigner = HashMap<String, StoreApk>()
 
         fun add(version: StoreApk) {
-            val overall = best
-            if (overall == null || apkPreference.compare(version, overall) < 0) best = version
-            val current = bySigner[version.signer]
-            if (current == null && bySigner.size >= MAX_SIGNER_CANDIDATES) return
-            if (current == null || apkPreference.compare(version, current) < 0) bySigner[version.signer] = version
+            if (!acceptVersions || preferredSigner != null && version.signer != preferredSigner) return
+            val current = best
+            if (current == null || apkPreference.compare(version, current) < 0) best = version
         }
 
-        fun select(preferredSigner: String?): StoreApk? {
-            if (preferredSigner == null) return best
-            // If a pathological package exceeded the small map, never guess from another signer.
-            return bySigner[preferredSigner] ?: best?.takeIf { it.signer == preferredSigner }
-        }
+        fun select(): StoreApk? = best
     }
 
     private fun readVersion(reader: JsonReader, packageName: String, key: String): StoreApk? {
@@ -423,6 +498,15 @@ internal class FdroidIndexParser(
         return result
     }
 
+    private fun readNullableString(reader: JsonReader): String? = when (reader.peek()) {
+        JsonToken.STRING -> reader.nextString()
+        JsonToken.NULL -> {
+            reader.nextNull()
+            null
+        }
+        else -> throw IOException("invalid F-Droid nullable string")
+    }
+
     private fun readString(reader: JsonReader): String = when (reader.peek()) {
         JsonToken.STRING, JsonToken.NUMBER -> reader.nextString()
         JsonToken.NULL -> {
@@ -490,7 +574,8 @@ internal class FdroidIndexParser(
 
     companion object {
         internal const val KNOWN_VULNERABILITY = "KnownVuln"
-        private const val MAX_SIGNER_CANDIDATES = 8
+        private const val MAX_INDEX_BYTES = 128L * 1024 * 1024
+        private val SIGNER_REGEX = Regex("[0-9a-f]{64}")
         private val apkPreference = compareByDescending<StoreApk> { it.versionCode }
             .thenByDescending { it.addedEpochMs }
             .thenByDescending { it.abis.isEmpty() }

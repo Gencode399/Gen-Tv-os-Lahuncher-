@@ -56,11 +56,13 @@ internal object FdroidCatalog {
             } finally {
                 temporary.delete()
             }
-        } catch (e: Exception) {
-            if (allowStale) memory?.let { return it.apps }
-            // A fresh entry may describe a new index while its download is unavailable. Display
-            // may fall back only when the existing index still matches that entry's hash.
-            if (allowStale && result.fresh) {
+        } catch (e: TransportException) {
+            if (!allowStale) throw e
+            // A memory snapshot is usable only for the exact index named by the signed entry.
+            memory?.takeIf { it.fingerprint == spec.sha256 }?.let { return it.apps }
+            // If a fresh entry names a new index, an older display snapshot must also be tied
+            // to the previous signed entry and to the actual cached index bytes.
+            if (result.fresh) {
                 val previous = readCachedEntry(entryFile)
                 if (previous != null) {
                     val oldSpec = indexSpec(previous.entry)
@@ -107,9 +109,7 @@ internal object FdroidCatalog {
         return snapshot.apps
     }
 
-    private fun parse(file: File): List<StoreApp> = file.inputStream().buffered().use { input ->
-        FdroidIndexParser().parse(input)
-    }
+    private fun parse(file: File): List<StoreApp> = FdroidIndexParser().parse(file)
 
     /** Fresh entry bytes are not persisted until their index has passed hash and parser checks. */
     private fun readEntry(context: Context, entryFile: File, force: Boolean, allowStale: Boolean): EntryResult {
@@ -134,9 +134,9 @@ internal object FdroidCatalog {
             val fresh = JSONObject(text)
             indexSpec(fresh)
             return EntryResult(fresh, now, true)
-        } catch (e: Exception) {
-            // Only display/offline use may continue with the last verified entry. Installation
-            // passes allowStale=false, so a bad signature or unavailable refresh fails closed.
+        } catch (e: TransportException) {
+            // Only a genuine availability failure may use the last verified entry. TLS,
+            // certificate, signature, HTTP-policy and JSON failures always fail closed.
             if (allowStale && cached != null) return EntryResult(cached.entry, cached.savedAt, false)
             throw e
         } finally {

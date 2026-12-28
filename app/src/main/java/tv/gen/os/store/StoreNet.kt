@@ -10,7 +10,9 @@ import java.net.InetAddress
 import java.net.URI
 import java.net.UnknownHostException
 import java.security.MessageDigest
+import java.security.cert.CertificateException
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 
 /** A real network/availability failure; unlike policy failures, display may use a stale cache. */
 internal class TransportException : IOException {
@@ -87,8 +89,24 @@ internal object StoreNet {
         } catch (e: UnsafeDownloadException) {
             throw e
         } catch (e: IOException) {
-            throw findPolicyFailure(e) ?: TransportException(e)
+            throw classifyFailure(e)
         }
+    }
+
+    /** Network availability may use a display cache; TLS and policy failures may not. */
+    internal fun classifyFailure(error: IOException): IOException {
+        findPolicyFailure(error)?.let { return it }
+        if (error is TransportException) return error
+        var current: Throwable? = error
+        var depth = 0
+        while (depth++ < 16) {
+            val failure = current ?: break
+            if (failure is SSLException || failure is CertificateException) {
+                return UnsafeDownloadException("F-Droid TLS/certificate verification failed", error)
+            }
+            current = failure.cause
+        }
+        return TransportException(error)
     }
 
     /** Preserve a policy failure even if an OkHttp connection layer wrapped it. */
@@ -166,7 +184,7 @@ internal object StoreNet {
                                 val count = try {
                                     input.read(buffer)
                                 } catch (e: IOException) {
-                                    throw TransportException(e)
+                                    throw classifyFailure(e)
                                 }
                                 if (count < 0) break
                                 if (count == 0) continue
@@ -241,8 +259,7 @@ internal object StoreNet {
             // loopback, unique-local, link/site-local, multicast, NAT64 and discard-only space.
             if ((first and 0xe000) != 0x2000) return false
             val second = word(1)
-            val third = word(2)
-            if ((first == 0x2001 && third <= 0x01ff) || // 2001::/23 protocol assignments
+            if ((first == 0x2001 && (second and 0xfe00) == 0) || // 2001::/23 protocol assignments
                 (first == 0x2001 && second == 0x0db8) || // 2001:db8::/32 documentation
                 first == 0x2002 || // 6to4 can embed a private IPv4 address
                 (first == 0x3fff && (second and 0xf000) == 0) // 3fff::/20 documentation

@@ -92,6 +92,20 @@ class FdroidIndexParserTest {
 
     private fun parser() = FdroidIndexParser(sdkInt = 36, supportedAbis = listOf("arm64-v8a"))
 
+    private fun hex(value: Int): String = value.toString(16).padStart(64, '0')
+
+    private fun parseVersions(versions: List<Pair<String, String>>, preferredSigner: String?): StoreApp {
+        val entries = versions.joinToString(",") { (key, value) -> "\"$key\": $value" }
+        val preference = if (preferredSigner == null) "null" else "\"$preferredSigner\""
+        val json = """
+            {"packages":{"org.example.app":{
+              "metadata":{"name":"Example","preferredSigner":$preference},
+              "versions":{$entries}
+            }}}
+        """.trimIndent()
+        return parser().parse(json.byteInputStream()).single()
+    }
+
     private fun parseApp(
         versionJson: String,
         key: String = apkSha,
@@ -179,6 +193,31 @@ class FdroidIndexParserTest {
         """.trimIndent()
         assertEquals(41L, parser().parse(versionsFirst.byteInputStream()).single().apk?.versionCode)
         assertNull(parseApp(version(), preferredSigner = "not-a-signer").apk)
+        assertNull(parseApp(version(), preferredSigner = "").apk)
+    }
+
+    @Test
+    fun preferredSignerIsOrderIndependentBeyondEightSigners() {
+        val entries = (0 until 12).map { index ->
+            val hash = hex(0x1000 + index)
+            val signer = hex(index + 1)
+            hash to version(code = 100 + index, fileSha = hash, signers = "[\"$signer\"]")
+        }.toMutableList()
+        val preferred = hex(12)
+        // A second version for the preferred signer must win over its older version, while
+        // an even newer version from another signer must not be selected.
+        val preferredNewHash = hex(0x2000)
+        entries += (preferredNewHash to version(code = 120, fileSha = preferredNewHash, signers = "[\"$preferred\"]"))
+        val otherHash = hex(0x3000)
+        entries += (otherHash to version(code = 999, fileSha = otherHash, signers = "[\"${hex(1)}\"]"))
+
+        listOf(entries, entries.reversed()).forEach { ordered ->
+            val app = parseVersions(ordered, preferred)
+            assertEquals(120L, app.apk?.versionCode)
+            assertEquals(preferred, app.apk?.signer)
+        }
+        // Null is the official client's "no signer restriction" value, not "no candidate".
+        assertEquals(999L, parseVersions(entries, null).apk?.versionCode)
     }
 
     @Test
