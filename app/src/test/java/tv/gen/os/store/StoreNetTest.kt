@@ -53,6 +53,7 @@ class StoreNetTest {
     fun tlsAndCertificateFailuresNeverBecomeTransportFallbacks() {
         assertTrue(StoreNet.classifyFailure(SSLHandshakeException("bad certificate")) is UnsafeDownloadException)
         assertTrue(StoreNet.classifyFailure(IOException("wrapped", CertificateException("bad chain"))) is UnsafeDownloadException)
+        assertTrue(StoreNet.classifyFailure(TransportException(SSLHandshakeException("wrapped TLS"))) is UnsafeDownloadException)
         assertTrue(StoreNet.classifyFailure(IOException("timeout")) is TransportException)
     }
 

@@ -189,8 +189,10 @@ class StoreInstallReceiver : BroadcastReceiver() {
                 }
             }
             PackageInstaller.STATUS_SUCCESS -> {
-                val json = intent.getStringExtra(EXTRA_APP)
-                val app = json?.let { runCatching { StoreLibrary.fromJson(org.json.JSONObject(it)) }.getOrNull() }
+                val json: String? = intent.getStringExtra(EXTRA_APP)
+                val app = if (json == null || json.isEmpty()) null else runCatching {
+                    StoreLibrary.fromJson(org.json.JSONObject(json))
+                }.getOrNull()
                 // Do not turn an arbitrary broadcast extra into a Library entry.
                 val installedApp = app?.takeIf {
                     runCatching { context.packageManager.getPackageInfo(it.packageName, 0) }.getOrNull() != null

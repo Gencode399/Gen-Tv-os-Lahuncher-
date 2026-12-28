@@ -13,7 +13,7 @@ import java.util.zip.ZipFile
 
 class StoreSecurityTest {
     companion object {
-        private const val TEST_FINGERPRINT = "a5ddf543e5491ca5706ed3374c91f0e735037970ab08cca4a7a6ca71a526a0fd"
+        private const val TEST_FINGERPRINT = "0693f51aecd0af085778e36b96408ac9e358e1f8fb81ff416e0ffb914898b8ba"
     }
 
     private fun fixture(name: String): File {

@@ -96,7 +96,6 @@ internal object StoreNet {
     /** Network availability may use a display cache; TLS and policy failures may not. */
     internal fun classifyFailure(error: IOException): IOException {
         findPolicyFailure(error)?.let { return it }
-        if (error is TransportException) return error
         var current: Throwable? = error
         var depth = 0
         while (depth++ < 16) {
@@ -106,7 +105,7 @@ internal object StoreNet {
             }
             current = failure.cause
         }
-        return TransportException(error)
+        return if (error is TransportException) error else TransportException(error)
     }
 
     /** Preserve a policy failure even if an OkHttp connection layer wrapped it. */
