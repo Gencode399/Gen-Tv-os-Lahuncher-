@@ -137,7 +137,7 @@ class StoreArtworkView(ctx: Context) : ImageView(ctx) {
         typeface = Ui.face(ctx, 650)
     }
     private val shape = GradientDrawable().apply {
-        color = 0xff22262d.toInt()
+        setColor(0xff22262d.toInt())
         cornerRadius = 20f
     }
 

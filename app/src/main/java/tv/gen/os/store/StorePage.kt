@@ -240,7 +240,7 @@ private class StoreHero(ctx: Context, scene: GlassScene, open: () -> Unit) : Gla
     private val eyebrow = ctx.label("", 20, 700, white(0.72f)).lines(1)
     private val name = ctx.label("", 43, 750).lines(1)
     private val summary = ctx.label("", 25, 450, white(0.82f)).lines(2)
-    private val source = ctx.label(ctx.getString(R.string.store_fdroid), 20, 650, white(0.66f)).lines(1)
+    private val sourceLabel = ctx.label(ctx.getString(R.string.store_fdroid), 20, 650, white(0.66f)).lines(1)
     private val jelly = Jelly(this)
     private val focus = Spring(0f, 0.28f, 0.72f) {
         val f = it.coerceIn(0f, 1f)
@@ -271,7 +271,7 @@ private class StoreHero(ctx: Context, scene: GlassScene, open: () -> Unit) : Gla
         place(eyebrow, 196, 30, 1510, 32)
         place(name, 196, 70, 1510, 58)
         place(summary, 196, 137, 1510, 58)
-        place(source, 196, 204, 1510, 28)
+        place(sourceLabel, 196, 204, 1510, 28)
         focusable(focus, open)
         bind()
     }
@@ -344,7 +344,7 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
     private val cover = StoreArtworkView(context).apply { radius(30.u) }
     private val icon = StoreArtworkView(context).apply { radius(28.u) }
     private val name = context.label("", 43, 750).lines(1)
-    private val source = context.label("", 22, 600, white(0.68f)).lines(1)
+    private val sourceLabel = context.label("", 22, 600, white(0.68f)).lines(1)
     private val summary = context.label("", 27, 450, white(0.86f)).lines(3)
     private val facts = context.label("", 20, 500, white(0.60f)).lines(2)
     private val screenshotsTitle = context.label("", 22, 650, white(0.72f)).lines(1)
@@ -380,7 +380,7 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
         info.place(cover, 28, 26, 1074, 252)
         info.place(icon, 52, 188, 120, 120)
         info.place(name, 196, 292, 890, 58)
-        info.place(source, 198, 352, 880, 34)
+        info.place(sourceLabel, 198, 352, 880, 34)
         info.place(summary, 36, 408, 1050, 96)
         info.place(facts, 36, 514, 1050, 58)
         info.place(screenshotsTitle, 36, 590, 1050, 34)
@@ -410,7 +410,7 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
     private fun bindApp() {
         val app = resolved
         name.text = app.name
-        source.text = context.getString(R.string.store_fdroid)
+        sourceLabel.text = context.getString(R.string.store_fdroid)
         summary.text = app.summary
         val details = buildList {
             if (app.packageName.isNotEmpty()) add(app.packageName)

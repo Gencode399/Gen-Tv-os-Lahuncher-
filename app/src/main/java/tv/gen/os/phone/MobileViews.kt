@@ -390,6 +390,7 @@ fun mobileTabBar(
         setPadding(5.dp(ctx), 4.dp(ctx), 5.dp(ctx), 4.dp(ctx))
     }
     tabs.forEachIndexed { index, (label, icon) ->
+        val selectedInk = if (index == selected) 0xff75c9f2.toInt() else 0xffc7c7cd.toInt()
         val item = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -398,11 +399,16 @@ fun mobileTabBar(
             contentDescription = label
             background = mobileShape(if (index == selected) 0x24ffffff else 0x00000000, 18)
             setOnClickListener { onSelect(index) }
+            setOnTouchListener { view, event ->
+                mobileTouchFeedback(view, event, selectedInk)
+            }
         }
-        item.addView(ctx.mobileIcon(icon, 22, if (index == selected) 0xff75c9f2.toInt() else 0xffc7c7cd.toInt()))
+        item.addView(ctx.mobileIcon(icon, 22, selectedInk))
         item.addView(ctx.mobileText(label, 11f, index == selected).apply {
             gravity = Gravity.CENTER
-            setTextColor(if (index == selected) 0xff75c9f2.toInt() else 0xffc7c7cd.toInt())
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setTextColor(selectedInk)
         })
         row.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
     }

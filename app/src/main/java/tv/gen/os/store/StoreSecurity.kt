@@ -21,7 +21,7 @@ object StoreSecurity {
     /** The repository key pinned by F-Droid's official client and release-key documentation. */
     private const val FDROID_REPO_SIGNER_SHA256 = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
     private const val MAX_SIGNER_INDEX_BYTES = 8 * 1024 * 1024
-    private const val MAX_SIGNER_JAR_BYTES = 16 * 1024 * 1024
+    private const val MAX_SIGNER_JAR_BYTES = 16L * 1024 * 1024
     private val signerCache = HashMap<String, String>()
 
     @Synchronized

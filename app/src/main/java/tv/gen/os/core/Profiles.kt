@@ -51,6 +51,7 @@ class Profiles(private val store: Store) {
     fun put(p: Profile) {
         all = if (all.any { it.id == p.id }) all.map { if (it.id == p.id) p else it } else all + p
         save()
+        Core.tell(Core.Signal.PROFILE)
     }
 
     fun remove(id: String) {
