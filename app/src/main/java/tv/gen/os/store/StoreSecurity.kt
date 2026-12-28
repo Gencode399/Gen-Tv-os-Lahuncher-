@@ -79,20 +79,32 @@ object StoreSecurity {
         return root?.get(packageName) ?: throw IOException("F-Droid signer is not published")
     }
 
-    /** Verify the signed entry and pin its signer before returning signer-index.json. */
+    /**
+     * Verify the legacy signer-index format and pin its signer before returning signer-index.json.
+     * fdroidserver deliberately signs this one file with SHA1withRSA for old Android compatibility;
+     * modern entry.jar uses the strict policy below instead. MD5 and unknown digests remain forbidden.
+     */
     internal fun readSignedSignerIndex(file: File, expectedFingerprint: String = FDROID_REPO_SIGNER_SHA256): String =
-        readSignedJarEntry(file, "signer-index.json", MAX_SIGNER_INDEX_BYTES, expectedFingerprint)
+        readSignedJarEntry(
+            file,
+            "signer-index.json",
+            MAX_SIGNER_INDEX_BYTES,
+            expectedFingerprint,
+            legacySignerFormat = true,
+        )
 
     /**
      * F-Droid signs exactly one JSON payload plus JAR signature metadata. Read every payload to
      * EOF so JarFile verifies its digest, then require one signer, one certificate and our pin.
-     * The expected fingerprint is injectable only for local signed-fixture tests.
+     * The expected fingerprint is injectable only for local signed-fixture tests. Modern entries
+     * reject SHA1/MD5; the explicitly legacy signer-index format also permits SHA1, never MD5.
      */
     internal fun readSignedJarEntry(
         file: File,
         entryName: String,
         maxBytes: Int,
         expectedFingerprint: String = FDROID_REPO_SIGNER_SHA256,
+        legacySignerFormat: Boolean = false,
     ): String {
         require(entryName.isNotEmpty() && !entryName.contains('/') && maxBytes > 0)
         require(expectedFingerprint.matches(Regex("[0-9a-fA-F]{64}")))
@@ -110,11 +122,20 @@ object StoreSecurity {
                 payloadEntries++
                 if (payloadEntries > 1) throw IOException("duplicate signed F-Droid metadata")
                 val attributes = entry.attributes ?: throw IOException("F-Droid metadata has no signature attributes")
-                if (attributes.keys.any {
-                        it.toString().equals("MD5-Digest", ignoreCase = true) ||
-                            it.toString().equals("SHA1-Digest", ignoreCase = true)
-                    }
-                ) throw IOException("weak F-Droid metadata digest")
+                val attributeNames = attributes.keys.map { it.toString() }
+                val hasMd5 = attributeNames.any { it.equals("MD5-Digest", ignoreCase = true) }
+                val hasSha1 = attributeNames.any { it.equals("SHA1-Digest", ignoreCase = true) }
+                if (hasMd5 || !legacySignerFormat && hasSha1) {
+                    throw IOException("weak F-Droid metadata digest")
+                }
+                if (legacySignerFormat) {
+                    val digestNames = attributeNames.filter { it.endsWith("-Digest", ignoreCase = true) }
+                    if (digestNames.isEmpty() || digestNames.any {
+                            !it.equals("SHA1-Digest", ignoreCase = true) &&
+                                !it.equals("SHA-256-Digest", ignoreCase = true)
+                        }
+                    ) throw IOException("unsupported F-Droid signer-index digest")
+                }
                 val bytes = jar.getInputStream(entry).use { input ->
                     val out = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(16 * 1024)

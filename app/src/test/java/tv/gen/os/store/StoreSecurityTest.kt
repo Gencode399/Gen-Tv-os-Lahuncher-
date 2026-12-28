@@ -14,6 +14,7 @@ import java.util.zip.ZipFile
 class StoreSecurityTest {
     companion object {
         private const val TEST_FINGERPRINT = "0693f51aecd0af085778e36b96408ac9e358e1f8fb81ff416e0ffb914898b8ba"
+        private const val LEGACY_TEST_FINGERPRINT = "878b2fbe8c4c6105e39658242371831836ec40ea1ebbea92c9088bb64bfe1490"
     }
 
     private fun fixture(name: String): File {
@@ -101,7 +102,7 @@ class StoreSecurityTest {
     }
 
     @Test
-    fun weakDigestIsRejectedBeforeTrustingTheEntry() {
+    fun weakDigestIsRejectedBeforeTrustingModernEntry() {
         val weak = rewrite(fixture("valid-signer-index.jar")) { name, bytes ->
             if (name == "META-INF/MANIFEST.MF") {
                 String(bytes, Charsets.ISO_8859_1).replace("SHA-256-Digest:", "SHA1-Digest:")
@@ -109,9 +110,53 @@ class StoreSecurityTest {
             } else bytes
         }
         val error = assertThrows(IOException::class.java) {
-            StoreSecurity.readSignedSignerIndex(weak, TEST_FINGERPRINT)
+            StoreSecurity.readSignedJarEntry(weak, "signer-index.json", 1024, TEST_FINGERPRINT)
         }
         assertTrue(error.message.orEmpty().contains("weak", ignoreCase = true))
+    }
+
+    @Test
+    fun legacySignerIndexVerifiesSha1OnlyWithItsPinnedCertificate() {
+        val text = StoreSecurity.readSignedSignerIndex(
+            fixture("legacy-signer-index.jar"),
+            LEGACY_TEST_FINGERPRINT,
+        )
+        val signer = JSONObject(text).getJSONObject("org.example.app").getString("signer")
+        assertEquals("a".repeat(64), signer)
+        assertThrows(IOException::class.java) {
+            StoreSecurity.readSignedSignerIndex(fixture("legacy-signer-index.jar"), TEST_FINGERPRINT)
+        }
+        // The same SHA1 bytes must not become acceptable for a modern entry.jar.
+        assertThrows(IOException::class.java) {
+            StoreSecurity.readSignedJarEntry(
+                fixture("legacy-signer-index.jar"),
+                "signer-index.json",
+                1024,
+                LEGACY_TEST_FINGERPRINT,
+            )
+        }
+    }
+
+    @Test
+    fun legacySignerIndexStillRejectsMd5AndTampering() {
+        val md5 = rewrite(fixture("legacy-signer-index.jar")) { name, bytes ->
+            if (name == "META-INF/MANIFEST.MF") {
+                String(bytes, Charsets.ISO_8859_1).replace("SHA1-Digest:", "MD5-Digest:")
+                    .toByteArray(Charsets.ISO_8859_1)
+            } else bytes
+        }
+        assertThrows(IOException::class.java) {
+            StoreSecurity.readSignedSignerIndex(md5, LEGACY_TEST_FINGERPRINT)
+        }
+        val tampered = rewrite(fixture("legacy-signer-index.jar")) { name, bytes ->
+            if (name == "signer-index.json") {
+                String(bytes, Charsets.UTF_8).replace("\"signer\":\"a", "\"signer\":\"b")
+                    .toByteArray(Charsets.UTF_8)
+            } else bytes
+        }
+        assertThrows(IOException::class.java) {
+            StoreSecurity.readSignedSignerIndex(tampered, LEGACY_TEST_FINGERPRINT)
+        }
     }
 
     @Test
