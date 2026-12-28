@@ -26,7 +26,7 @@ internal object StoreNet {
             } catch (e: Exception) {
                 throw UnknownHostException("F-Droid DNS failed: ${e.message}")
             }
-            if (addresses.isEmpty() || addresses.any { !isPublic(it) }) {
+            if (addresses.isEmpty() || addresses.any { !isPublicAddress(it) }) {
                 throw UnknownHostException("non-public F-Droid DNS answer")
             }
             return addresses
@@ -149,12 +149,8 @@ internal object StoreNet {
                             onProgress(total)
                         }
                     }
-                    if (expectedSize > 0 && total != expectedSize) {
-                        throw IOException("download size does not match the signed metadata")
-                    }
-                    if (expectedSha256.isNotEmpty() && hex(digest.digest()) != expectedSha256.lowercase()) {
-                        throw IOException("download SHA-256 does not match the signed metadata")
-                    }
+                    val actualSha256 = if (expectedSha256.isEmpty()) "" else hex(digest.digest())
+                    verifyDownload(total, actualSha256, expectedSize, expectedSha256)
                     complete = true
                     return total
                 } finally {
@@ -166,9 +162,18 @@ internal object StoreNet {
         }
     }
 
+    internal fun verifyDownload(actualSize: Long, actualSha256: String, expectedSize: Long, expectedSha256: String) {
+        if (expectedSize > 0 && actualSize != expectedSize) {
+            throw IOException("download size does not match the signed metadata")
+        }
+        if (expectedSha256.isNotEmpty() && !actualSha256.equals(expectedSha256, ignoreCase = true)) {
+            throw IOException("download SHA-256 does not match the signed metadata")
+        }
+    }
+
     private fun hex(bytes: ByteArray): String = bytes.joinToString("") { "%02x".format(it) }
 
-    private fun isPublic(address: InetAddress): Boolean {
+    internal fun isPublicAddress(address: InetAddress): Boolean {
         if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
             address.isSiteLocalAddress || address.isMulticastAddress
         ) return false
@@ -185,17 +190,17 @@ internal object StoreNet {
             if (bytes.copyOfRange(0, 10).all { it == 0.toByte() } &&
                 bytes[10] == 0xff.toByte() && bytes[11] == 0xff.toByte()
             ) {
-                return isPublic(InetAddress.getByAddress(bytes.copyOfRange(12, 16)))
+                return isPublicAddress(InetAddress.getByAddress(bytes.copyOfRange(12, 16)))
             }
             val first = bytes[0].toInt() and 255
             val second = bytes[1].toInt() and 255
             if (first == 0xff || first == 0xfc || first == 0xfd ||
                 first == 0xfe && (second and 0xc0) == 0x80
             ) return false
-            // Unspecified, loopback, link-local and IPv4-compatible/IETF-reserved addresses.
+            // Unspecified and loopback have dedicated checks even on Android implementations
+            // whose InetAddress convenience methods do not recognise every IPv6 form.
             if (bytes.all { it == 0.toByte() } ||
-                bytes.copyOfRange(0, 15).all { it == 0.toByte() } && bytes[15] == 1.toByte() ||
-                first == 0xfe && (second and 0xc0) == 0x80
+                bytes.copyOfRange(0, 15).all { it == 0.toByte() } && bytes[15] == 1.toByte()
             ) return false
         }
         return true

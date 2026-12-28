@@ -37,6 +37,25 @@ internal class AvatarGLRenderer(initial: AvatarConfig) : GLSurfaceView.Renderer 
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        // Object names from a destroyed EGL context must not be deleted in the new context.
+        meshes.clear()
+        parts = emptyList()
+        built = null
+        program = 0
+        createProgram()
+    }
+
+    /** Called on the GL thread before a context is destroyed or this view is detached. */
+    fun delete() {
+        meshes.values.forEach { it.delete() }
+        meshes.clear()
+        parts = emptyList()
+        built = null
+        if (program != 0) GLES20.glDeleteProgram(program)
+        program = 0
+    }
+
+    private fun createProgram() {
         program = program()
         position = GLES20.glGetAttribLocation(program, "aPosition")
         normal = GLES20.glGetAttribLocation(program, "aNormal")
@@ -44,8 +63,6 @@ internal class AvatarGLRenderer(initial: AvatarConfig) : GLSurfaceView.Renderer 
         mvpHandle = GLES20.glGetUniformLocation(program, "uMVPMatrix")
         colorHandle = GLES20.glGetUniformLocation(program, "uColor")
         eyeHandle = GLES20.glGetUniformLocation(program, "uEye")
-        meshes.clear()
-        built = null
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glDisable(GLES20.GL_CULL_FACE)
     }
@@ -59,6 +76,7 @@ internal class AvatarGLRenderer(initial: AvatarConfig) : GLSurfaceView.Renderer 
     }
 
     override fun onDrawFrame(gl: GL10?) {
+        if (program == 0) createProgram()
         if (built != wanted) {
             // A style change creates fresh mesh instances; release the previous GL buffers too.
             meshes.values.forEach { it.delete() }

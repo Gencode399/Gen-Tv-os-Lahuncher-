@@ -3,6 +3,7 @@ package tv.gen.os.store
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -152,12 +153,14 @@ class StorePage(stage: Stage) : Page(stage) {
             loading = false
             result.onSuccess { found ->
                 apps = found
+                Log.i("GenStore", "catalog=${found.size};category=$wantedCategory")
                 status.text = if (wantedQuery.isBlank() && wantedCategory == "discover" && found.isNotEmpty()) {
                     context.getString(R.string.store_monthly_status, monthName())
                 } else ""
             }
-            result.onFailure {
+            result.onFailure { error ->
                 failed = true
+                Log.w("GenStore", "catalog failed", error)
                 status.text = context.getString(R.string.store_error)
             }
             build()
@@ -457,9 +460,13 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
             result.onSuccess {
                 resolved = it
                 loadFailed = false
+                Log.i("GenStore", "resolved=${it.packageName};installable=${it.installable}")
                 bindApp()
             }
-            result.onFailure { loadFailed = true }
+            result.onFailure { error ->
+                loadFailed = true
+                Log.w("GenStore", "resolve failed for ${original.packageName}", error)
+            }
             rebuildStatus()
         }
     }

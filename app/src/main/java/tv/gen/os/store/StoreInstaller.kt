@@ -190,8 +190,12 @@ class StoreInstallReceiver : BroadcastReceiver() {
                 val installed = app?.let {
                     runCatching { context.packageManager.getPackageInfo(it.packageName, 0) }.getOrNull() != null
                 } == true
-                if (installed && app != null) StoreLibrary.record(context, app)
-                Toast.makeText(context, R.string.store_installed, Toast.LENGTH_SHORT).show()
+                if (installed && app != null) {
+                    StoreLibrary.record(context, app)
+                    Toast.makeText(context, R.string.store_installed, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, R.string.store_install_failed, Toast.LENGTH_LONG).show()
+                }
             }
             else -> Toast.makeText(context, R.string.store_install_failed, Toast.LENGTH_LONG).show()
         }

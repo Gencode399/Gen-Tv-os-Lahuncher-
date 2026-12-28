@@ -108,6 +108,18 @@ go settings/accessibility; shot 22-access 3
 go search; shot 23-search 3
 go profiles; shot 24-profiles 3
 key $BACK
+# Procedural avatar: change a style, save it, and verify that only style JSON reached the profile.
+go settings/restrictions; shot 24a-profile 3
+key $D $D $OK; shot 24b-avatar 5
+key $OK; shot 24c-avatar-style 2
+key $D $D $D $D $D $D $D $D $D; shot 24d-avatar-save 1; key $OK; shot 24e-avatar-saved 3
+adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'avatar' || { echo 'MISSING: saved avatar'; exit 1; }
+# Real signed F-Droid catalog. A screenshot alone is not enough: require a non-empty result log.
+go store; shot 24f-store 90
+adb logcat -d -s GenStore:I | grep -q 'catalog=[1-9]' || { echo 'MISSING: verified F-Droid catalog'; adb logcat -d -s GenStore:I; exit 1; }
+key $D $D $OK; shot 24g-store-detail 20
+adb logcat -d -s GenStore:I | grep -q 'resolved=.*installable=true' || { echo 'MISSING: signed package/signer resolution'; adb logcat -d -s GenStore:I; exit 1; }
+key $BACK $BACK
 go cinema; shot 25-cinema 12
 key $R $R; shot 26-cinema-focus 4
 key $D; shot 27-cinema-row2 4

@@ -5,6 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.URI
 import java.time.YearMonth
 
 class GenStoreTest {
@@ -87,6 +88,15 @@ class GenStoreTest {
         val tools = GenStore.localSearch(apps, "packet", "apps", YearMonth.of(2026, 12))
         assertEquals(listOf("fdroid:org.example.tools"), tools.map { it.id })
         assertTrue(GenStore.localSearch(apps, "missing", "discover").isEmpty())
+    }
+
+    @Test
+    fun packagePageLinksAreCanonical() {
+        assertEquals("org.example.app", GenStore.fdroidPackageName(URI("https://f-droid.org/packages/org.example.app")))
+        assertEquals("org.example.app", GenStore.fdroidPackageName(URI("https://f-droid.org/tr/packages/org.example.app")))
+        assertNull(GenStore.fdroidPackageName(URI("https://f-droid.org/evil/packages/org.example.app")))
+        assertNull(GenStore.fdroidPackageName(URI("https://f-droid.org/en/packages/org.example.app?utm=tracker")))
+        assertNull(GenStore.fdroidPackageName(URI("https://example.com/packages/org.example.app")))
     }
 
     @Test

@@ -27,6 +27,8 @@ class AvatarGLView(context: Context) : GLSurfaceView(context) {
     }
 
     override fun onDetachedFromWindow() {
+        // GL deletion must run on the renderer thread while its EGL context is still current.
+        queueEvent { avatarRenderer.delete() }
         sync(false)
         super.onDetachedFromWindow()
     }

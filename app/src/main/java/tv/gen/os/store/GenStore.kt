@@ -119,8 +119,10 @@ object GenStore {
         val metadata = listOf(app.name, app.summary, app.description, app.icon, app.featureGraphic)
             .count { it.isNotBlank() }
             .let { it * 999L / 5L }
-        // Category affinity leads, but a fresh app can overtake an adjacent category score.
-        return categoryAffinity * 1_000_000L + freshness * 500L + metadata
+        // Recommend what this device can actually install first. Within that group, category
+        // affinity leads, but a fresh app can overtake an adjacent category score.
+        val compatibility = if (app.installable) 10_000_000_000L else 0L
+        return compatibility + categoryAffinity * 1_000_000L + freshness * 500L + metadata
     }
 
     private fun freshnessScore(month: YearMonth, updatedEpochMs: Long): Long {
@@ -258,10 +260,14 @@ object GenStore {
     }
 
     internal fun fdroidPackageName(uri: URI): String? {
-        if (!StoreNet.isFdroidHttps(uri)) return null
+        if (!StoreNet.isFdroidHttps(uri) || uri.query != null || uri.fragment != null) return null
         val parts = uri.path.orEmpty().trim('/').split('/')
-        val marker = parts.indexOf("packages")
-        if (marker !in 0..1 || marker != parts.lastIndex - 1) return null
+        val valid = when (parts.size) {
+            2 -> parts[0] == "packages"
+            3 -> parts[0].matches(Regex("[a-z]{2}(?:-[A-Za-z0-9]+)*")) && parts[1] == "packages"
+            else -> false
+        }
+        if (!valid) return null
         return parts.last().takeIf { it.matches(packageRegex) }
     }
 }
