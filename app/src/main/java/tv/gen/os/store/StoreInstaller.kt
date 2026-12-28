@@ -122,6 +122,19 @@ object StoreInstaller {
     }) { result -> done(result) }
 
     private fun requireVerifiedMetadata(app: StoreApp, apk: StoreApk) {
+        if (apk.knownVulnerability) throw IOException("F-Droid marks this APK as a known vulnerability")
+        if (Build.VERSION.SDK_INT !in apk.minSdkVersion..apk.maxSdkVersion) {
+            throw IOException("APK SDK range does not match this device")
+        }
+        if (apk.releaseChannels.isNotEmpty() && apk.releaseChannels.none { it.equals("stable", ignoreCase = true) }) {
+            throw IOException("only stable F-Droid release channels can be installed")
+        }
+        if (apk.abis.isNotEmpty() && Build.SUPPORTED_ABIS.none { supported ->
+                apk.abis.any { it.equals(supported, ignoreCase = true) }
+            }
+        ) {
+            throw IOException("APK native code does not match this device")
+        }
         if (!app.packageName.matches(GenStore.packageRegex) || apk.versionCode <= 0 ||
             apk.size <= 0 || apk.size > GenStore.MAX_APK_BYTES ||
             !apk.sha256.matches(Regex("[0-9a-fA-F]{64}")) ||
@@ -130,9 +143,7 @@ object StoreInstaller {
             throw IOException("APK metadata is not complete signed F-Droid metadata")
         }
         val expectedName = "${app.packageName}_${apk.versionCode}.apk"
-        if (apk.fileName.isNotEmpty() && apk.fileName != expectedName) {
-            throw IOException("APK file name does not match its package and version")
-        }
+        if (apk.fileName != expectedName) throw IOException("APK file name does not match its package and version")
     }
 
     /** Initial address and every redirect must identify the same official repo object. */
@@ -149,7 +160,7 @@ object StoreInstaller {
     internal fun expectedApkUri(app: StoreApp, apk: StoreApk, uri: URI): Boolean {
         if (!StoreNet.isFdroidHttps(uri) || uri.fragment != null) return false
         val expectedName = "${app.packageName}_${apk.versionCode}.apk"
-        if (apk.fileName.isNotEmpty() && apk.fileName != expectedName) return false
+        if (apk.fileName != expectedName) return false
         if (uri.path != "/repo/$expectedName") return false
         return GenStore.officialFdroidApkVersion(uri, app.packageName) == apk.versionCode
     }

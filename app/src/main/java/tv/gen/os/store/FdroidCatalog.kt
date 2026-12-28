@@ -16,6 +16,8 @@ internal object FdroidCatalog {
     private const val MEMORY_MAX_AGE_MS = 6L * 60 * 60 * 1000
 
     private data class Snapshot(val fingerprint: String, val apps: List<StoreApp>, val loadedAt: Long)
+    private data class EntryResult(val entry: JSONObject, val savedAt: Long, val fresh: Boolean)
+    private data class IndexSpec(val size: Long, val sha256: String)
 
     private var memory: Snapshot? = null
 
@@ -24,12 +26,15 @@ internal object FdroidCatalog {
     fun apps(context: Context, force: Boolean = false): List<StoreApp> {
         val now = System.currentTimeMillis()
         memory?.let { if (!force && now - it.loadedAt in 0..MEMORY_MAX_AGE_MS) return it.apps }
-        val entry = readEntry(context, force)
-        val spec = indexSpec(entry)
+        val entryFile = File(context.cacheDir, "fdroid-entry-v2.json")
         val indexFile = File(context.cacheDir, "fdroid-index-v2.json")
+        val result = readEntry(context, entryFile, force)
+        val spec = indexSpec(result.entry)
         try {
             if (indexFile.isFile && indexFile.length() == spec.size && StoreSecurity.sha256(indexFile) == spec.sha256) {
-                return remember(spec.sha256, parse(indexFile))
+                val apps = parse(indexFile)
+                if (result.fresh) writeEntry(entryFile, result.entry, result.savedAt)
+                return remember(spec.sha256, apps)
             }
             val temporary = File.createTempFile("fdroid-index-", ".json", context.cacheDir)
             try {
@@ -41,14 +46,31 @@ internal object FdroidCatalog {
                     expectedSize = spec.size,
                     expectedSha256 = spec.sha256,
                 )
+                // Parse before replacing the last good snapshot. A malformed new index cannot
+                // destroy the verified offline copy or become an installation trust anchor.
+                val apps = parse(temporary)
+                if (apps.isEmpty()) throw IOException("official F-Droid index contains no packages")
                 replace(temporary, indexFile)
+                if (result.fresh) writeEntry(entryFile, result.entry, result.savedAt)
+                return remember(spec.sha256, apps)
             } finally {
                 temporary.delete()
             }
-            return remember(spec.sha256, parse(indexFile))
         } catch (e: Exception) {
-            // A previously verified snapshot remains useful offline. Never substitute curated apps.
             memory?.let { return it.apps }
+            // A fresh entry may describe a new index while its download is unavailable. Fall back
+            // to the previous entry only when the existing index still matches that entry's hash.
+            if (result.fresh) {
+                val previous = readCachedEntry(entryFile)
+                if (previous != null) {
+                    val oldSpec = indexSpec(previous.entry)
+                    if (oldSpec.sha256 != spec.sha256 && indexFile.isFile &&
+                        indexFile.length() == oldSpec.size && StoreSecurity.sha256(indexFile) == oldSpec.sha256
+                    ) {
+                        return remember(oldSpec.sha256, parse(indexFile))
+                    }
+                }
+            }
             throw e
         }
     }
@@ -84,16 +106,16 @@ internal object FdroidCatalog {
         FdroidIndexParser().parse(input)
     }
 
-    private fun readEntry(context: Context, force: Boolean): JSONObject {
-        val entryFile = File(context.cacheDir, "fdroid-entry-v2.json")
-        val stampFile = File(context.cacheDir, "fdroid-entry-v2.timestamp")
+    /** Fresh entry bytes are not persisted until their index has passed hash and parser checks. */
+    private fun readEntry(context: Context, entryFile: File, force: Boolean): EntryResult {
         val cached = readCachedEntry(entryFile)
         val now = System.currentTimeMillis()
         if (cached != null && !force) {
-            val stamp = stampFile.takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() ?: 0L
-            val maxAge = cached.optLong("maxAge", 1L).coerceIn(1L, 30L)
-            val age = now - stamp
-            if (stamp > 0 && age in 0..TimeUnit.DAYS.toMillis(maxAge)) return cached
+            val maxAge = cached.entry.optLong("maxAge", 1L).coerceIn(1L, 30L)
+            val age = now - cached.savedAt
+            if (cached.savedAt > 0 && age in 0..TimeUnit.DAYS.toMillis(maxAge)) {
+                return EntryResult(cached.entry, cached.savedAt, false)
+            }
         }
         val temporary = File.createTempFile("fdroid-entry-", ".jar", context.cacheDir)
         try {
@@ -105,30 +127,35 @@ internal object FdroidCatalog {
             )
             val text = StoreSecurity.readSignedJarEntry(temporary, "entry.json", MAX_ENTRY_JSON_BYTES)
             val fresh = JSONObject(text)
-            indexSpec(fresh) // Validate before making this entry available to the offline cache.
-            writeAtomically(entryFile, text.toByteArray(Charsets.UTF_8))
-            writeAtomically(stampFile, now.toString().toByteArray())
-            return fresh
+            indexSpec(fresh)
+            return EntryResult(fresh, now, true)
         } catch (e: Exception) {
-            // The cached entry was signature-checked when it was downloaded. Its index is still
-            // hash-checked below, so a stale offline snapshot does not bypass verification.
-            if (cached != null) return cached
+            // Display/offline use may continue with the last verified entry. The index hash is
+            // independently checked above; installation additionally requires signer-index.jar.
+            if (cached != null) return EntryResult(cached.entry, cached.savedAt, false)
             throw e
         } finally {
             temporary.delete()
         }
     }
 
-    private fun readCachedEntry(file: File): JSONObject? {
-        if (!file.isFile || file.length() > MAX_ENTRY_JSON_BYTES) return null
+    private fun readCachedEntry(file: File): EntryResult? {
+        if (!file.isFile || file.length() > MAX_ENTRY_JSON_BYTES + 1024) return null
         return try {
-            JSONObject(file.readText()).also { indexSpec(it) }
+            val root = JSONObject(file.readText())
+            val entry = root.optJSONObject("entry") ?: return null
+            val savedAt = root.optLong("savedAt", 0L)
+            indexSpec(entry)
+            EntryResult(entry, savedAt, false)
         } catch (_: Exception) {
             null
         }
     }
 
-    private data class IndexSpec(val size: Long, val sha256: String)
+    private fun writeEntry(file: File, entry: JSONObject, savedAt: Long) {
+        val root = JSONObject().put("savedAt", savedAt).put("entry", entry)
+        writeAtomically(file, root.toString().toByteArray(Charsets.UTF_8))
+    }
 
     private fun indexSpec(entry: JSONObject): IndexSpec {
         val index = entry.optJSONObject("index") ?: throw IOException("F-Droid entry has no index")
@@ -142,23 +169,16 @@ internal object FdroidCatalog {
         return IndexSpec(size, sha256)
     }
 
+    /** Source and destination are in the same private cache directory, so rename is atomic. */
     private fun replace(source: File, destination: File) {
-        if (destination.exists() && !destination.delete()) throw IOException("cannot replace F-Droid cache")
-        if (source.renameTo(destination)) return
-        source.inputStream().use { input -> destination.outputStream().use { output -> input.copyTo(output) } }
-        if (destination.length() != source.length()) throw IOException("cannot write F-Droid cache")
-        source.delete()
+        if (!source.renameTo(destination)) throw IOException("cannot replace F-Droid cache")
     }
 
     private fun writeAtomically(destination: File, bytes: ByteArray) {
         val temporary = File.createTempFile(destination.name, ".tmp", destination.parentFile)
         try {
             temporary.writeBytes(bytes)
-            if (destination.exists() && !destination.delete()) throw IOException("cannot replace F-Droid metadata cache")
-            if (!temporary.renameTo(destination)) {
-                destination.writeBytes(bytes)
-                temporary.delete()
-            }
+            if (!temporary.renameTo(destination)) throw IOException("cannot replace F-Droid metadata cache")
         } finally {
             temporary.delete()
         }

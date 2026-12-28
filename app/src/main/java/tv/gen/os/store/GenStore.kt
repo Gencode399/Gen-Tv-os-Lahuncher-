@@ -26,9 +26,11 @@ data class StoreApk(
     val signer: String = "",
     val addedEpochMs: Long = 0,
     val minSdkVersion: Int = 0,
+    val maxSdkVersion: Int = Int.MAX_VALUE,
     val targetSdkVersion: Int = 0,
     val abis: List<String> = emptyList(),
     val releaseChannels: List<String> = emptyList(),
+    val knownVulnerability: Boolean = false,
 )
 
 /** One Android application and the localized metadata published in F-Droid's signed index. */
@@ -55,7 +57,7 @@ data class StoreApp(
 ) {
     val installable: Boolean
         get() = apk?.let {
-            it.url.isNotEmpty() && it.versionCode > 0 && it.size > 0 &&
+            !it.knownVulnerability && it.url.isNotEmpty() && it.versionCode > 0 && it.size > 0 &&
                 it.sha256.matches(Regex("[0-9a-fA-F]{64}")) &&
                 it.signer.matches(Regex("[0-9a-fA-F]{64}"))
         } == true

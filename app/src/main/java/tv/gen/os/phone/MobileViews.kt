@@ -399,10 +399,8 @@ fun mobileTabBar(
             contentDescription = label
             background = mobileShape(if (index == selected) 0x24ffffff else 0x00000000, 18)
             setOnClickListener { onSelect(index) }
-            setOnTouchListener { view, event ->
-                mobileTouchFeedback(view, event, selectedInk)
-            }
         }
+        item.mobileTouchFeedback()
         item.addView(ctx.mobileIcon(icon, 22, selectedInk))
         item.addView(ctx.mobileText(label, 11f, index == selected).apply {
             gravity = Gravity.CENTER

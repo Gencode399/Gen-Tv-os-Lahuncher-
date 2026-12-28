@@ -22,30 +22,56 @@ object StoreSecurity {
     private const val FDROID_REPO_SIGNER_SHA256 = "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab"
     private const val MAX_SIGNER_INDEX_BYTES = 8 * 1024 * 1024
     private const val MAX_SIGNER_JAR_BYTES = 16L * 1024 * 1024
-    private val signerCache = HashMap<String, String>()
+    private const val SIGNER_CACHE_MAX_AGE_MS = 6L * 60 * 60 * 1000
+    private var signerCache: Map<String, String>? = null
+    private var signerCacheLoadedAt = 0L
 
     @Synchronized
     fun fdroidSigner(context: Context, packageName: String): String {
-        signerCache[packageName]?.let { return it }
         if (!packageName.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))) {
             throw IOException("invalid F-Droid package name")
         }
-        val jarFile = File.createTempFile("fdroid-signer-", ".jar", context.cacheDir)
-        try {
-            StoreNet.download(
-                initial = "https://f-droid.org/repo/signer-index.jar",
-                destination = jarFile,
-                maxBytes = MAX_SIGNER_JAR_BYTES,
-                accept = { uri -> isRepoFile(uri, "signer-index.jar") },
-            )
-            val root = JSONObject(readSignedSignerIndex(jarFile))
-            val signer = root.optJSONObject(packageName)?.optString("signer").orEmpty().lowercase()
-            if (!signer.matches(Regex("[0-9a-f]{64}"))) throw IOException("F-Droid signer is not published")
-            signerCache[packageName] = signer
-            return signer
-        } finally {
-            jarFile.delete()
+        val now = System.currentTimeMillis()
+        var root = signerCache
+        if (root == null || now - signerCacheLoadedAt !in 0..SIGNER_CACHE_MAX_AGE_MS) {
+            val jarFile = File.createTempFile("fdroid-signer-", ".jar", context.cacheDir)
+            try {
+                try {
+                    StoreNet.download(
+                        initial = "https://f-droid.org/repo/signer-index.jar",
+                        destination = jarFile,
+                        maxBytes = MAX_SIGNER_JAR_BYTES,
+                        accept = { uri -> isRepoFile(uri, "signer-index.jar") },
+                    )
+                } catch (e: Exception) {
+                    // Only transport failure may use a stale snapshot. A bad signature or malformed
+                    // signer index always fails closed instead of silently accepting the old map.
+                    val stale = root
+                    if (stale != null) return stale[packageName]
+                        ?: throw IOException("F-Droid signer is not published")
+                    throw e
+                }
+                val json = JSONObject(readSignedSignerIndex(jarFile))
+                val verified = HashMap<String, String>()
+                json.keys().forEach { key ->
+                    if (!key.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))) {
+                        throw IOException("invalid package in F-Droid signer index")
+                    }
+                    val signer = json.optJSONObject(key)?.optString("signer").orEmpty().lowercase()
+                    if (!signer.matches(Regex("[0-9a-f]{64}"))) {
+                        throw IOException("invalid signer in F-Droid signer index")
+                    }
+                    verified[key] = signer
+                }
+                if (verified.isEmpty()) throw IOException("empty F-Droid signer index")
+                root = verified
+                signerCache = verified
+                signerCacheLoadedAt = now
+            } finally {
+                jarFile.delete()
+            }
         }
+        return root?.get(packageName) ?: throw IOException("F-Droid signer is not published")
     }
 
     /** Verify the signed entry and pin its signer before returning signer-index.json. */

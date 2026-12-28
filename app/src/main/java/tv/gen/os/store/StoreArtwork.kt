@@ -15,10 +15,7 @@ import tv.gen.os.core.Os
 import tv.gen.os.core.Ui
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.InetAddress
 import java.net.URI
-import java.net.URL
 
 /** F-Droid-only artwork loader. It never uses account credentials or arbitrary image hosts. */
 object StoreArtwork {
@@ -87,28 +84,22 @@ object StoreArtwork {
             // Revalidate every redirect, not just the URL supplied by the catalogue.
             if (GenStore.officialImage(current) != current) throw IOException("unsafe F-Droid artwork redirect")
             val uri = URI(current)
-            if (!StoreNet.hasPublicFdroidAddress(uri)) throw IOException("unsafe F-Droid artwork address")
-            val connection = URL(current).openConnection() as? HttpURLConnection
-                ?: throw IOException("unsupported F-Droid artwork connection")
+            val response = StoreNet.get(uri, "image/png,image/jpeg")
             try {
-                connection.instanceFollowRedirects = false
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 20_000
-                connection.setRequestProperty("User-Agent", "GenTvOs")
-                connection.setRequestProperty("Accept", "image/png,image/jpeg")
-                val code = connection.responseCode
-                if (code in 300..399) {
+                val code = response.code
+                if (code in setOf(301, 302, 303, 307, 308)) {
                     if (redirects >= MAX_REDIRECTS) throw IOException("too many F-Droid artwork redirects")
-                    val location = connection.getHeaderField("Location")
+                    val location = response.header("Location")
                         ?: throw IOException("F-Droid artwork redirect is missing")
                     current = uri.resolve(location).normalize().toString()
                     redirects++
                     continue
                 }
-                if (code !in 200..299) throw IOException("F-Droid artwork returned HTTP $code")
-                if (connection.contentLengthLong > MAX_BYTES) throw IOException("F-Droid artwork is too large")
+                if (code != 200) throw IOException("F-Droid artwork returned HTTP $code")
+                val body = response.body
+                if (body.contentLength() > MAX_BYTES) throw IOException("F-Droid artwork is too large")
                 val output = ByteArrayOutputStream()
-                connection.inputStream.buffered().use { input ->
+                body.byteStream().buffered().use { input ->
                     val buffer = ByteArray(16 * 1024)
                     while (true) {
                         val count = input.read(buffer)
@@ -119,7 +110,7 @@ object StoreArtwork {
                 }
                 return output.toByteArray()
             } finally {
-                connection.disconnect()
+                response.close()
             }
         }
     }

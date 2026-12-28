@@ -1,43 +1,82 @@
 package tv.gen.os.store
 
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.URI
-import java.net.URL
+import java.net.UnknownHostException
 import java.security.MessageDigest
-import javax.net.ssl.HttpsURLConnection
+import java.util.concurrent.TimeUnit
 
-/** Small, strict HTTPS transport shared by F-Droid metadata and APK downloads. */
+/** Strict HTTPS transport shared by F-Droid metadata, artwork and APK downloads. */
 internal object StoreNet {
+    private const val HOST = "f-droid.org"
     private const val MAX_REDIRECTS = 5
+
+    /** OkHttp connects to these exact addresses but keeps the original host for SNI/cert checks. */
+    private object PublicFdroidDns : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            if (!hostname.equals(HOST, ignoreCase = true)) throw UnknownHostException("non-F-Droid host")
+            val addresses = try {
+                InetAddress.getAllByName(hostname).toList()
+            } catch (e: Exception) {
+                throw UnknownHostException("F-Droid DNS failed: ${e.message}")
+            }
+            if (addresses.isEmpty() || addresses.any { !isPublic(it) }) {
+                throw UnknownHostException("non-public F-Droid DNS answer")
+            }
+            return addresses
+        }
+    }
+
+    private val client = OkHttpClient.Builder()
+        .dns(PublicFdroidDns)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .retryOnConnectionFailure(false)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(30, TimeUnit.SECONDS)
+        .build()
 
     /** Only the canonical origin is accepted; mirrors and user-info/port tricks are not origins. */
     fun isFdroidHttps(uri: URI): Boolean {
         val authority = uri.rawAuthority
         return uri.scheme.equals("https", ignoreCase = true) &&
-            uri.host.equals("f-droid.org", ignoreCase = true) &&
+            uri.host.equals(HOST, ignoreCase = true) &&
             uri.userInfo == null &&
             (uri.port == -1 || uri.port == 443) &&
-            (authority.equals("f-droid.org", ignoreCase = true) ||
-                authority.equals("f-droid.org:443", ignoreCase = true))
+            (authority.equals(HOST, ignoreCase = true) || authority.equals("$HOST:443", ignoreCase = true))
     }
 
     /** Resolve every address, rather than trusting only the first DNS answer. */
     fun hasPublicFdroidAddress(uri: URI): Boolean {
         if (!isFdroidHttps(uri)) return false
         return try {
-            val addresses = InetAddress.getAllByName(uri.host)
-            addresses.isNotEmpty() && addresses.all { isPublic(it) }
+            PublicFdroidDns.lookup(uri.host).isNotEmpty()
         } catch (_: Exception) {
             false
         }
     }
 
-    /**
-     * Download to a temporary file. [accept] is called for the initial URI and every redirect;
-     * the canonical-origin and public-DNS checks are always applied as well.
-     */
+    /** A single manual-request primitive; redirects are always revalidated by the caller. */
+    fun get(uri: URI, accept: String): Response {
+        if (!isFdroidHttps(uri)) throw IOException("F-Droid download must use its canonical HTTPS origin")
+        val request = Request.Builder()
+            .url(uri.toString())
+            .header("User-Agent", "GenTvOs")
+            .header("Accept", accept)
+            .header("Accept-Encoding", "identity")
+            .get()
+            .build()
+        return client.newCall(request).execute()
+    }
+
+    /** Download to a temporary file, verifying every redirect, byte count and optional SHA-256. */
     fun download(
         initial: String,
         destination: File,
@@ -59,74 +98,70 @@ internal object StoreNet {
             throw IOException("invalid download address", e)
         }
         var redirects = 0
-        var connection: HttpsURLConnection? = null
         var complete = false
         val digest = MessageDigest.getInstance("SHA-256")
         var total = 0L
         try {
             while (true) {
                 if (isCancelled()) throw IOException("download cancelled")
-                if (!accept(current) || !hasPublicFdroidAddress(current)) {
-                    throw IOException("unsafe F-Droid download address")
-                }
-                val next = URL(current.toString()).openConnection() as? HttpsURLConnection
-                    ?: throw IOException("F-Droid download must use HTTPS")
-                connection?.disconnect()
-                connection = next
-                next.instanceFollowRedirects = false
-                next.connectTimeout = 15_000
-                next.readTimeout = 30_000
-                next.setRequestProperty("User-Agent", "GenTvOs")
-                next.setRequestProperty("Accept-Encoding", "identity")
-                val code = next.responseCode
-                if (code in 300..399) {
-                    if (redirects >= MAX_REDIRECTS) throw IOException("too many F-Droid redirects")
-                    val location = next.getHeaderField("Location") ?: throw IOException("redirect is missing")
-                    current = current.resolve(location).normalize()
-                    redirects++
-                    continue
-                }
-                if (code !in 200..299) throw IOException("F-Droid download returned HTTP $code")
-                val advertised = next.contentLengthLong
-                if (advertised > maxBytes || expectedSize > 0 && advertised > expectedSize ||
-                    expectedSize > 0 && advertised >= 0 && advertised != expectedSize
-                ) {
-                    throw IOException("download size does not match the signed metadata")
-                }
-                next.inputStream.buffered().use { input ->
-                    destination.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var nextReport = 1024L * 1024
-                        onProgress(0)
-                        while (true) {
-                            if (isCancelled()) throw IOException("download cancelled")
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            if (count == 0) continue
-                            if (total > maxBytes - count || expectedSize > 0 && total > expectedSize - count) {
-                                throw IOException("download exceeds the verified size")
-                            }
-                            output.write(buffer, 0, count)
-                            digest.update(buffer, 0, count)
-                            total += count
-                            if (total >= nextReport) {
-                                onProgress(total)
-                                nextReport = total + 1024L * 1024
-                            }
-                        }
-                        output.flush()
-                        onProgress(total)
+                if (!isFdroidHttps(current) || !accept(current)) throw IOException("unsafe F-Droid download address")
+                val response = get(current, "*/*")
+                try {
+                    val code = response.code
+                    if (code in setOf(301, 302, 303, 307, 308)) {
+                        if (redirects >= MAX_REDIRECTS) throw IOException("too many F-Droid redirects")
+                        val location = response.header("Location") ?: throw IOException("redirect is missing")
+                        current = current.resolve(location).normalize()
+                        redirects++
+                        continue
                     }
+                    // Partial content and other 2xx responses are not complete repository objects.
+                    if (code != 200) throw IOException("F-Droid download returned HTTP $code")
+                    val body = response.body
+                    val advertised = body.contentLength()
+                    if (advertised > maxBytes || expectedSize > 0 && advertised > expectedSize ||
+                        expectedSize > 0 && advertised >= 0 && advertised != expectedSize
+                    ) {
+                        throw IOException("download size does not match the signed metadata")
+                    }
+                    body.byteStream().buffered().use { input ->
+                        destination.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            var nextReport = 1024L * 1024
+                            onProgress(0)
+                            while (true) {
+                                if (isCancelled()) throw IOException("download cancelled")
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                if (count == 0) continue
+                                if (total > maxBytes - count || expectedSize > 0 && total > expectedSize - count) {
+                                    throw IOException("download exceeds the verified size")
+                                }
+                                output.write(buffer, 0, count)
+                                digest.update(buffer, 0, count)
+                                total += count
+                                if (total >= nextReport) {
+                                    onProgress(total)
+                                    nextReport = total + 1024L * 1024
+                                }
+                            }
+                            output.flush()
+                            onProgress(total)
+                        }
+                    }
+                    if (expectedSize > 0 && total != expectedSize) {
+                        throw IOException("download size does not match the signed metadata")
+                    }
+                    if (expectedSha256.isNotEmpty() && hex(digest.digest()) != expectedSha256.lowercase()) {
+                        throw IOException("download SHA-256 does not match the signed metadata")
+                    }
+                    complete = true
+                    return total
+                } finally {
+                    response.close()
                 }
-                if (expectedSize > 0 && total != expectedSize) throw IOException("download size does not match the signed metadata")
-                if (expectedSha256.isNotEmpty() && hex(digest.digest()) != expectedSha256.lowercase()) {
-                    throw IOException("download SHA-256 does not match the signed metadata")
-                }
-                complete = true
-                return total
             }
         } finally {
-            connection?.disconnect()
             if (!complete) destination.delete()
         }
     }
@@ -143,8 +178,7 @@ internal object StoreNet {
             val b = bytes[1].toInt() and 255
             return !(a == 0 || a == 10 || a == 127 || a == 169 && b == 254 ||
                 a == 172 && b in 16..31 || a == 192 && b == 168 ||
-                a == 100 && b in 64..127 || a == 198 && (b == 18 || b == 19) ||
-                a >= 224)
+                a == 100 && b in 64..127 || a == 198 && (b == 18 || b == 19) || a >= 224)
         }
         if (bytes.size == 16) {
             // IPv4-mapped addresses must undergo the same IPv4 checks.
@@ -156,6 +190,11 @@ internal object StoreNet {
             val first = bytes[0].toInt() and 255
             val second = bytes[1].toInt() and 255
             if (first == 0xff || first == 0xfc || first == 0xfd ||
+                first == 0xfe && (second and 0xc0) == 0x80
+            ) return false
+            // Unspecified, loopback, link-local and IPv4-compatible/IETF-reserved addresses.
+            if (bytes.all { it == 0.toByte() } ||
+                bytes.copyOfRange(0, 15).all { it == 0.toByte() } && bytes[15] == 1.toByte() ||
                 first == 0xfe && (second and 0xc0) == 0x80
             ) return false
         }
