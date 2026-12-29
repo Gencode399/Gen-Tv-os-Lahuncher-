@@ -194,8 +194,10 @@ object StoreSecurity {
         if (expectedSigner.isNotEmpty() && !expectedSigner.matches(Regex("[0-9a-fA-F]{64}"))) {
             throw IOException("invalid expected APK signer")
         }
-        val info = context.packageManager.getPackageArchiveInfo(file.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
-            ?: throw IOException("Android could not read this APK")
+        val info = context.packageManager.getPackageArchiveInfo(
+            file.absolutePath,
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES,
+        ) ?: throw IOException("Android could not read this APK")
         val packageName = info.packageName.orEmpty()
         if (!packageName.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))) {
             throw IOException("APK has no valid package name")
@@ -209,19 +211,65 @@ object StoreSecurity {
         if (expectedVersionCode > 0 && info.longVersionCode != expectedVersionCode) {
             throw IOException("APK version does not match F-Droid")
         }
-        val signing = info.signingInfo ?: throw IOException("APK is not signed")
-        val currentSigners = signing.apkContentsSigners ?: throw IOException("APK is not signed")
-        if (currentSigners.isEmpty()) throw IOException("APK is not signed")
-        val current = currentSigners.map { sha256(it.toByteArray()) }.toSet()
+        // Android 9 reports no signingInfo for some v1+v2 signed archives. The legacy signature
+        // field and then the JAR verifier stand in; the comparison below stays exactly as strict.
+        @Suppress("DEPRECATION")
+        val current: Set<String> = when {
+            info.signingInfo?.apkContentsSigners?.isNotEmpty() == true ->
+                info.signingInfo.apkContentsSigners.map { sha256(it.toByteArray()) }.toSet()
+            !info.signatures.isNullOrEmpty() ->
+                info.signatures.map { sha256(it.toByteArray()) }.toSet()
+            else -> apkV1Certificates(file).map { sha256(it.encoded) }.toSet()
+        }
+        if (current.isEmpty()) throw IOException("APK is not signed")
         if (expectedSigner.isNotEmpty()) {
             val expected = expectedSigner.lowercase()
+            val multi = info.signingInfo?.hasMultipleSigners() ?: (current.size > 1)
             // The signer index publishes one identity; never accept a subset of a multi-signer APK.
-            if (signing.hasMultipleSigners() || current != setOf(expected)) {
+            if (multi || current != setOf(expected)) {
                 throw IOException("APK signing certificate does not match F-Droid")
             }
         }
         val signer = current.sorted().joinToString(",")
         return StoreArchive(packageName, info.versionName.orEmpty(), info.longVersionCode, signer)
+    }
+
+    /**
+     * The platform reports no signing certificates for some v1-signed archives. Verify the JAR
+     * signature itself then: JarFile digests every payload entry, each one must carry exactly one
+     * code signer with one certificate, and all entries must agree. The caller compares the single
+     * certificate with the published signer exactly as for the platform-reported identities.
+     */
+    internal fun apkV1Certificates(file: File): List<java.security.cert.Certificate> {
+        val found = mutableSetOf<java.security.cert.Certificate>()
+        try {
+            JarFile(file, true).use { jar ->
+                val entries = jar.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (entry.isDirectory || isJarSignatureMetadata(entry.name)) continue
+                    val attributes = entry.attributes
+                    if (attributes != null && attributes.keys.any { it.toString().equals("MD5-Digest", ignoreCase = true) }) {
+                        throw IOException("weak MD5 digest in the APK signature")
+                    }
+                    // The full read to EOF is what makes JarFile verify the entry's digest.
+                    jar.getInputStream(entry).use { input ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (input.read(buffer) >= 0) { /* verified while streaming */ }
+                    }
+                    val signers = entry.codeSigners ?: throw IOException("unsigned APK entry ${entry.name}")
+                    if (signers.size != 1) throw IOException("APK entry ${entry.name} has more than one code signer")
+                    val certificates = signers[0].signerCertPath.certificates
+                    val certificate = certificates.singleOrNull()
+                        ?: throw IOException("APK entry ${entry.name} does not have one certificate")
+                    found += certificate
+                }
+            }
+        } catch (e: SecurityException) {
+            throw IOException("invalid APK JAR signature", e)
+        }
+        if (found.isEmpty()) throw IOException("APK is not signed")
+        return found.toList()
     }
 
     internal fun isRepoFile(uri: java.net.URI, fileName: String): Boolean {
