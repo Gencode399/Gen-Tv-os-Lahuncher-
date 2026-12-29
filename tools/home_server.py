@@ -63,6 +63,10 @@ def films(server):
 def setup(server):
     step(f"{server}:public")
     patient(lambda: call(server, "/System/Info/Public"))
+    # Asking for the first user also initializes the user database; without it the
+    # next step answers 404 "no user" (Jellyfin 12 UpdateStartupUser).
+    step(f"{server}:first-user")
+    patient(lambda: call(server, "/Startup/User"))
     step(f"{server}:configuration")
     call(server, "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
     step(f"{server}:user")

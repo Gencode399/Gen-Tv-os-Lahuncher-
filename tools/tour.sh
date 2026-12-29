@@ -121,11 +121,23 @@ shot 24f-store 2
 adb logcat -d -s GenStore:I | grep -q 'catalog=[1-9]' || { echo 'MISSING: verified F-Droid catalog'; adb logcat -d -s GenStore:I; exit 1; }
 key $BACK
 # A deterministic debug deep link opens one entry of the same signed catalog, whatever the month puts first.
-go store/com.eddyizm.degoogled.tempus
-# Verifying the signed entry and its signer index downloads megabytes; poll, do not guess a wait.
-for i in $(seq 1 60); do adb logcat -d -s GenStore:I | grep -q 'resolved=' && break; sleep 3; done
-shot 24g-store-detail 2
-adb logcat -d -s GenStore:I | grep -q 'resolved=.*installable=true' || { echo 'MISSING: signed package/signer resolution'; adb logcat -d -s GenStore:I; exit 1; }
+# f-droid.org sometimes answers 502; the page reports the error and a user would open the entry again,
+# so the walk retries the same way, up to three times.
+STORE_TRY=0
+while true; do
+  STORE_TRY=$((STORE_TRY + 1))
+  adb logcat -c
+  go store/com.eddyizm.degoogled.tempus
+  # Verifying the signed entry and its signer index downloads megabytes; poll, do not guess a wait.
+  for i in $(seq 1 60); do adb logcat -d -s GenStore:I | grep -q 'resolved=' && break; sleep 3; done
+  shot 24g-store-detail 2
+  adb logcat -d -s GenStore:I | grep -q 'resolved=.*installable=true' && break
+  [ $STORE_TRY -ge 3 ] && { echo 'MISSING: signed package/signer resolution'; adb logcat -d -s GenStore:I; exit 1; }
+  echo "RETRY: store resolution did not finish (try $STORE_TRY)"
+  adb logcat -d -s GenStore:I | tail -4
+  # Back to Home, exactly as many pages as were pushed.
+  if adb logcat -d -s GenStore:I | grep -q 'open='; then key $BACK $BACK; else key $BACK; fi
+done
 EXP=$(adb logcat -d -s GenStore:I | grep 'expected=' | tail -1 | sed 's/.*expected=//' | tr -d '\r')
 for F in versionCode= version= apk= sha256= signer=; do echo "$EXP" | grep -q "$F" || { echo "MISSING: expected metadata $F from $EXP"; exit 1; }; done
 PKG=${EXP%%;*}
@@ -137,14 +149,22 @@ echo "store expects: $PKG $VER apk ${SHA:0:16} signer ${SIG:0:16}"
 # The tour stands in for the user who once approved installs from Gen Store.
 adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
 adb shell appops get $P REQUEST_INSTALL_PACKAGES | grep -q allow || { echo 'MISSING: REQUEST_INSTALL_PACKAGES appop'; exit 1; }
-key $D $OK; shot 24h-install-ask 2
-key $D $OK; shot 24i-install-download 5
-# Android's own confirmation appears once the verified session is committed.
-for i in $(seq 1 80); do
+# Confirm Gen's own dialog, then Android's; a transient repo failure is retried like a user would.
+adb logcat -c
+INSTALL_TRY=0
+while true; do
+  INSTALL_TRY=$((INSTALL_TRY + 1))
+  key $U $U $U $D $OK; shot 24h-install-ask 2
+  key $D $OK; shot 24i-install-download 5
+  for i in $(seq 1 40); do
+    adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' && break
+    sleep 3
+  done
   adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' && break
-  sleep 3
+  [ $INSTALL_TRY -ge 3 ] && { echo 'MISSING: Android install confirmation'; adb logcat -d -s GenStore | tail -40; exit 1; }
+  echo "RETRY: no install confirmation (try $INSTALL_TRY)"
+  adb logcat -d -s GenStore | tail -4
 done
-adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' || { echo 'MISSING: Android install confirmation'; adb logcat -d -s GenStore | tail -40; exit 1; }
 shot 24j-android-install 1
 key $OK
 for i in $(seq 1 60); do adb shell pm path "$PKG" | grep -q . && break; sleep 3; done
@@ -158,7 +178,6 @@ GOT=$(sha256sum "$OUT/installed-base.apk" | cut -d' ' -f1)
 command -v apksigner >/dev/null || { echo 'MISSING: apksigner for the independent signer check'; exit 1; }
 CERT=$(apksigner verify --print-certs "$OUT/installed-base.apk" 2>/dev/null | grep -o 'certificate SHA-256: [0-9a-f]*' | head -1 | awk '{print $NF}' | tr 'A-F' 'a-f')
 [ "$CERT" = "$SIG" ] || { echo "MISSING: installed signer certificate $CERT"; exit 1; }
-key $BACK; sleep 1
 adb uninstall "$PKG" >/dev/null
 adb shell pm path "$PKG" | grep -q . && { echo "MISSING: $PKG is still installed"; exit 1; }
 key $BACK $BACK
