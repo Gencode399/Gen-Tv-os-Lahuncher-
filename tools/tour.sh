@@ -11,9 +11,10 @@ key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
 # never gives its buttons DPAD focus, so keys alone would sit on that dialog forever.
 tap_text() {
   adb shell uiautomator dump /sdcard/tour-ui.xml >/dev/null 2>&1; sleep 1
-  local N=$(adb exec-out cat /sdcard/tour-ui.xml 2>/dev/null | tr -d '\r' | tr '<' '\n<' | grep -i "text=\"$1" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed 's/[^0-9,]//g')
-  [ -n "$N" ] || return 1
-  adb shell input tap $(( ($(echo "$N" | cut -d, -f1) + $(echo "$N" | cut -d, -f3)) / 2 )) $(( ($(echo "$N" | cut -d, -f2) + $(echo "$N" | cut -d, -f4)) / 2 ))
+  local N=$(adb exec-out cat /sdcard/tour-ui.xml 2>/dev/null | tr -d '\r' | tr '<' '\n<' | grep -i "text=\"$1" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed 's/\]\[/,/g;s/[^0-9,]//g')
+  local L=${N%%,*} R=$(echo "$N" | cut -d, -f3) T=$(echo "$N" | cut -d, -f2) B=$(echo "$N" | cut -d, -f4)
+  case "$L$T$R$B" in ''|*[!0-9]*) return 1;; esac
+  adb shell input tap $(( (L + R) / 2 )) $(( (T + B) / 2 ))
 }
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
 # Injected keys skip accessibility services and long presses, so hold a key on a real input device:
