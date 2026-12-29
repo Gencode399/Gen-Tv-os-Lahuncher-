@@ -177,8 +177,8 @@ adb pull "$(adb shell pm path "$PKG" | sed 's/package://;s/\r//' | head -1)" "$O
 GOT=$(sha256sum "$OUT/installed-base.apk" | cut -d' ' -f1)
 [ "$GOT" = "$SHA" ] || { echo "MISSING: installed APK hash $GOT"; exit 1; }
 command -v apksigner >/dev/null || { echo 'MISSING: apksigner for the independent signer check'; exit 1; }
-CERT=$(apksigner verify --print-certs "$OUT/installed-base.apk" 2>/dev/null | grep -o 'certificate SHA-256: [0-9a-f]*' | head -1 | awk '{print $NF}' | tr 'A-F' 'a-f')
-[ "$CERT" = "$SIG" ] || { echo "MISSING: installed signer certificate $CERT"; exit 1; }
+CERT=$(apksigner verify --print-certs "$OUT/installed-base.apk" 2>/dev/null | grep -o 'certificate SHA-256[^0-9a-f]*[0-9a-f]\{64\}' | grep -o '[0-9a-f]\{64\}' | head -1 | tr 'A-F' 'a-f')
+[ "$CERT" = "$SIG" ] || { echo "MISSING: installed signer certificate $CERT"; apksigner verify --print-certs "$OUT/installed-base.apk" 2>&1 | head -8; exit 1; }
 adb uninstall "$PKG" >/dev/null
 adb shell pm path "$PKG" | grep -q . && { echo "MISSING: $PKG is still installed"; exit 1; }
 key $BACK $BACK

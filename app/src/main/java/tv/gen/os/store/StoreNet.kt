@@ -27,6 +27,7 @@ internal class UnsafeDownloadException(message: String, cause: Throwable? = null
 internal object StoreNet {
     private const val HOST = "f-droid.org"
     private const val MAX_REDIRECTS = 5
+    private const val MAX_DOWNLOAD_ATTEMPTS = 3
 
     /** OkHttp connects to these exact addresses but keeps the original host for SNI/cert checks. */
     private object PublicFdroidDns : Dns {
@@ -135,6 +136,38 @@ internal object StoreNet {
         if (expectedSha256.isNotEmpty() && !expectedSha256.matches(Regex("[0-9a-fA-F]{64}"))) {
             throw UnsafeDownloadException("invalid expected SHA-256")
         }
+        var attempts = 0
+        while (true) {
+            attempts++
+            try {
+                return downloadOnce(initial, destination, maxBytes, accept, expectedSize, expectedSha256, isCancelled, onProgress)
+            } catch (e: TransportException) {
+                // A repository hiccup or a stream cut mid-download: every attempt starts from
+                // byte zero and must pass the very same size and hash verification. Policy,
+                // TLS and metadata mismatches are UnsafeDownloadException and stay fatal.
+                if (attempts >= MAX_DOWNLOAD_ATTEMPTS || isCancelled()) throw e
+                destination.delete()
+                try {
+                    Thread.sleep(1200L * attempts)
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw e
+                }
+            }
+        }
+    }
+
+    /** One complete attempt, from the first request to the final hash check. */
+    private fun downloadOnce(
+        initial: String,
+        destination: File,
+        maxBytes: Long,
+        accept: (URI) -> Boolean,
+        expectedSize: Long,
+        expectedSha256: String,
+        isCancelled: () -> Boolean,
+        onProgress: (Long) -> Unit,
+    ): Long {
         var current = try {
             URI(initial).normalize()
         } catch (e: Exception) {
