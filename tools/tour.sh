@@ -7,6 +7,14 @@ set -x
 adb() { timeout "${T:-15}" "$(type -P adb)" "$@" < /dev/null; }
 shot() { sleep "${2:-2}"; free -m | awk 'NR==2 { print "host memory free: " $7 " MB" }'; adb exec-out screencap -p > "$OUT/$1.png"; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
+# Taps the first node whose text matches, wherever Android drew it: Android 9's classic installer
+# never gives its buttons DPAD focus, so keys alone would sit on that dialog forever.
+tap_text() {
+  adb shell uiautomator dump /sdcard/tour-ui.xml >/dev/null 2>&1; sleep 1
+  local N=$(adb exec-out cat /sdcard/tour-ui.xml 2>/dev/null | tr -d '\r' | tr '<' '\n<' | grep -i "text=\"$1" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed 's/[^0-9,]//g')
+  [ -n "$N" ] || return 1
+  adb shell input tap $(( ($(echo "$N" | cut -d, -f1) + $(echo "$N" | cut -d, -f3)) / 2 )) $(( ($(echo "$N" | cut -d, -f2) + $(echo "$N" | cut -d, -f4)) / 2 ))
+}
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
 # Injected keys skip accessibility services and long presses, so hold a key on a real input device:
 # the emulator's keyboard where root allows it, otherwise a virtual one made with Android's uinput tool.
@@ -166,8 +174,9 @@ while true; do
   adb logcat -d -s GenStore | tail -4
 done
 shot 24j-android-install 1
-# Android's TV dialog focuses Cancel; Install is one step to its left.
-key $L $OK
+# Android 14's dialog focuses Cancel (Install is one step left); Android 9's classic installer
+# takes no DPAD focus at all. Tapping the Install control itself works on both.
+tap_text install || key $L $OK
 for i in $(seq 1 60); do adb shell pm path "$PKG" | grep -q . && break; sleep 3; done
 if ! adb shell pm path "$PKG" | grep -q .; then
   shot 24k-install-failed 2
