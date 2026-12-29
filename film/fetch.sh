@@ -4,7 +4,7 @@ set -e
 RUN=${FILM_RUN_ID:-${GITHUB_RUN_ID:-}}
 ID=""
 if [ -n "$RUN" ]; then
-  ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?per_page=100" -q --arg name "$1" '[.artifacts[]|select(.name == $name and (.expired|not))]|sort_by(.created_at)|last|.id // empty')
+  ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/artifacts?name=$1&per_page=100" -q '[.artifacts[]|select(.expired|not)]|sort_by(.created_at)|last|.id // empty')
 fi
 # Parts made by an older run count too: the newest run that still has this name wins.
 [ -n "$ID" ] || ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$1&per_page=100" -q '[.artifacts[]|select(.expired|not)]|sort_by(.workflow_run.id, .created_at)|last|.id // empty')
