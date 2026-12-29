@@ -166,7 +166,8 @@ while true; do
   adb logcat -d -s GenStore | tail -4
 done
 shot 24j-android-install 1
-key $OK
+# Android's TV dialog focuses Cancel; Install is one step to its left.
+key $L $OK
 for i in $(seq 1 60); do adb shell pm path "$PKG" | grep -q . && break; sleep 3; done
 adb shell pm path "$PKG" | grep -q . || { echo "MISSING: $PKG did not install"; adb logcat -d -s GenStore | tail -40; exit 1; }
 shot 24k-installed 3

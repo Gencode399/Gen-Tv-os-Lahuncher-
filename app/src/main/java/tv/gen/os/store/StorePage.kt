@@ -3,6 +3,7 @@ package tv.gen.os.store
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -478,7 +479,8 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
                 Log.i("GenStore", "resolved=${it.packageName};installable=${it.installable}")
                 val apk = it.apk
                 if (apk != null) {
-                    Log.i("GenStore", "expected=${it.packageName};versionCode=${apk.versionCode};version=${apk.versionName};apk=${apk.fileName};sha256=${apk.sha256};signer=${apk.signer};size=${apk.size}")
+                    val abis = if (apk.abis.isEmpty()) "none" else apk.abis.joinToString("|")
+                    Log.i("GenStore", "expected=${it.packageName};versionCode=${apk.versionCode};version=${apk.versionName};apk=${apk.fileName};sha256=${apk.sha256};signer=${apk.signer};size=${apk.size};abis=$abis;device=${Build.SUPPORTED_ABIS.joinToString("|")}")
                 }
                 bindApp()
             }
@@ -532,6 +534,7 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
                     stage.toast(context.getString(R.string.store_confirm_install))
                 }
                 result.onFailure {
+                    Log.w("GenStore", "install failed for ${resolved.packageName}", it)
                     status.text = context.getString(R.string.store_install_failed)
                     stage.toast(context.getString(R.string.store_install_failed))
                 }

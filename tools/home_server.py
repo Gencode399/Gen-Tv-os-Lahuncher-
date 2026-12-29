@@ -95,7 +95,12 @@ def setup(server):
         tries[0] += 1
         if tries[0] % 8 == 0:  # The first scan sometimes comes too early.
             call(server, "/Library/Refresh", {}, token)
-        return films(server) or None
+        try:
+            return films(server) or None
+        except urllib.error.HTTPError as e:
+            # A 401 with a fresh token needs its reason in the record.
+            print("scan:", e.code, e.read()[:200], flush=True)
+            raise
 
     step(f"{server}:scan")
     found = patient(look)
@@ -126,6 +131,7 @@ def start():
                     sh("docker", "rm", "-f", s)
                     sh("docker", "run", "-d", "--name", s, "-p", f"{PORTS[s]}:8096", "-v", "/tmp/media:/media", IMAGES[s])
                 else:
+                    subprocess.run(["docker", "logs", "--tail", "60", s])
                     bad = 1
     sys.exit(bad)
 
