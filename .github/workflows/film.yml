@@ -218,8 +218,9 @@ jobs:
       - uses: actions/download-artifact@v6
         with: { name: studio, path: studio }
       - run: |
-          film/join.sh $(sed -n 's/^join //p' film/todo) || BAD=1
-          tools/return.sh join join.log look
+          bash -x film/join.sh $(sed -n 's/^join //p' film/todo) > join-console.log 2>&1 || BAD=1
+          tail -40 join-console.log || true
+          tools/return.sh join join.log join-console.log look
           [ -z "$BAD" ]
       - uses: actions/upload-artifact@v5
         with: { name: film, path: film-out, compression-level: 0, if-no-files-found: ignore }

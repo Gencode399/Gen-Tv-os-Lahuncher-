@@ -98,7 +98,12 @@ def setup(server):
     def look():
         tries[0] += 1
         if tries[0] % 8 == 0:  # The first scan sometimes comes too early.
-            call(server, "/Library/Refresh", {}, token)
+            try:
+                call(server, "/Library/Refresh", {}, token)
+            except urllib.error.HTTPError as e:
+                # Jellyfin 12's first user is not always an administrator, and a denied
+                # rescan must not stop us: the initial scan usually finds the film anyway.
+                print("refresh denied:", e.code, "- going on with the initial scan", flush=True)
         try:
             return films(server) or None
         except urllib.error.HTTPError as e:
@@ -107,7 +112,7 @@ def setup(server):
             raise
 
     step(f"{server}:scan")
-    found = patient(look)
+    found = patient(look, 300)
     print(server, "has", found[0]["Name"], found[0].get("ProviderIds"), flush=True)
 
 
@@ -126,16 +131,21 @@ def start():
         for attempt in (1, 2):
             try:
                 setup(s)
+                if attempt > 1:
+                    print(f"RECOVERED: {s} on try {attempt}", flush=True)
                 break
             except Exception as e:
                 detail = e.read()[:300] if isinstance(e, urllib.error.HTTPError) else ""
-                print(f"MISSING: could not set up {s} (try {attempt})", repr(e), getattr(e, "url", ""), detail, flush=True)
+                print(f"could not set up {s} (try {attempt})", repr(e), getattr(e, "url", ""), detail, flush=True)
                 if attempt == 1:
                     # One clean second try: a busy first boot can leave the wizard half done.
                     sh("docker", "rm", "-f", s)
                     sh("docker", "run", "-d", "--name", s, "-p", f"{PORTS[s]}:8096", "-v", "/tmp/media:/media", IMAGES[s])
                 else:
                     subprocess.run(["docker", "logs", "--tail", "60", s])
+                    # The MISSING verdict goes to the log only when both tries are done,
+                    # so a recovery on the second try cannot fail the walk.
+                    print("MISSING: could not set up", s, flush=True)
                     bad = 1
     sys.exit(bad)
 
