@@ -312,17 +312,25 @@ if [ -n "$3" ]; then
   # It must still be the same running app, not one that quit and was restarted.
   adb shell pidof $P || exit 1
 fi
-adb logcat -d > "$OUT/logcat-full.txt"
-grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
-rm "$OUT/logcat-full.txt"
+adb logcat -d > "$OUT/logcat-release-full.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-release-full.txt" | tail -400 > "$OUT/logcat.txt"
 # Only our own crashes count; emulator images ship apps that crash by themselves.
-grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
+# Check the complete log, not just its tail, and retain the native backtrace for diagnosis.
+if grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-release-full.txt"; then
+  grep -B12 -A100 -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-release-full.txt" | tail -240
+  exit 1
+fi
 # SwiftShader, the emulator's software GPU, sometimes crashes the whole emulator while a folder is open
 # (an unchecked array index in its own compiled shader code). That must not hide all other results.
 [ -n "$3" ] && { adb uninstall $P; T=120 adb install -r -g "$APK"; }
 prefs "$FOLDER"
 sleep 6; film 71-film-folder $OK $BACK
 key $OK; shot 51-folder 4
-adb logcat -d | grep -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" && exit 1
+adb logcat -d > "$OUT/logcat-full.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
+if grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-full.txt"; then
+  grep -B12 -A100 -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-full.txt" | tail -240
+  exit 1
+fi
 adb shell true || echo "NOTE: the emulator died while a folder was open"
 exit 0

@@ -45,16 +45,6 @@ internal class AvatarGLRenderer(initial: AvatarConfig) : GLSurfaceView.Renderer 
         createProgram()
     }
 
-    /** Called on the GL thread before a context is destroyed or this view is detached. */
-    fun delete() {
-        meshes.values.forEach { it.delete() }
-        meshes.clear()
-        parts = emptyList()
-        built = null
-        if (program != 0) GLES20.glDeleteProgram(program)
-        program = 0
-    }
-
     private fun createProgram() {
         program = program()
         position = GLES20.glGetAttribLocation(program, "aPosition")

@@ -116,11 +116,14 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
         super.onDetachedFromWindow()
     }
 
-    /** Owned lens buffers can be recycled; scene snapshots remain owned by their scene. */
+    /**
+     * Drop renderer-owned references without recycling their bitmaps. A hardware Canvas may still
+     * be executing a draw recorded before detach or onTrimMemory; recycling that bitmap can crash
+     * the render thread. GC reclaims the buffers once the display list releases them.
+     */
     internal fun releaseLens() {
         lens = null
         lensKey = 0L
-        lensBitmap?.let { if (!it.isRecycled) it.recycle() }
         lensBitmap = null
         frosted = null
         frost = null
