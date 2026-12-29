@@ -1,4 +1,4 @@
-# Gen TV OS · Your TV. All new.
+# Gen TV OS · Store, Avatar, Your TV
 
 60 saniyelik tanıtım filmi. 4K, saniyede 60 kare, İngilizce yazılar, sözsüz.
 
@@ -32,3 +32,4 @@ Blender Foundation ve Blender Studio'nun açık filmleri. Afişler bu filmlerin 
 Lisanslar: [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Jellyfin, Moonlight, Nuvio ve VLC adları ve logoları sahiplerine aittir; bu projelerle bir bağ yoktur. Gen TV OS, Apple ile bağlantılı değildir.
+
