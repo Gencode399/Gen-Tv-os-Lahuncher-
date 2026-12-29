@@ -48,7 +48,6 @@
     <string name="reset">Ponastavi</string>
     <string name="resolution">Ločljivost</string>
     <string name="resume_short">Naprej</string>
-    <string name="screen_saver">Ohranjevalnik zaslona</string>
     <string name="search">Iskanje</string>
     <string name="settings">Nastavitve</string>
     <string name="shift">Tipka Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Pojdi</string>
     <string name="key_next">Naprej</string>
     <string name="key_send">Pošlji</string>
+    <string name="gen_dream">Ohranjevalnik zaslona</string>
 </resources>

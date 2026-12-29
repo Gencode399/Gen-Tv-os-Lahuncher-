@@ -48,7 +48,6 @@
     <string name="reset">Resetuj</string>
     <string name="resolution">Rozdzielczość</string>
     <string name="resume_short">Dalej</string>
-    <string name="screen_saver">Wygaszacz ekranu</string>
     <string name="search">Szukaj</string>
     <string name="settings">Ustawienia</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">OK</string>
     <string name="key_next">Dalej</string>
     <string name="key_send">Wyślij</string>
+    <string name="gen_dream">Wygaszacz ekranu</string>
 </resources>

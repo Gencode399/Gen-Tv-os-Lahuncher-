@@ -5,7 +5,7 @@ import android.service.dreams.DreamService;
 import tv.gen.os.core.Os;
 import tv.gen.os.home.SaverView;
 
-/** Offers the Gen TV OS landscapes as an Android system screen saver. */
+/** Gen Dream: the project's own fullscreen Android system screen saver. */
 public final class GenDream extends DreamService {
     @Override
     public void onAttachedToWindow() {

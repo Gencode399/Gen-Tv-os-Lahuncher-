@@ -48,7 +48,6 @@
     <string name="reset">リセット</string>
     <string name="resolution">解像度</string>
     <string name="resume_short">続行</string>
-    <string name="screen_saver">スクリーン セーバー</string>
     <string name="search">検索</string>
     <string name="settings">設定</string>
     <string name="shift">Shift</string>
@@ -254,4 +253,5 @@
     <string name="sources">ソース</string>
     <string name="speech">会話を強調</string>
     <string name="speed">速度</string>
+    <string name="gen_dream">スクリーン セーバー</string>
 </resources>

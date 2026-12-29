@@ -48,7 +48,6 @@
     <string name="reset">Atstatyti</string>
     <string name="resolution">Skyra</string>
     <string name="resume_short">Tęsti</string>
-    <string name="screen_saver">Ekrano užsklanda</string>
     <string name="search">Ieškoti</string>
     <string name="settings">Nustatymai</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Pradėti</string>
     <string name="key_next">Kitas</string>
     <string name="key_send">Siųsti</string>
+    <string name="gen_dream">Ekrano užsklanda</string>
 </resources>

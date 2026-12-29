@@ -108,7 +108,7 @@ abstract class Page(val stage: Stage) : FrameLayout(stage.context), Wide {
     open fun back(): Boolean = false
     open fun shown() {}
 
-    /** Android or another app was in front and may have changed something. */
+    /** Android or another app was in front, or a child page closed, and data may have changed. */
     open fun resumed() {}
 
     /** Hidden while Control Center shows its own clock in the same corner. */
@@ -296,10 +296,15 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         if (pages.size < 2) return
         val top = pages.removeAt(pages.size - 1)
         pages.last().visibility = View.VISIBLE
-        val below = renew(pages.last())
+        var below = renew(pages.last())
         top.leaving = true
         top.gone()
         below.shown()
+        // A child page can return after Android or another package changed the data behind it.
+        // Resume the revealed page as well as redrawing it, so settings reload their state.
+        below.resumed()
+        // resumed() may renew the page for a new appearance; do not focus or animate the old one.
+        below = pages.last()
         below.restoreFocus()
         refreshBack()
         Os.sounds.back()
@@ -505,6 +510,7 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         Os.apps.opened(a.id)
         when (a.id) {
             tv.gen.os.home.Apps.CINEMA -> openCinema(from)
+            tv.gen.os.home.Apps.STORE -> push(tv.gen.os.store.StorePage(this), from)
             tv.gen.os.home.Apps.SETTINGS -> openSettings(from = from)
             tv.gen.os.home.Apps.SEARCH -> push(tv.gen.os.home.SearchPage(this), from)
             else -> if (!Os.apps.launch(context, a, from)) toast(context.getString(R.string.app_failed))
@@ -718,7 +724,7 @@ class StatusPill(ctx: Context, scene: GlassScene, open: () -> Unit) : GlassPanel
     fun refresh() {
         face?.let { removeView(it) }
         val p = Os.profiles.current
-        face = place(Avatar(context, p.initial, p.color), if (roomy) 172 else 52, 8, 44, 44)
+        face = place(Avatar(context, p.initial, p.color, p.avatar), if (roomy) 172 else 52, 8, 44, 44)
         moon.visibility = if (Os.store[Prefs.doNotDisturb]) View.VISIBLE else View.INVISIBLE
         clock.text = Clock.now(context)
     }

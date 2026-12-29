@@ -19,6 +19,8 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import tv.gen.os.R
+import tv.gen.os.avatar.AvatarConfig
+import tv.gen.os.avatar.AvatarThumbnail
 import tv.gen.os.core.Jelly
 import tv.gen.os.core.Motion
 import tv.gen.os.core.Os
@@ -594,7 +596,7 @@ class ContextMenu(
 
 /** Round profile picture: the initial on a two-tone disc. */
 @SuppressLint("ViewConstructor")
-class Avatar(ctx: Context, initial: String, private val color: Int) : View(ctx) {
+class Avatar(ctx: Context, initial: String, private val color: Int, private val config: AvatarConfig? = null) : View(ctx) {
     var initial = initial
         set(v) {
             field = v
@@ -608,6 +610,10 @@ class Avatar(ctx: Context, initial: String, private val color: Int) : View(ctx) 
     }
 
     override fun onDraw(c: Canvas) {
+        if (config != null) {
+            AvatarThumbnail.draw(c, width, height, color, config)
+            return
+        }
         val r = width / 2f
         p.shader = android.graphics.LinearGradient(0f, 0f, 0f, height.toFloat(), mix(color, -1, 0.22f), mix(color, 0xff000000.toInt(), 0.18f), android.graphics.Shader.TileMode.CLAMP)
         c.drawCircle(r, height / 2f, r, p)

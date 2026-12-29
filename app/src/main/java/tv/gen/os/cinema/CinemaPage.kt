@@ -309,7 +309,7 @@ class CinemaPage(stage: Stage) : Page(stage) {
             card.pivotX = if (Ui.rtl) WIDE.u else 0f
             card.pivotY = 0f
             val p = Os.profiles.current
-            card.place(Avatar(context, p.initial, p.color), 34, 30, 60, 60)
+            card.place(Avatar(context, p.initial, p.color, p.avatar), 34, 30, 60, 60)
             card.place(context.label(p.name, 29, 650).lines(1), 110, 42, 190, 40)
             card.place(time, 312, 44, 100, 40).gravity = Gravity.END
             card.place(list, 6, 112, WIDE - 12, TALL - 130 + Ui.below)
@@ -391,7 +391,6 @@ class CinemaPage(stage: Stage) : Page(stage) {
         open.visibility = INVISIBLE
         side.attach()
         load()
-        Nuvio.syncIfOld { if (it?.isSuccess == true && stage.isTop(this)) shown() }
         Accounts.sync { if (it && stage.isTop(this)) shown() }
         // The internet came back while this page said that it was gone.
         Core.hear(this, Core.Signal.NETWORK) { if (Os.online && shelves.isEmpty()) load() }

@@ -48,7 +48,6 @@
     <string name="reset">Tilbakestill</string>
     <string name="resolution">Oppløsning</string>
     <string name="resume_short">Fortsett</string>
-    <string name="screen_saver">Skjermsparer</string>
     <string name="search">Søk</string>
     <string name="settings">Innstillinger</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Utfør</string>
     <string name="key_next">Neste</string>
     <string name="key_send">Send</string>
+    <string name="gen_dream">Skjermsparer</string>
 </resources>

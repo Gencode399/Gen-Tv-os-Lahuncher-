@@ -48,7 +48,6 @@
     <string name="reset">ری سیٹ کریں</string>
     <string name="resolution">ریزولیوشن</string>
     <string name="resume_short">جاری رکھیں</string>
-    <string name="screen_saver">اسکرین سیور</string>
     <string name="search">تلاش کریں</string>
     <string name="settings">ترتیبات</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">جائیں</string>
     <string name="key_next">اگلا</string>
     <string name="key_send">بھیجیں</string>
+    <string name="gen_dream">اسکرین سیور</string>
 </resources>

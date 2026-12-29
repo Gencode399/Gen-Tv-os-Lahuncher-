@@ -52,7 +52,7 @@ class ProfilePage(stage: Stage) : Page(stage) {
         val count = all.size + if (canAdd) 1 else 0
         val start = 960 - (count * 270 - 60) / 2
         all.forEachIndexed { i, p ->
-            faces += place(Face(context, p.name, Avatar(context, p.initial, p.color), p.locked) { choose(p) }, start + i * 270, 440, 210, 320)
+            faces += place(Face(context, p.name, Avatar(context, p.initial, p.color, p.avatar), p.locked) { choose(p) }, start + i * 270, 440, 210, 320)
         }
         if (canAdd) {
             val plus = object : View(context) {

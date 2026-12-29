@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36865582/README.md)
 # Gen TV OS
 
 A tvOS 27-style home screen for Android TV (Android 9 and above): Liquid Glass interface, fluid animations, Control Center, folders, app switcher, profiles, phone-based setup, and **Gen Cinema**.
@@ -22,7 +21,7 @@ Every frame on screen was captured frame by frame from the running app. The mode
 | Sealed JavaScript room for Nuvio resource addons | C++ (QuickJS-ng) | `native/cpp/script.cpp` |
 | Icon, sound, and language generation | Python | `tools` |
 
-The interface doesn't use Compose or a ready-made glass library. The only external dependency is AndroidX Media3 for video.
+The interface doesn't use Compose or a ready-made glass library. AndroidX supplies lists and Media3 video playback; OkHttp is used only for the strict F-Droid HTTPS transport, and Gson streams the large signed index without loading it into one object.
 
 ## Liquid Glass engine
 
@@ -38,13 +37,25 @@ If frames keep lagging, it first switches to a lighter engine; your chosen appea
 
 ## Permissions in one go
 
-The TV's own **Settings > Permissions** flow connects to the TV's ADB service over `127.0.0.1:5555`. The phone companion can apply the same protected settings by connecting to the TV's network ADB service with its own client; the TV only approves the phone's key request. Protected settings, default home screen, accessibility service, keyboard, Do Not Disturb, screen saver, and installing updates are configured through these paths. On TVs that only offer debugging via cable or TLS pairing, the phone's network ADB path can't be used; the manual steps on the TV can be used. TLS wireless pairing is not supported.
+The TV's own **Settings > Permissions** flow connects to the TV's ADB service over `127.0.0.1:5555`. The phone companion can apply the same protected settings by connecting to the TV's network ADB service with its own client; the TV only approves the phone's key request. Protected settings, default home screen, accessibility service, keyboard, Do Not Disturb, Gen Dream, and installing updates are configured through these paths. On TVs that only offer debugging via cable or TLS pairing, the phone's network ADB path can't be used; the manual steps on the TV can be used. TLS wireless pairing is not supported.
 
 ## Phone companion
 
-The same Gen OS Core, Gen Cinema sources, and Media3 player exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
+The same Gen OS Core, Gen Cinema sources, Media3 player, and Liquid Glass engines exist in both APKs: `app-tv-*.apk` for the TV, `app-phone-*.apk` for the phone. The companion is rebuilt around Apple TV iPhone-style **Home**, **Gen TV**, **Library**, and **Search** tabs, with poster rows, title/episode details, and touch player controls. **Library** and **Search** use the same Stremio, Nuvio, Jellyfin, Emby, and Plex account synchronization as the TV. All four destinations, including Search, live in one floating Liquid dock; the phone has no Store or APK installation destination. Large lists are created only for the visible window, and frame pacing adapts glass cost while scrolling or animating without keeping the renderer awake at idle. While the phone and TV are on the same local network, select **Find TV** on the phone; accept the Glass confirmation window on the TV. Discovery and commands stay on the local network; account passwords are never sent to the companion.
 
 The phone can open Gen Cinema, play a direct HLS/DASH or movie address, use the TV remote, and do the ADB setup through its own connection. The confirmation window on the TV also opens over other apps via the accessibility service; if the service is off, it falls back to Gen TV OS's own window. Network ADB and the TV's key approval are required; TLS wireless pairing is not supported in this beta.
+
+## Gen Store
+
+The TV includes an original **Gen Store** backed only by the official F-Droid repository. Monthly picks are deterministic local ordering over the verified catalog, using month/category affinity, update freshness, and metadata quality; there is no recommendation server, GitHub repository search, or hand-picked offline substitute. Search and category filters run locally against the same snapshot.
+
+The store downloads the signed `entry.jar`, pins F-Droid's repository certificate, and checks the full `index-v2.json` size and SHA-256 before parsing it as a bounded stream. A previous verified snapshot can be used for offline browsing/search, but an unverified or malformed download never replaces it. Artwork and every redirect stay on the canonical F-Droid HTTPS origin; the transport connects only to public DNS answers while retaining normal TLS host verification.
+
+Installation requires a compatible stable APK without F-Droid's exact `KnownVuln` marker and respects `preferredSigner`. The index reader makes two bounded streaming passes (metadata, then versions), so signer selection is independent of JSON order and does not retain a capped signer map; a null preference means no signer restriction. Every install freshly re-reads the signed entry and `signer-index.jar`; a search/result object or stale signer cache is never an installation trust anchor. When the non-exhaustive legacy signer map publishes the package, its signer must agree with the package index; an absent entry does not override the authenticated index-v2 signer. Modern `entry.jar` verification rejects SHA1/MD5 digests. F-Droid's fdroidserver deliberately uses the legacy SHA1withRSA format for `signer-index.jar`, so that separate format permits only SHA1/SHA-256 JAR digests and still requires signature verification through EOF, one pinned certificate, exactly one payload, and no MD5, unknown digest, unsigned entry or extra payload. Downloaded bytes are checked again for exact file name, size, and SHA-256, then Android reads the APK to recheck its package, version, and signing certificate before a package-installer session is created. Android always asks for the user's approval. The phone companion does not include Gen Store or APK installation.
+
+## Procedural profile avatars
+
+**Settings > Profiles > current profile > 3D avatar** opens an original procedural avatar studio. Hairstyle, colors, outfit, glasses, and background are built from Gen's own mesh and Canvas drawing code; no Snoopy, Memoji, camera, photo, face scan, or other biometric input is used. Only seven anonymous style indices are saved in the profile JSON. The hardware preview renders only while visible and respects Reduce motion; profile badges use a lightweight Canvas thumbnail.
 
 ## Keyboard
 
@@ -73,13 +84,21 @@ On every push, GitHub Actions runs tests, builds the TV and phone APKs; navigate
 | Icons | Colored, dark, translucent, monochrome; corner radius, names, focus effect and size |
 | Wallpaper | 12 scenes; hourly, daily, or daylight-based changes; blur, dimming |
 | Home Screen | Folders, column count, Dock glass, clock, hidden apps |
-| Screen saver | Scene selection, mixed order, clock and place name |
+| Gen Dream | Scene selection, original dog animation, mixed order, clock and place name |
 
 The most used ones are in Control Center's **Appearance** tab. Pressing the Home key twice opens the app switcher. Since Android doesn't give home screens apps' screenshots, cards use the app's own artwork.
 
 ## Wallpapers
 
-The images were generated with AI for this project, then upscaled to 7680 x 4320 with Real-ESRGAN (`tools/upscale.py`, `wallpapers.yml`). The home screen uses the 4K copy. On devices that render the interface at 4K, the screen saver flies into the 8K image. Sources are in `design/wallpapers`, results in `app/src/main/assets/wallpapers`.
+The images were generated with AI for this project, then upscaled to 7680 x 4320 with Real-ESRGAN (`tools/upscale.py`, `wallpapers.yml`). The home screen uses the 4K copy. On devices that render the interface at 4K, Gen Dream flies into the 8K image. Sources are in `design/wallpapers`, results in `app/src/main/assets/wallpapers`.
+
+## Gen Dream and Projectivy plugins
+
+**Gen Dream** is the project's own fullscreen Android screen saver, available from **Settings > Gen Dream**. It can use Gen's scenes or an installed Projectivy Launcher **Wallpaper Provider** (API v1). **Screensaver style** also offers an original golden-dog animation drawn entirely with Android Canvas primitives: it works offline, uses no third-party character or media assets, and respects Reduce motion. Provider lists are read through the official AIDL contract, and a provider's own settings activity opens in its package. Image, drawable, color, and the first frame of an animated drawable are supported; video and Lottie renderers are not included yet. A failed or empty provider response falls back to Gen's scenes.
+
+While Gen Dream is active it also accepts the Projectivy update action for the selected provider, with a provider-ID check and a short refresh limit. A provider that addresses that broadcast only to Projectivy does not deliver it to Gen; in that case the provider's `itemsCacheDurationMillis` remains the refresh mechanism. Cache refreshes and failure retries use monotonic time with a one-minute minimum; update broadcasts have a separate throttle. Returning from a provider's settings activity requests a fresh list. Saved provider and icon-pack choices are validated off the UI thread when their screens or Gen Dream resume. Package changes invalidate cached artwork and refresh provider metadata; removing a provider or icon pack clears its saved selection.
+
+Installed Android/Projectivy **icon packs** can be selected under **Settings > Icons > Icon pack**. Gen reads the pack's `appfilter.xml` and drawables on the device; it does not bundle third-party artwork. Apps without a matching mapping keep their own icons.
 
 ## Touch screen
 
@@ -110,7 +129,7 @@ base64 -w0 gen.jks
 2. Back up the `gen.jks` file. If it's lost, installed apps can never be updated again.
 3. `git tag v0.1.0 && git push origin v0.1.0` publishes the signed TV and phone APKs.
 
-Tags containing `-` (`v0.1.0-beta.1`) publish a **pre-release** signed with a temporary key, without requiring the key. In-app updates don't see pre-releases; the old one must be removed before installing a new one. Pre-releases include separate files for TV and phone.
+Tags containing `-` (`v0.1.0-beta.1`) publish a **pre-release** signed with a temporary key, without requiring the key. In-app updates don't see pre-releases; the old one must be removed before installing a new one. Pre-releases include separate files for TV and phone. Re-running an existing beta tag replaces its same-named APK assets only after build, TV tours, and phone smoke tests pass.
 
 ## Languages
 
@@ -154,6 +173,6 @@ The first profile is the device owner. If it has a PIN, other profiles can block
 
 ## Acknowledgements
 
-Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project translations, via LineageOS (Apache 2.0), AndroidX Media3 (Apache 2.0). Real-ESRGAN (BSD 3-Clause) and ncnn (BSD 3-Clause) were used to upscale the wallpapers. License texts: `third_party`.
+Inter (SIL OFL 1.1), Phosphor Icons (MIT), QuickJS-ng (MIT), cheerio (MIT), crypto-js (MIT), Android Open Source Project translations, via LineageOS (Apache 2.0), AndroidX Media3, OkHttp and Gson (Apache 2.0). Real-ESRGAN (BSD 3-Clause) and ncnn (BSD 3-Clause) were used to upscale the wallpapers. License texts: `third_party`.
 
 Not affiliated with Apple. tvOS is a trademark of Apple Inc.

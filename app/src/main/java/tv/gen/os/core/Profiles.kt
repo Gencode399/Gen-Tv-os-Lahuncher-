@@ -2,6 +2,7 @@ package tv.gen.os.core
 
 import org.json.JSONArray
 import org.json.JSONObject
+import tv.gen.os.avatar.AvatarConfig
 import tv.gen.os.system.PinVault
 
 data class Profile(
@@ -15,6 +16,8 @@ data class Profile(
     val child: Boolean = false,
     /** Apps that only open with the PIN of the first profile. */
     val blocked: Set<String> = emptySet(),
+    /** Anonymous, procedural 3D avatar choices; never a photo or biometric template. */
+    val avatar: AvatarConfig = AvatarConfig(),
 ) {
     val restricted get() = child || blocked.isNotEmpty()
     val initial get() = name.trim().firstOrNull()?.uppercase() ?: "G"
@@ -36,7 +39,8 @@ class Profiles(private val store: Store) {
             all = List(a.length()) { i ->
                 a.getJSONObject(i).run {
                     Profile(getString("id"), getString("name"), getInt("color"), optString("pin"), optBoolean("cinema"),
-                        optBoolean("child"), optJSONArray("blocked").let { b -> if (b == null) emptySet() else (0 until b.length()).map { b.getString(it) }.toSet() })
+                        optBoolean("child"), optJSONArray("blocked").let { b -> if (b == null) emptySet() else (0 until b.length()).map { b.getString(it) }.toSet() },
+                        AvatarConfig.fromJson(optJSONObject("avatar")))
                 }
             }
         }
@@ -47,6 +51,7 @@ class Profiles(private val store: Store) {
     fun put(p: Profile) {
         all = if (all.any { it.id == p.id }) all.map { if (it.id == p.id) p else it } else all + p
         save()
+        Core.tell(Core.Signal.PROFILE)
     }
 
     fun remove(id: String) {
@@ -63,13 +68,16 @@ class Profiles(private val store: Store) {
         Core.tell(Core.Signal.PROFILE)
     }
 
-    fun create(name: String) = Profile("p" + System.currentTimeMillis().toString(36), name, COLORS[all.size % COLORS.size])
+    fun create(name: String): Profile {
+        val id = "p" + System.currentTimeMillis().toString(36)
+        return Profile(id, name, COLORS[all.size % COLORS.size], avatar = AvatarConfig.random(id.hashCode().toLong()))
+    }
 
     private fun save() {
         val a = JSONArray()
         all.forEach {
             a.put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color).put("pin", it.pin).put("cinema", it.cinema)
-                .put("child", it.child).put("blocked", JSONArray(it.blocked)))
+                .put("child", it.child).put("blocked", JSONArray(it.blocked)).put("avatar", it.avatar.toJson()))
         }
         store.raw("profiles", a.toString(), Unit)
     }

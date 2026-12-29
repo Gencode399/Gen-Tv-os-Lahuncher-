@@ -413,7 +413,7 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         header.place(time, X + 6, 64)
         tabs += Tab(ctx, R.string.control_center, R.drawable.ic_sliders_horizontal_bold, null) { select(0) }
         tabs += Tab(ctx, R.string.appearance, R.drawable.ic_drop_half_fill, null) { select(1) }
-        tabs += Tab(ctx, R.string.profiles, 0, Avatar(ctx, p.initial, p.color)) { select(2) }
+        tabs += Tab(ctx, R.string.profiles, 0, Avatar(ctx, p.initial, p.color, p.avatar)) { select(2) }
         tabs.forEachIndexed { i, t -> header.place(t, X + 236 + i * 72, 50, 60, 60) }
         select(0)
         liquid.add(seed)
@@ -553,7 +553,7 @@ class ControlCenter(ctx: Context, private val scene: GlassScene, private val hos
         val all = Os.profiles.all
         val current = Os.profiles.current.id
         all.forEachIndexed { i, p ->
-            add(Person(ctx, p.name, Avatar(ctx, p.initial, p.color), p.id == current, p.locked) {
+            add(Person(ctx, p.name, Avatar(ctx, p.initial, p.color, p.avatar), p.id == current, p.locked) {
                 close()
                 if (p.id != current) host.choose(p)
             }, X + i % 2 * 230, TOP + i / 2 * 232, 210, 220)

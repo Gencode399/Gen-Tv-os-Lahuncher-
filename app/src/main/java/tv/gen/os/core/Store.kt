@@ -66,11 +66,16 @@ object Prefs {
     val boldText = Pref("a11y.bold", false)
     val contrast = Pref("a11y.contrast", false)
     val saverAfter = Pref("saver.after", 5)
+    /** "scenes" keeps the landscape/provider saver; "dog" uses the original Canvas animation. */
+    val saverStyle = Pref("saver.style", "scenes")
     /** Scenes to show, separated by commas; empty = all. */
     val saverScenes = Pref("saver.scenes", "")
     val saverShuffle = Pref("saver.shuffle", true)
     val saverClock = Pref("saver.clock", true)
     val saverPlace = Pref("saver.place", true)
+    /** A Projectivy wallpaper description; empty keeps Gen Dream's own scenes. */
+    val saverProjectivy = Pref("saver.projectivy", "")
+    val homeIconPack = Pref("home.icon_pack", "")
     val doNotDisturb = Pref("dnd", false)
     val addons = Pref("cinema.addons", "")
     val progress = Pref("cinema.progress", "")

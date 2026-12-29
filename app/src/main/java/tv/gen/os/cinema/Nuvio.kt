@@ -168,13 +168,26 @@ object Nuvio {
     class Report(val addons: Int, val plugins: Int, val foreign: Int)
 
     @Volatile private var busy = false
+    private val pullLock = Any()
+
+    /** Blocking counterpart used by the shared TV/phone account coordinator. */
+    fun syncNow(): Report? {
+        if (!linked || Os.store[Prefs.nuvioPerson] == 0) return null
+        val profile = pid
+        return try {
+            synchronized(pullLock) { pull(profile) }
+        } catch (e: SignedOut) {
+            Os.store.raw(key(profile), "", Unit)
+            throw e
+        }
+    }
 
     /** Brings everything of the account over. Runs aside; [done] gets null when there was nothing to do. */
     fun sync(done: (Result<Report>?) -> Unit = {}) {
         if (!linked || Os.store[Prefs.nuvioPerson] == 0 || busy) return done(null)
         busy = true
         val profile = pid
-        Os.async({ pull(profile) }) { r ->
+        Os.async({ synchronized(pullLock) { pull(profile) } }) { r ->
             busy = false
             if (r.exceptionOrNull() is SignedOut) Os.store.raw(key(profile), "", Unit)
             Os.store.raw("nuvio.synced", System.currentTimeMillis().toString(), Unit)

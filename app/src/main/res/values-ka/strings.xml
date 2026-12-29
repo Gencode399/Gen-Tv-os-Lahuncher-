@@ -48,7 +48,6 @@
     <string name="reset">საწყისზე დაბრუნება</string>
     <string name="resolution">გარჩევადობა</string>
     <string name="resume_short">გაგრძელება</string>
-    <string name="screen_saver">ეკრანმზოგი</string>
     <string name="search">ძიება</string>
     <string name="settings">პარამეტრები</string>
     <string name="shift">Shift-</string>
@@ -69,4 +68,5 @@
     <string name="key_go">გადასვლა</string>
     <string name="key_next">მომდევნო</string>
     <string name="key_send">გაგზავნა</string>
+    <string name="gen_dream">ეკრანმზოგი</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Restablecer</string>
     <string name="resolution">Resolución</string>
     <string name="resume_short">Continuar</string>
-    <string name="screen_saver">Protector de pantalla</string>
     <string name="search">Buscar</string>
     <string name="settings">Configuración</string>
     <string name="shift">Mayúscula</string>
@@ -254,4 +253,5 @@
     <string name="sources">Fuentes</string>
     <string name="speech">Realzar diálogos</string>
     <string name="speed">Velocidad</string>
+    <string name="gen_dream">Protector de pantalla</string>
 </resources>

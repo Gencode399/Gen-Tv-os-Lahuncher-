@@ -236,5 +236,9 @@ jobs:
       - run: |
           film/fetch.sh film out; ls -la out
           [ $(ls out/*.mp4 | wc -l) = 3 ]
-          gh release delete film-1 --yes --cleanup-tag || true
-          gh release create film-1 out/*.mp4 --prerelease --target "$GITHUB_SHA" --title "Gen TV OS · Your TV. All new." --notes-file .github/film-notes.md
+          # film-1 and every existing release asset are immutable historical deliverables.
+          if gh release view film-2 > /dev/null 2>&1; then
+            echo '::error::film-2 already exists; refusing to replace its release'
+            exit 1
+          fi
+          gh release create film-2 out/*.mp4 --prerelease --target "$GITHUB_SHA" --title "Gen TV OS · Store, Avatar, Your TV" --notes-file .github/film-2-notes.md

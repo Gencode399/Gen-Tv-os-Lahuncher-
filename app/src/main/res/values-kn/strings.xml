@@ -48,7 +48,6 @@
     <string name="reset">ರೀಸೆಟ್</string>
     <string name="resolution">ರೆಸಲ್ಯೂಶನ್</string>
     <string name="resume_short">ಮುಂದುವರಿಯಿರಿ</string>
-    <string name="screen_saver">ಸ್ಕ್ರೀನ್ ಸೇವರ್</string>
     <string name="search">ಹುಡುಕಿ</string>
     <string name="settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">ಹೋಗು</string>
     <string name="key_next">ಮುಂದೆ</string>
     <string name="key_send">ಕಳುಹಿಸು</string>
+    <string name="gen_dream">ಸ್ಕ್ರೀನ್ ಸೇವರ್</string>
 </resources>

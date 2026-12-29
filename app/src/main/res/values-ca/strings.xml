@@ -48,7 +48,6 @@
     <string name="reset">Restableix</string>
     <string name="resolution">Resolució</string>
     <string name="resume_short">Continua</string>
-    <string name="screen_saver">Estalvi de pantalla</string>
     <string name="search">Cerca</string>
     <string name="settings">Configuració</string>
     <string name="shift">Maj</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Ves</string>
     <string name="key_next">Següent</string>
     <string name="key_send">Envia</string>
+    <string name="gen_dream">Estalvi de pantalla</string>
 </resources>

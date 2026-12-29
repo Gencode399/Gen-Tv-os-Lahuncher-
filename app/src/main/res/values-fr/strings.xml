@@ -48,7 +48,6 @@
     <string name="reset">Réinitialiser</string>
     <string name="resolution">Résolution</string>
     <string name="resume_short">Continuer</string>
-    <string name="screen_saver">Économiseur d\'écran</string>
     <string name="search">Rechercher</string>
     <string name="settings">Paramètres</string>
     <string name="shift">Maj</string>
@@ -254,4 +253,5 @@
     <string name="sources">Sources</string>
     <string name="speech">Renforcer les dialogues</string>
     <string name="speed">Vitesse</string>
+    <string name="gen_dream">Économiseur d\'écran</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">إعادة الضبط</string>
     <string name="resolution">درجة الدقة</string>
     <string name="resume_short">متابعة</string>
-    <string name="screen_saver">شاشة الاستراحة</string>
     <string name="search">بحث</string>
     <string name="settings">الإعدادات</string>
     <string name="shift">العالي</string>
@@ -254,4 +253,5 @@
     <string name="sources">المصادر</string>
     <string name="speech">تحسين الحوار</string>
     <string name="speed">السرعة</string>
+    <string name="gen_dream">شاشة الاستراحة</string>
 </resources>

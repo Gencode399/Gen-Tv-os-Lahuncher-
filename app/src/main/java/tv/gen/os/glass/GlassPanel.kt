@@ -112,7 +112,22 @@ open class GlassPanel(ctx: Context, var source: GlassScene?, radius: Number) : F
 
     override fun onDetachedFromWindow() {
         Glass.unregister(this)
+        releaseLens()
         super.onDetachedFromWindow()
+    }
+
+    /**
+     * Drop renderer-owned references without recycling their bitmaps. A hardware Canvas may still
+     * be executing a draw recorded before detach or onTrimMemory; recycling that bitmap can crash
+     * the render thread. GC reclaims the buffers once the display list releases them.
+     */
+    internal fun releaseLens() {
+        lens = null
+        lensKey = 0L
+        lensBitmap = null
+        frosted = null
+        frost = null
+        seenVersion = -1
     }
 
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {

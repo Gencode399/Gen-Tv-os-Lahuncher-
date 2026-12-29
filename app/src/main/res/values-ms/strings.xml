@@ -48,7 +48,6 @@
     <string name="reset">Tetapkan semula</string>
     <string name="resolution">Peleraian</string>
     <string name="resume_short">Teruskan</string>
-    <string name="screen_saver">Penyelamat skrin</string>
     <string name="search">Cari</string>
     <string name="settings">Tetapan</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Pergi</string>
     <string name="key_next">Seterusnya</string>
     <string name="key_send">Hantar</string>
+    <string name="gen_dream">Penyelamat skrin</string>
 </resources>

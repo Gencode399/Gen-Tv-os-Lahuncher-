@@ -48,7 +48,6 @@
     <string name="reset">بازنشانی</string>
     <string name="resolution">وضوح</string>
     <string name="resume_short">ادامه</string>
-    <string name="screen_saver">محافظ صفحه</string>
     <string name="search">جستجو</string>
     <string name="settings">تنظیمات</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">برو</string>
     <string name="key_next">بعدی</string>
     <string name="key_send">ارسال</string>
+    <string name="gen_dream">محافظ صفحه</string>
 </resources>

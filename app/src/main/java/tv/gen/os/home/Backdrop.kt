@@ -106,14 +106,22 @@ class Art(val key: String, val sharp: Bitmap, val soft: Bitmap, private val roug
 
         /** [own]: nobody else uses [b], so its copy in main memory can go. It is by far the largest thing Gen keeps. */
         fun of(key: String, b: Bitmap, own: Boolean = false): Art {
-            val rough = Bitmap.createScaledBitmap(b, 480, 480 * b.height / b.width, true)
-            val soft = Bitmap.createScaledBitmap(rough, 240, 135, true).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
+            val rough = Bitmap.createScaledBitmap(b, 480, (480f * b.height / b.width).toInt().coerceAtLeast(1), true)
+            // Keep the blurred twin's aspect ratio for Projectivy's portrait and fit-center modes.
+            // The usual 16:9 pictures still produce the original 480x270 and 240x135 copies.
+            val softScale = 240f / maxOf(rough.width, rough.height)
+            val softWidth = (rough.width * softScale).toInt().coerceAtLeast(1)
+            val softHeight = (rough.height * softScale).toInt().coerceAtLeast(1)
+            val soft = Bitmap.createScaledBitmap(rough, softWidth, softHeight, true).let { if (it.isMutable) it else it.copy(Bitmap.Config.ARGB_8888, true) }
             Native.blur(soft, 9)
             val stored = if (own && rough !== b) b.copy(Bitmap.Config.HARDWARE, false)?.also { b.recycle() } else null
             return Art(key, stored ?: b, soft, rough)
         }
     }
 }
+
+/** Projectivy display modes map onto the existing backdrop without another renderer. */
+enum class BackdropFit { CROP, STRETCH, FIT_CENTER, BLUR, FIT_CENTER_BLURRED_BG }
 
 /** Cross-fades between [Art] and melts into its blurred version as the grid scrolls up. */
 class Backdrop(ctx: Context) : View(ctx) {
@@ -124,7 +132,15 @@ class Backdrop(ctx: Context) : View(ctx) {
     private val shade = Paint(Paint.FILTER_BITMAP_FLAG)
     private val dusk = Ramp(black(0.28f), 0, 0, black(0.42f), stops = floatArrayOf(0f, 0.2f, 0.5f, 1f))
     private val box = RectF()
+    private val box2 = RectF()
     private var wanted = ""
+
+    var fit = BackdropFit.CROP
+        set(value) {
+            if (field == value) return
+            field = value
+            changed()
+        }
 
     /** 0 = sharp, 1 = blurred and dimmed. */
     var melt = 0f
@@ -161,6 +177,7 @@ class Backdrop(ctx: Context) : View(ctx) {
     fun adopt(b: Backdrop) {
         wanted = b.wanted
         now = b.now
+        fit = b.fit
         changed()
     }
 
@@ -191,14 +208,57 @@ class Backdrop(ctx: Context) : View(ctx) {
         shade.shader = dusk.between(0f, 0f, 0f, h.toFloat())
     }
 
-    private fun draw(c: Canvas, a: Art, alpha: Float, zoom: Float, x: Float, y: Float) {
-        // Fills the screen without stretching the picture, whatever shape the screen has.
-        val k = maxOf(width.toFloat() / a.sharp.width, height.toFloat() / a.sharp.height) * zoom
-        val w = a.sharp.width * k
-        val h = a.sharp.height * k
+    private fun cropDestination(bitmap: Bitmap, zoom: Float, x: Float, y: Float, destination: RectF) {
+        val k = maxOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height) * zoom
+        val w = bitmap.width * k
+        val h = bitmap.height * k
         val left = (width - w) / 2 * (1 + x)
         val top = (height - h) / 2 * (1 + y)
-        box.set(left, top, left + w, top + h)
+        destination.set(left, top, left + w, top + h)
+    }
+
+    private fun fitDestination(bitmap: Bitmap, zoom: Float, x: Float, y: Float, destination: RectF) {
+        val k = minOf(width.toFloat() / bitmap.width, height.toFloat() / bitmap.height) * zoom
+        val w = bitmap.width * k
+        val h = bitmap.height * k
+        val left = (width - w) / 2 * (1 + x)
+        val top = (height - h) / 2 * (1 + y)
+        destination.set(left, top, left + w, top + h)
+    }
+
+    private fun drawBitmap(c: Canvas, bitmap: Bitmap, alpha: Float, destination: RectF) {
+        paint.alpha = (255 * alpha).roundToInt()
+        c.drawBitmap(bitmap, null, destination, paint)
+    }
+
+    private fun drawFit(c: Canvas, a: Art, alpha: Float, zoom: Float, x: Float, y: Float) {
+        when (fit) {
+            BackdropFit.STRETCH -> drawBitmap(c, a.on(c), alpha, box.apply { set(0f, 0f, width.toFloat(), height.toFloat()) })
+            BackdropFit.FIT_CENTER -> {
+                fitDestination(a.on(c), zoom, x, y, box)
+                drawBitmap(c, a.on(c), alpha, box)
+            }
+            BackdropFit.BLUR -> {
+                cropDestination(a.soft, zoom, x, y, box)
+                drawBitmap(c, a.soft, alpha, box)
+            }
+            BackdropFit.FIT_CENTER_BLURRED_BG -> {
+                cropDestination(a.soft, zoom, x, y, box)
+                drawBitmap(c, a.soft, alpha, box)
+                fitDestination(a.on(c), zoom, x, y, box2)
+                drawBitmap(c, a.on(c), alpha, box2)
+            }
+            BackdropFit.CROP -> Unit
+        }
+    }
+
+    private fun draw(c: Canvas, a: Art, alpha: Float, zoom: Float, x: Float, y: Float) {
+        if (fit != BackdropFit.CROP) {
+            drawFit(c, a, alpha, zoom, x, y)
+            return
+        }
+        // Fills the screen without stretching the picture, whatever shape the screen has.
+        cropDestination(a.sharp, zoom, x, y, box)
         if (melt < 1f) {
             paint.alpha = (255 * alpha).roundToInt()
             c.drawBitmap(a.on(c), null, box, paint)

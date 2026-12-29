@@ -48,7 +48,6 @@
     <string name="reset">Баштапкы абалга келтирүү</string>
     <string name="resolution">Дааналык</string>
     <string name="resume_short">Улантуу</string>
-    <string name="screen_saver">Көшөгө</string>
     <string name="search">Издөө</string>
     <string name="settings">Параметрлер</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Өтүү</string>
     <string name="key_next">Кийинки</string>
     <string name="key_send">Жөнөтүү</string>
+    <string name="gen_dream">Көшөгө</string>
 </resources>

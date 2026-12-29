@@ -6,3 +6,6 @@
     byte[] next();
     void send(byte[]);
 }
+
+# AIDL stubs and third-party providers use these classes through Parcelable CREATORs.
+-keep class tv.projectivy.plugin.wallpaperprovider.api.** { *; }

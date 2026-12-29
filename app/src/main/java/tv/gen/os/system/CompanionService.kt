@@ -234,7 +234,7 @@ object CompanionService {
 
     private fun open(body: JSONObject): JSONObject {
         val destination = body.optString("destination")
-        require(destination in setOf("home", "cinema", "settings", "control", "search", "profiles", "access")) { "destination" }
+        require(destination in setOf("home", "cinema", "store", "settings", "control", "search", "profiles", "access")) { "destination" }
         main.post { HomeActivity.Companion.open(app ?: return@post, destination) }
         return JSONObject().put("ok", true)
     }

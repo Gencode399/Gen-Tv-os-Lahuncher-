@@ -1,5 +1,6 @@
 package tv.gen.os.cinema
 
+import android.net.Uri
 import android.util.Base64
 import org.json.JSONObject
 import java.io.IOException
@@ -33,6 +34,14 @@ object Stream {
 
     fun headers(o: JSONObject?): Map<String, String> = o?.keys()?.asSequence()?.associate { it.trim() to o.optString(it).trim() }.orEmpty().filter { (k, v) ->
         k.isNotEmpty() && k.lowercase() !in OURS && k.all { it in '!'..'~' && it != ':' } && v.isNotEmpty() && v != "null" && v.all { it in ' '..'~' || it == '\t' }
+    }
+
+    /** True only for the same HTTP origin, including its effective default port. */
+    fun sameOrigin(home: Uri, other: Uri): Boolean {
+        if ((home.scheme != "http" && home.scheme != "https") || !home.scheme.equals(other.scheme, ignoreCase = true)) return false
+        if (!home.host.equals(other.host, ignoreCase = true)) return false
+        fun port(uri: Uri) = uri.port.takeIf { it >= 0 } ?: if (uri.scheme == "https") 443 else 80
+        return port(home) == port(other)
     }
 
     /** `Referer=…&User-Agent=…` behind an address. */

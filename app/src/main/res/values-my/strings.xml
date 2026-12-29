@@ -48,7 +48,6 @@
     <string name="reset">ပြန်လည်သတ်မှတ်ရန်</string>
     <string name="resolution">ပုံရိပ်ပြတ်သားကိန်း</string>
     <string name="resume_short">ရှေ့ဆက်ရန်</string>
-    <string name="screen_saver">စခရင်နားချိန်ပုံ</string>
     <string name="search">ရှာဖွေခြင်း</string>
     <string name="settings">ဆက်တင်များ</string>
     <string name="shift">Shiftခလုတ်</string>
@@ -69,4 +68,5 @@
     <string name="key_go">သွားပါ</string>
     <string name="key_next">ရှေ့သို့</string>
     <string name="key_send">ပို့ရန်</string>
+    <string name="gen_dream">စခရင်နားချိန်ပုံ</string>
 </resources>

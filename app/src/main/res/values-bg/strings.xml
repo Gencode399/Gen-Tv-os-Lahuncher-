@@ -48,7 +48,6 @@
     <string name="reset">Повторно задаване</string>
     <string name="resolution">Разделителна способност</string>
     <string name="resume_short">Напред</string>
-    <string name="screen_saver">Скрийнсейвър</string>
     <string name="search">Търсене</string>
     <string name="settings">Настройки</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Старт</string>
     <string name="key_next">Напред</string>
     <string name="key_send">Изпращане</string>
+    <string name="gen_dream">Скрийнсейвър</string>
 </resources>

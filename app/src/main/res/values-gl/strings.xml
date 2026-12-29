@@ -48,7 +48,6 @@
     <string name="reset">Restablecer</string>
     <string name="resolution">Resolución</string>
     <string name="resume_short">Continuar</string>
-    <string name="screen_saver">Protector de pantalla</string>
     <string name="search">Buscar</string>
     <string name="settings">Configuración</string>
     <string name="shift">Maiús</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Ir</string>
     <string name="key_next">Seguinte</string>
     <string name="key_send">Enviar</string>
+    <string name="gen_dream">Protector de pantalla</string>
 </resources>

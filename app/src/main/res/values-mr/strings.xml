@@ -48,7 +48,6 @@
     <string name="reset">रीसेट करा</string>
     <string name="resolution">रेझोल्यूशन</string>
     <string name="resume_short">पुढे सुरू ठेवा</string>
-    <string name="screen_saver">स्क्रीन सेव्हर</string>
     <string name="search">शोधा</string>
     <string name="settings">सेटिंग्ज</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">जा</string>
     <string name="key_next">पुढे</string>
     <string name="key_send">पाठवा</string>
+    <string name="gen_dream">स्क्रीन सेव्हर</string>
 </resources>

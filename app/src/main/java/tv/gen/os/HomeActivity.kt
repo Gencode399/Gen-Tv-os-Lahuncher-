@@ -120,6 +120,10 @@ class HomeActivity : Activity() {
             go.startsWith("profile:") -> Os.profiles.all.firstOrNull { it.id == go.substringAfter(':') }?.let { stage.choose(it) }
             go == "control" -> stage.openControl()
             go == "cinema" -> stage.openCinema()
+            BuildConfig.FLAVOR == "tv" && go == "store" -> stage.push(tv.gen.os.store.StorePage(stage))
+            // Test hook for tools/tour.sh: one signed-catalog entry, whatever the month puts first.
+            BuildConfig.FLAVOR == "tv" && BuildConfig.DEBUG && go.startsWith("store/") ->
+                stage.push(tv.gen.os.store.StorePage(stage, go.substringAfter("store/")))
             go == "access" -> stage.push(tv.gen.os.setup.AccessPage(stage))
             go == "film" -> {
                 val url = i.getStringExtra(FILM_URL).orEmpty()

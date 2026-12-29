@@ -48,7 +48,6 @@
     <string name="reset">កំណត់​ឡើងវិញ</string>
     <string name="resolution">កម្រិតច្បាស់</string>
     <string name="resume_short">បន្ត</string>
-    <string name="screen_saver">ធាតុរក្សាអេក្រង់</string>
     <string name="search">ស្វែងរក</string>
     <string name="settings">ការកំណត់</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">ទៅ</string>
     <string name="key_next">បន្ទាប់​</string>
     <string name="key_send">ផ្ញើ</string>
+    <string name="gen_dream">ធាតុរក្សាអេក្រង់</string>
 </resources>

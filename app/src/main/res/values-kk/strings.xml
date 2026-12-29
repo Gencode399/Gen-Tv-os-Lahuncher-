@@ -48,7 +48,6 @@
     <string name="reset">Бастапқы күйге қайтару</string>
     <string name="resolution">Ажыратымдылық</string>
     <string name="resume_short">Жалғастыру</string>
-    <string name="screen_saver">Скринсейвер</string>
     <string name="search">Іздеу</string>
     <string name="settings">Параметрлер</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Өту</string>
     <string name="key_next">Келесі</string>
     <string name="key_send">Жіберу</string>
+    <string name="gen_dream">Скринсейвер</string>
 </resources>

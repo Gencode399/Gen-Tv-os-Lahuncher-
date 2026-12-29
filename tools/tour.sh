@@ -7,6 +7,15 @@ set -x
 adb() { timeout "${T:-15}" "$(type -P adb)" "$@" < /dev/null; }
 shot() { sleep "${2:-2}"; free -m | awk 'NR==2 { print "host memory free: " $7 " MB" }'; adb exec-out screencap -p > "$OUT/$1.png"; }
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.5; done; }
+# Taps the first node whose text matches, wherever Android drew it: Android 9's classic installer
+# never gives its buttons DPAD focus, so keys alone would sit on that dialog forever.
+tap_text() {
+  adb shell uiautomator dump /sdcard/tour-ui.xml >/dev/null 2>&1; sleep 1
+  local N=$(adb exec-out cat /sdcard/tour-ui.xml 2>/dev/null | tr -d '\r' | tr '<' '\n<' | grep -i "text=\"$1" | grep -o 'bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' | head -1 | sed 's/\]\[/,/g;s/[^0-9,]//g')
+  local L=${N%%,*} R=$(echo "$N" | cut -d, -f3) T=$(echo "$N" | cut -d, -f2) B=$(echo "$N" | cut -d, -f4)
+  case "$L$T$R$B" in ''|*[!0-9]*) return 1;; esac
+  adb shell input tap $(( (L + R) / 2 )) $(( (T + B) / 2 ))
+}
 go() { adb shell am start -n $P/.HomeActivity --es $P.GO "$1" >/dev/null; }
 # Injected keys skip accessibility services and long presses, so hold a key on a real input device:
 # the emulator's keyboard where root allows it, otherwise a virtual one made with Android's uinput tool.
@@ -108,6 +117,87 @@ go settings/accessibility; shot 22-access 3
 go search; shot 23-search 3
 go profiles; shot 24-profiles 3
 key $BACK
+# Procedural avatar: change a style, save it, and verify that only style JSON reached the profile.
+go settings/restrictions; shot 24a-profile 3
+key $D $D $OK; shot 24b-avatar 5
+key $OK; shot 24c-avatar-style 2
+key $D $D $D $D $D $D $D $D $D; shot 24d-avatar-save 1; key $OK; shot 24e-avatar-saved 3
+adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'avatar' || { echo 'MISSING: saved avatar'; exit 1; }
+# Real signed F-Droid catalog. A screenshot alone is not enough: require a non-empty result log.
+go store
+for i in $(seq 1 60); do adb logcat -d -s GenStore:I | grep -q 'catalog=[1-9]' && break; sleep 3; done
+shot 24f-store 2
+adb logcat -d -s GenStore:I | grep -q 'catalog=[1-9]' || { echo 'MISSING: verified F-Droid catalog'; adb logcat -d -s GenStore:I; exit 1; }
+key $BACK
+# A deterministic debug deep link opens one entry of the same signed catalog, whatever the month puts first.
+# f-droid.org sometimes answers 502; the page reports the error and a user would open the entry again,
+# so the walk retries the same way, up to three times.
+STORE_TRY=0
+while true; do
+  STORE_TRY=$((STORE_TRY + 1))
+  adb logcat -c
+  go store/com.eddyizm.degoogled.tempus
+  # Verifying the signed entry and its signer index downloads megabytes; poll, do not guess a wait.
+  for i in $(seq 1 60); do adb logcat -d -s GenStore:I | grep -q 'resolved=' && break; sleep 3; done
+  shot 24g-store-detail 2
+  adb logcat -d -s GenStore:I | grep -q 'resolved=.*installable=true' && break
+  [ $STORE_TRY -ge 3 ] && { echo 'MISSING: signed package/signer resolution'; adb logcat -d -s GenStore:I; exit 1; }
+  echo "RETRY: store resolution did not finish (try $STORE_TRY)"
+  adb logcat -d -s GenStore:I | tail -4
+  # Back to Home, exactly as many pages as were pushed.
+  if adb logcat -d -s GenStore:I | grep -q 'open='; then key $BACK $BACK; else key $BACK; fi
+done
+EXP=$(adb logcat -d -s GenStore:I | grep 'expected=' | tail -1 | sed 's/.*expected=//' | tr -d '\r')
+for F in versionCode= version= apk= sha256= signer=; do echo "$EXP" | grep -q "$F" || { echo "MISSING: expected metadata $F from $EXP"; exit 1; }; done
+PKG=${EXP%%;*}
+SHA=$(echo "$EXP" | grep -o 'sha256=[0-9a-f]*' | cut -d= -f2 | tr 'A-F' 'a-f')
+SIG=$(echo "$EXP" | grep -o 'signer=[0-9a-f]*' | cut -d= -f2 | tr 'A-F' 'a-f')
+VER=$(echo "$EXP" | grep -o 'version=[^;]*' | cut -d= -f2)
+echo "store expects: $PKG $VER apk ${SHA:0:16} signer ${SIG:0:16}"
+[ ${#SHA} = 64 ] && [ ${#SIG} = 64 ] || { echo 'MISSING: complete APK and certificate hashes'; exit 1; }
+# The tour stands in for the user who once approved installs from Gen Store.
+adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+adb shell appops get $P REQUEST_INSTALL_PACKAGES | grep -q allow || { echo 'MISSING: REQUEST_INSTALL_PACKAGES appop'; exit 1; }
+# Confirm Gen's own dialog, then Android's; a transient repo failure is retried like a user would.
+adb logcat -c
+INSTALL_TRY=0
+while true; do
+  INSTALL_TRY=$((INSTALL_TRY + 1))
+  key $U $U $U $D $OK; shot 24h-install-ask 2
+  key $D $OK; shot 24i-install-download 5
+  for i in $(seq 1 40); do
+    adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' && break
+    sleep 3
+  done
+  adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' && break
+  [ $INSTALL_TRY -ge 3 ] && { echo 'MISSING: Android install confirmation'; adb logcat -d -s GenStore | tail -40; exit 1; }
+  echo "RETRY: no install confirmation (try $INSTALL_TRY)"
+  adb logcat -d -s GenStore | tail -4
+done
+shot 24j-android-install 1
+# Android 14's dialog focuses Cancel (Install is one step left); Android 9's classic installer
+# takes no DPAD focus at all. Tapping the Install control itself works on both.
+tap_text install || key $L $OK
+for i in $(seq 1 60); do adb shell pm path "$PKG" | grep -q . && break; sleep 3; done
+if ! adb shell pm path "$PKG" | grep -q .; then
+  shot 24k-install-failed 2
+  adb shell dumpsys window | grep mCurrentFocus
+  adb logcat -d | grep -iE "packageinstaller|packagemanager|defcontainer|installd|verification|com\.eddyizm" | tail -60
+  adb logcat -d -s GenStore | tail -20
+  echo "MISSING: $PKG did not install"; exit 1
+fi
+shot 24k-installed 3
+adb shell dumpsys package "$PKG" | grep -m1 versionName | grep -q "versionName=$VER" || { echo "MISSING: installed version is not $VER"; adb shell dumpsys package "$PKG" | grep -m1 versionName; exit 1; }
+adb shell run-as $P cat shared_prefs/gen_store_library.xml | grep -q "$PKG" || { echo 'MISSING: Library did not record the install'; exit 1; }
+adb pull "$(adb shell pm path "$PKG" | sed 's/package://;s/\r//' | head -1)" "$OUT/installed-base.apk"
+GOT=$(sha256sum "$OUT/installed-base.apk" | cut -d' ' -f1)
+[ "$GOT" = "$SHA" ] || { echo "MISSING: installed APK hash $GOT"; exit 1; }
+command -v apksigner >/dev/null || { echo 'MISSING: apksigner for the independent signer check'; exit 1; }
+CERT=$(apksigner verify --print-certs "$OUT/installed-base.apk" 2>/dev/null | grep 'certificate SHA-256' | grep -o '[0-9a-fA-F]\{64\}' | head -1 | tr 'A-F' 'a-f')
+[ "$CERT" = "$SIG" ] || { echo "MISSING: installed signer certificate $CERT"; apksigner verify --print-certs "$OUT/installed-base.apk" 2>&1 | head -8; exit 1; }
+adb uninstall "$PKG" >/dev/null
+adb shell pm path "$PKG" | grep -q . && { echo "MISSING: $PKG is still installed"; exit 1; }
+key $BACK $BACK
 go cinema; shot 25-cinema 12
 key $R $R; shot 26-cinema-focus 4
 key $D; shot 27-cinema-row2 4
@@ -200,19 +290,27 @@ form() { # <query>: what the phone sends
 }
 HERE=$(dirname "$0")
 docker unpause jellyfin emby
+# A green run must not hide a broken media server: refuse to walk on without both.
+if [ -f servers.log ] && grep -q 'MISSING: could not set up' servers.log; then
+  echo 'MISSING: media server setup failed (see servers.log)'; tail -5 servers.log; exit 1
+fi
 prefs "$DONE"
 sleep 4; adb logcat -c; go link:JELLYFIN; shot 90-jellyfin-form 7
 form "url=10.0.2.2&user=&word="; shot 91-jellyfin-code 4
-T=30 python3 "$HERE/home_server.py" approve "$(said code)"; shot 92-jellyfin-in 7
+T=30 python3 "$HERE/home_server.py" approve "$(said code)" || { echo 'MISSING: jellyfin Quick Connect approval'; exit 1; }
+shot 92-jellyfin-in 7
+adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'cinema.jellyfin' || { echo 'MISSING: jellyfin account saved'; exit 1; }
 adb logcat -c; go link:EMBY; sleep 7
 form "url=http%3A%2F%2F10.0.2.2%3A8097&user=gen&word=gen"; shot 93-emby-in 5
+adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'cinema.emby' || { echo 'MISSING: emby account saved'; exit 1; }
 go settings/cinema; shot 94-accounts 3
 go cinema; shot 95-server-shelves 14
 key $OK; shot 96-server-sources 14
 key $OK; sleep 45; shot 97-server-plays 2
 quit; sleep 3; key $D $D; shot 97b-second-server 1; key $OK; sleep 45; shot 97c-second-plays 2
 quit; sleep 1; key $BACK; shot 98-server-continue 8
-python3 "$HERE/home_server.py" resume jellyfin; python3 "$HERE/home_server.py" resume emby
+python3 "$HERE/home_server.py" resume jellyfin || { echo 'MISSING: jellyfin does not remember the film'; exit 1; }
+python3 "$HERE/home_server.py" resume emby || { echo 'MISSING: emby does not remember the film'; exit 1; }
 go settings/core; shot 99-core-accounts 4
 go search; sleep 3; adb shell input text bunny; shot 99b-search-titles 8
 # Gen Keyboard: in our own page, then in another app, typing with the remote only.
@@ -300,17 +398,25 @@ if [ -n "$3" ]; then
   # It must still be the same running app, not one that quit and was restarted.
   adb shell pidof $P || exit 1
 fi
-adb logcat -d > "$OUT/logcat-full.txt"
-grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
-rm "$OUT/logcat-full.txt"
+adb logcat -d > "$OUT/logcat-release-full.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-release-full.txt" | tail -400 > "$OUT/logcat.txt"
 # Only our own crashes count; emulator images ship apps that crash by themselves.
-grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat.txt" && exit 1
+# Check the complete log, not just its tail, and retain the native backtrace for diagnosis.
+if grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-release-full.txt"; then
+  grep -B12 -A100 -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-release-full.txt" | tail -240
+  exit 1
+fi
 # SwiftShader, the emulator's software GPU, sometimes crashes the whole emulator while a folder is open
 # (an unchecked array index in its own compiled shader code). That must not hide all other results.
 [ -n "$3" ] && { adb uninstall $P; T=120 adb install -r -g "$APK"; }
 prefs "$FOLDER"
 sleep 6; film 71-film-folder $OK $BACK
 key $OK; shot 51-folder 4
-adb logcat -d | grep -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" && exit 1
+adb logcat -d > "$OUT/logcat-full.txt"
+grep -E "AndroidRuntime|FATAL|tv\.gen\.os|DEBUG  |GenGlass|gencore" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt"
+if grep -qE "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-full.txt"; then
+  grep -B12 -A100 -E "Process: tv\.gen\.os|Fatal signal.*tv\.gen\.os" "$OUT/logcat-full.txt" | tail -240
+  exit 1
+fi
 adb shell true || echo "NOTE: the emulator died while a folder was open"
 exit 0

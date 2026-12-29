@@ -20,11 +20,15 @@ def call(server, path, body=None, token="", method=None):
         head["X-Emby-Token"] = token
     data = None if body is None else json.dumps(body).encode()
     r = urllib.request.Request(url, data, head, method=method or ("GET" if body is None else "POST"))
-    text = urllib.request.urlopen(r, timeout=20).read().decode()
+    try:
+        text = urllib.request.urlopen(r, timeout=20).read().decode()
+    except urllib.error.HTTPError as e:
+        print("http:", e.code, path, e.read()[:200], flush=True)
+        raise
     return json.loads(text) if text.strip() else None
 
 
-def patient(act, seconds=180):
+def patient(act, seconds=240):
     end = time.time() + seconds
     while True:
         try:
@@ -34,7 +38,7 @@ def patient(act, seconds=180):
         except (OSError, ValueError) as e:
             if time.time() > end:
                 raise
-            print("waiting:", e)
+            print("waiting:", e, flush=True)
         if time.time() > end:
             raise TimeoutError
         time.sleep(3)
@@ -43,6 +47,10 @@ def patient(act, seconds=180):
 def sh(*a):
     print("+", *a, flush=True)
     subprocess.run(a, check=True)
+
+
+def step(name):
+    print("setup", name, flush=True)
 
 
 def login(server):
@@ -57,11 +65,18 @@ def films(server):
 
 
 def setup(server):
+    step(f"{server}:public")
     patient(lambda: call(server, "/System/Info/Public"))
+    # Asking for the first user also initializes the user database; without it the
+    # next step answers 404 "no user" (Jellyfin 12 UpdateStartupUser).
+    step(f"{server}:first-user")
     patient(lambda: call(server, "/Startup/User"))
+    step(f"{server}:configuration")
     call(server, "/Startup/Configuration", {"UICulture": "en-US", "MetadataCountryCode": "US", "PreferredMetadataLanguage": "en"})
+    step(f"{server}:user")
     call(server, "/Startup/User", {"Name": "gen", "Password": "gen"})
     if server == "emby":  # In some versions its first user begins without a password.
+        step(f"{server}:complete")
         call(server, "/Startup/Complete", {})
         try:
             login(server)
@@ -69,9 +84,13 @@ def setup(server):
             a = call(server, "/Users/AuthenticateByName", {"Username": "gen", "Pw": ""})
             call(server, f"/Users/{a['User']['Id']}/Password", {"Id": a["User"]["Id"], "CurrentPw": "", "NewPw": "gen"}, a["AccessToken"])
     else:
+        step(f"{server}:remote")
         call(server, "/Startup/RemoteAccess", {"EnableRemoteAccess": True, "EnableAutomaticPortMapping": False})
+        step(f"{server}:complete")
         call(server, "/Startup/Complete", {})
+    step(f"{server}:login")
     token, _ = login(server)
+    step(f"{server}:library")
     q = urllib.parse.urlencode({"name": "Films", "collectionType": "movies", "refreshLibrary": "true"})
     call(server, "/Library/VirtualFolders?" + q, {"Name": "Films", "CollectionType": "movies", "Paths": ["/media"], "RefreshLibrary": True, "LibraryOptions": {"PathInfos": [{"Path": "/media"}]}}, token)
     tries = [0]
@@ -80,10 +99,19 @@ def setup(server):
         tries[0] += 1
         if tries[0] % 8 == 0:  # The first scan sometimes comes too early.
             call(server, "/Library/Refresh", {}, token)
-        return films(server) or None
+        try:
+            return films(server) or None
+        except urllib.error.HTTPError as e:
+            # A 401 with a fresh token needs its reason in the record.
+            print("scan:", e.code, e.read()[:200], flush=True)
+            raise
 
+    step(f"{server}:scan")
     found = patient(look)
-    print(server, "has", found[0]["Name"], found[0].get("ProviderIds"))
+    print(server, "has", found[0]["Name"], found[0].get("ProviderIds"), flush=True)
+
+
+IMAGES = {"jellyfin": "jellyfin/jellyfin", "emby": "emby/embyserver"}
 
 
 def start():
@@ -95,12 +123,20 @@ def start():
     sh("docker", "run", "-d", "--name", "emby", "-p", "8097:8096", "-v", "/tmp/media:/media", "emby/embyserver")
     bad = 0
     for s in PORTS:
-        try:
-            setup(s)
-        except Exception as e:
-            detail = e.read()[:300] if isinstance(e, urllib.error.HTTPError) else ""
-            print("MISSING: could not set up", s, repr(e), getattr(e, "url", ""), detail)
-            bad = 1
+        for attempt in (1, 2):
+            try:
+                setup(s)
+                break
+            except Exception as e:
+                detail = e.read()[:300] if isinstance(e, urllib.error.HTTPError) else ""
+                print(f"MISSING: could not set up {s} (try {attempt})", repr(e), getattr(e, "url", ""), detail, flush=True)
+                if attempt == 1:
+                    # One clean second try: a busy first boot can leave the wizard half done.
+                    sh("docker", "rm", "-f", s)
+                    sh("docker", "run", "-d", "--name", s, "-p", f"{PORTS[s]}:8096", "-v", "/tmp/media:/media", IMAGES[s])
+                else:
+                    subprocess.run(["docker", "logs", "--tail", "60", s])
+                    bad = 1
     sys.exit(bad)
 
 
@@ -110,8 +146,18 @@ if __name__ == "__main__":
         start()
     elif what == "approve":
         token, user = login("jellyfin")
-        print("approved:", call("jellyfin", f"/QuickConnect/Authorize?code={rest[0]}&userId={user}", {}, token))
+        ok = call("jellyfin", f"/QuickConnect/Authorize?code={rest[0]}&userId={user}", {}, token)
+        print("approved:", ok)
+        sys.exit(0 if ok else 1)
     elif what == "resume":
-        data = films(rest[0])[0].get("UserData", {})
+        found = films(rest[0])
+        if not found:
+            print("MISSING:", rest[0], "has no films")
+            sys.exit(1)
+        data = found[0].get("UserData", {})
         ticks = data.get("PlaybackPositionTicks", 0)
-        print(f"{rest[0]} remembers {ticks // 10_000_000} s" if ticks else f"MISSING: {rest[0]} does not know where the film was left: {data}")
+        if ticks:
+            print(f"{rest[0]} remembers {ticks // 10_000_000} s")
+        else:
+            print(f"MISSING: {rest[0]} does not know where the film was left: {data}")
+            sys.exit(1)

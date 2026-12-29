@@ -48,7 +48,6 @@
     <string name="reset">Nulstil</string>
     <string name="resolution">Opløsning</string>
     <string name="resume_short">Fortsæt</string>
-    <string name="screen_saver">Pauseskærm</string>
     <string name="search">Søg</string>
     <string name="settings">Indstillinger</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Gå</string>
     <string name="key_next">Næste</string>
     <string name="key_send">Send</string>
+    <string name="gen_dream">Pauseskærm</string>
 </resources>

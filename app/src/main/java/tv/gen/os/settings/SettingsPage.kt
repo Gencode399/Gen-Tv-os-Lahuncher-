@@ -23,6 +23,7 @@ import tv.gen.os.home.Art
 import tv.gen.os.home.Apps
 import tv.gen.os.home.AppTile
 import tv.gen.os.home.Backdrop
+import tv.gen.os.home.DogSaverView
 import tv.gen.os.core.Motion
 import tv.gen.os.core.lerp
 import tv.gen.os.core.ui
@@ -38,7 +39,14 @@ import tv.gen.os.ui.glyph
 import tv.gen.os.ui.screenRect
 
 /** A settings screen as data. [rows] is evaluated again every time the screen becomes visible. */
-class Screen(val title: String, val icon: Int = 0, val note: String = "", val show: Show = Show.ICON, val rows: () -> List<Row>)
+class Screen(
+    val title: String,
+    val icon: Int = 0,
+    val note: String = "",
+    val show: Show = Show.ICON,
+    val onResume: () -> Unit = {},
+    val rows: () -> List<Row>,
+)
 
 /** What stands beside the rows: the screen's glyph or a live sample of what they change. */
 enum class Show { ICON, GLASS, ICONS, WALLPAPER, SAVER, CAPTIONS }
@@ -162,7 +170,10 @@ class SettingsPage(stage: Stage, private val screen: Screen) : Page(stage), Tone
     }
 
     /** Only screens that show the state of the system need it, and redrawing the rows costs little. */
-    override fun resumed() = refresh()
+    override fun resumed() {
+        screen.onResume()
+        refresh()
+    }
 
     private var first = true
 
@@ -202,17 +213,23 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
     private val tiles = android.widget.FrameLayout(ctx).apply { clipChildren = false }
     private var lit: AppTile? = null
     private val caption = ctx.label("", 44, 600).apply { gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM }
+    private val frame = android.widget.FrameLayout(ctx).apply {
+        outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, 60.u)
+        }
+        clipToOutline = true
+    }
+    private var saverPreview = ""
+
+    private fun preview(kind: String): View = if (kind == "dog") DogSaverView(context) else Strips(context)
 
     init {
         clipChildren = false
         scene.fill(picture)
-        val frame = android.widget.FrameLayout(ctx).apply {
-            outlineProvider = object : android.view.ViewOutlineProvider() {
-                override fun getOutline(v: View, o: android.graphics.Outline) = o.setRoundRect(0, 0, v.width, v.height, 60.u)
-            }
-            clipToOutline = true
-        }
-        if (show == Show.SAVER) frame.fill(Strips(ctx)) else frame.fill(scene)
+        if (show == Show.SAVER) {
+            saverPreview = if (Os.store[Prefs.saverStyle] == "dog") "dog" else "scenes"
+            frame.fill(preview(saverPreview))
+        } else frame.fill(scene)
         fill(frame)
         when (show) {
             Show.GLASS -> {
@@ -241,14 +258,21 @@ private class Sample(ctx: android.content.Context, private val show: Show) : and
     }
 
     fun renew() {
-        if (show != Show.SAVER) wallpaper(Art.current())
+        if (show == Show.SAVER) {
+            val wanted = if (Os.store[Prefs.saverStyle] == "dog") "dog" else "scenes"
+            if (wanted != saverPreview) {
+                frame.removeAllViews()
+                frame.fill(preview(wanted))
+                saverPreview = wanted
+            }
+        } else wallpaper(Art.current())
         if (show == Show.CAPTIONS) tv.gen.os.cinema.Captions.current().let {
             it.dress(caption)
             caption.text = it.boxed(context.getString(R.string.caption_sample))
         }
         if (show != Show.ICONS) return
         tiles.removeAllViews()
-        val own = listOf(Apps.SETTINGS, Apps.SEARCH, Apps.CINEMA)
+        val own = listOf(Apps.SETTINGS, Apps.SEARCH, Apps.CINEMA, Apps.STORE)
         val apps = Os.apps.visible().filter { !it.folder }.sortedBy { it.id in own }.take(3)
         apps.forEachIndexed { i, a ->
             val t = AppTile(context, a, 180.u, 108.u, {}, {})

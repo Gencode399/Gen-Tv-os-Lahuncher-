@@ -20,6 +20,7 @@ android {
         // The release workflow passes the tag as the version name and the run number as the code.
         versionName = System.getenv("GEN_VERSION") ?: "0.1.0"
         versionCode = System.getenv("GEN_BUILD")?.toInt() ?: 1
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abis.keys }
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
     }
@@ -51,7 +52,10 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
-    buildFeatures { buildConfig = true }
+    buildFeatures {
+        buildConfig = true
+        aidl = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -62,10 +66,18 @@ android {
 }
 
 dependencies {
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Streaming index-v2 parser; unlike android.util.JsonReader it is also real in local JVM tests.
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
     implementation("androidx.media3:media3-exoplayer-dash:1.11.2")
     implementation("androidx.media3:media3-ui:1.11.2")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }
 
 /** Builds the Rust core for every ABI: cargo plus `rustup target add` for the triples above. */

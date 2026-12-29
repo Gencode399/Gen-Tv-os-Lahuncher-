@@ -64,7 +64,7 @@
         <service
             android:name=".system.GenDream"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="@string/gen_dream"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
@@ -73,5 +73,6 @@
         </service>
 
         <receiver android:name=".settings.InstallReceiver" android:exported="false" />
+        <receiver android:name=".store.StoreInstallReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -48,7 +48,6 @@
     <string name="reset">Sıfırlayın</string>
     <string name="resolution">Ayırdetmə dəqiqliyi</string>
     <string name="resume_short">Davam edin</string>
-    <string name="screen_saver">Ekran qoruyucu</string>
     <string name="search">Axtar</string>
     <string name="settings">Ayarlar</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Get</string>
     <string name="key_next">Növbəti</string>
     <string name="key_send">Göndər</string>
+    <string name="gen_dream">Ekran qoruyucu</string>
 </resources>

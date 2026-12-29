@@ -48,7 +48,6 @@
     <string name="reset">ຣີເຊັດ</string>
     <string name="resolution">ຄວາມລະອຽດ</string>
     <string name="resume_short">ສືບຕໍ່</string>
-    <string name="screen_saver">ພາບພັກໜ້າຈໍ</string>
     <string name="search">ຊອກຫາ</string>
     <string name="settings">ການ​ຕັ້ງ​ຄ່າ</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">ໄປ</string>
     <string name="key_next">ຕໍ່ໄປ</string>
     <string name="key_send">ສົ່ງ</string>
+    <string name="gen_dream">ພາບພັກໜ້າຈໍ</string>
 </resources>

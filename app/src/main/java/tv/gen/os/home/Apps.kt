@@ -22,6 +22,7 @@ import tv.gen.os.R
 import tv.gen.os.core.Native
 import tv.gen.os.core.Os
 import tv.gen.os.core.Prefs
+import tv.gen.os.projectivy.ProjectivyIconPacks
 import tv.gen.os.core.mix
 import tv.gen.os.ui.drawIn
 import tv.gen.os.ui.glyph
@@ -46,11 +47,11 @@ class Apps(private val ctx: Context) {
     init {
         val la = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         la.registerCallback(object : LauncherApps.Callback() {
-            override fun onPackageRemoved(p: String, u: UserHandle) = reload()
-            override fun onPackageAdded(p: String, u: UserHandle) = reload()
-            override fun onPackageChanged(p: String, u: UserHandle) = reload()
-            override fun onPackagesAvailable(p: Array<out String>, u: UserHandle, r: Boolean) = reload()
-            override fun onPackagesUnavailable(p: Array<out String>, u: UserHandle, r: Boolean) = reload()
+            override fun onPackageRemoved(p: String, u: UserHandle) = packageChanged(p)
+            override fun onPackageAdded(p: String, u: UserHandle) = packageChanged(p)
+            override fun onPackageChanged(p: String, u: UserHandle) = packageChanged(p)
+            override fun onPackagesAvailable(p: Array<out String>, u: UserHandle, r: Boolean) = packageChanged()
+            override fun onPackagesUnavailable(p: Array<out String>, u: UserHandle, r: Boolean) = packageChanged()
         }, Os.main)
         reload()
     }
@@ -64,6 +65,11 @@ class Apps(private val ctx: Context) {
     }
 
     fun changed() = listeners.values.toList().forEach { it() }
+
+    private fun packageChanged(packageName: String? = null) {
+        ProjectivyIconPacks.clearCache(packageName)
+        reload()
+    }
 
     fun reload() {
         Os.async({ scan() to makeBuiltins() }) { r ->
@@ -201,6 +207,9 @@ class Apps(private val ctx: Context) {
     }
 
     private fun scan(): List<AppEntry> {
+        // A rescan is the invalidation boundary for both appfilter.xml and pack drawables.
+        ProjectivyIconPacks.clearCache()
+        val selectedPack = ProjectivyIconPacks.selected(ctx, discover = true)
         val pm = ctx.packageManager
         val seen = HashSet<String>()
         val out = ArrayList<AppEntry>()
@@ -208,10 +217,13 @@ class Apps(private val ctx: Context) {
             for (r in pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)) {
                 val a = r.activityInfo
                 if (a.packageName == ctx.packageName || !seen.add(a.packageName)) continue
-                val banner = runCatching { a.loadBanner(pm) ?: a.applicationInfo.loadBanner(pm) }.getOrNull()
-                val icon = if (banner == null) runCatching { a.loadIcon(pm) }.getOrNull() else null
+                val label = r.loadLabel(pm).toString()
+                val component = ComponentName(a.packageName, a.name)
+                val packed = selectedPack?.let { ProjectivyIconPacks.icon(ctx, component, a.packageName, label) }
+                val banner = if (packed != null) null else runCatching { a.loadBanner(pm) ?: a.applicationInfo.loadBanner(pm) }.getOrNull()
+                val icon = packed ?: if (banner == null) runCatching { a.loadIcon(pm) }.getOrNull() else null
                 val card = card(banner, icon)
-                out += AppEntry(a.packageName, r.loadLabel(pm).toString(), ComponentName(a.packageName, a.name), card, Native.paletteOf(card, 4))
+                out += AppEntry(a.packageName, label, component, card, Native.paletteOf(card, 4))
             }
         }
         return out.sortedBy { it.label.lowercase() }
@@ -259,6 +271,7 @@ class Apps(private val ctx: Context) {
                     shader = RadialGradient(W * 0.95f, 0f, W * 0.95f, intArrayOf(0xffff8a3d.toInt(), 0x55d93a2b, 0), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
                 })
             },
+            make(STORE, R.string.store_title, 0xff5b51a8.toInt(), 0xff17152e.toInt(), R.drawable.ic_store_fill),
             make(SEARCH, R.string.search, 0xff38b6d8.toInt(), 0xff0f6e96.toInt(), R.drawable.ic_magnifying_glass_bold),
             make(SETTINGS, R.string.settings, 0xffa4abb6.toInt(), 0xff5b616c.toInt(), R.drawable.ic_gear_six_fill),
         )
@@ -268,6 +281,7 @@ class Apps(private val ctx: Context) {
         const val W = 400
         const val H = 240
         const val CINEMA = "gen:cinema"
+        const val STORE = "gen:store"
         const val SEARCH = "gen:search"
         const val SETTINGS = "gen:settings"
     }

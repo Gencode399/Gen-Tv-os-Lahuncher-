@@ -48,7 +48,6 @@
     <string name="reset">ዳግም አስጀምር</string>
     <string name="resolution">ጥራት</string>
     <string name="resume_short">ቀጥል</string>
-    <string name="screen_saver">የማያ ገጽ ማቆያ</string>
     <string name="search">ፍለጋ</string>
     <string name="settings">ቅንብሮች</string>
     <string name="shift">ቀይር</string>
@@ -69,4 +68,5 @@
     <string name="key_go">ሂድ</string>
     <string name="key_next">በመቀጠል</string>
     <string name="key_send"> ይላኩ</string>
+    <string name="gen_dream">የማያ ገጽ ማቆያ</string>
 </resources>

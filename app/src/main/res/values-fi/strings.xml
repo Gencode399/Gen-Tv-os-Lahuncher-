@@ -48,7 +48,6 @@
     <string name="reset">Palauta</string>
     <string name="resolution">Resoluutio</string>
     <string name="resume_short">Jatka</string>
-    <string name="screen_saver">Näytönsäästäjä</string>
     <string name="search">Haku</string>
     <string name="settings">Asetukset</string>
     <string name="shift">Shift</string>
@@ -69,4 +68,5 @@
     <string name="key_go">Siirry</string>
     <string name="key_next">Seuraava</string>
     <string name="key_send">Lähetä</string>
+    <string name="gen_dream">Näytönsäästäjä</string>
 </resources>

@@ -48,7 +48,6 @@
     <string name="reset">Zurücksetzen</string>
     <string name="resolution">Auflösung</string>
     <string name="resume_short">Fortsetzen</string>
-    <string name="screen_saver">Bildschirmschoner</string>
     <string name="search">Suchen</string>
     <string name="settings">Einstellungen</string>
     <string name="shift">Umschalttaste</string>
@@ -254,4 +253,5 @@
     <string name="sources">Quellen</string>
     <string name="speech">Dialoge verstärken</string>
     <string name="speed">Tempo</string>
+    <string name="gen_dream">Bildschirmschoner</string>
 </resources>
