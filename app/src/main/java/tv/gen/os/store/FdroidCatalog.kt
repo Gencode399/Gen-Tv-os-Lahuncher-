@@ -77,7 +77,7 @@ internal object FdroidCatalog {
         }
     }
 
-    /** Return signed-index metadata and require the independent signer index to agree. */
+    /** Cross-check the signer index when it publishes this package; its legacy map is not exhaustive. */
     fun resolve(
         context: Context,
         app: StoreApp,
@@ -89,7 +89,7 @@ internal object FdroidCatalog {
             ?: throw IOException("package is not present in the official F-Droid index")
         val selected = current.apk ?: return current
         val publishedSigner = StoreSecurity.fdroidSigner(context, current.packageName, force, allowStale)
-        if (!selected.signer.equals(publishedSigner, ignoreCase = true)) {
+        if (!signerAgreement(selected.signer, publishedSigner)) {
             throw IOException("F-Droid signer indexes disagree")
         }
         val checked = GenStore.officialApk(selected.url, current.packageName, selected.versionCode)
@@ -188,4 +188,8 @@ internal object FdroidCatalog {
             temporary.delete()
         }
     }
+
+    /** A published mismatch is fatal; absence means the authenticated index-v2 signer remains authoritative. */
+    internal fun signerAgreement(indexSigner: String, publishedSigner: String?): Boolean =
+        publishedSigner == null || indexSigner.equals(publishedSigner, ignoreCase = true)
 }

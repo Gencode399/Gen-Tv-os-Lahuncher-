@@ -26,13 +26,14 @@ object StoreSecurity {
     private var signerCache: Map<String, String>? = null
     private var signerCacheLoadedAt = 0L
 
+    /** Return the published signer, or null when this non-exhaustive legacy map has no entry. */
     @Synchronized
     fun fdroidSigner(
         context: Context,
         packageName: String,
         force: Boolean = false,
         allowStale: Boolean = true,
-    ): String {
+    ): String? {
         if (!packageName.matches(Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+"))) {
             throw IOException("invalid F-Droid package name")
         }
@@ -52,8 +53,9 @@ object StoreSecurity {
                     // Display may ride out a network outage with its previously verified map.
                     // Installation passes allowStale=false. Policy/signature/JSON errors never fall back.
                     val stale = root
+                    // The legacy map covers F-Droid-built packages, not every indexed app.
+                    // Installation never takes this stale branch because allowStale is false.
                     if (allowStale && stale != null) return stale[packageName]
-                        ?: throw IOException("F-Droid signer is not published")
                     throw e
                 }
                 val json = JSONObject(readSignedSignerIndex(jarFile))
@@ -76,7 +78,7 @@ object StoreSecurity {
                 jarFile.delete()
             }
         }
-        return root?.get(packageName) ?: throw IOException("F-Droid signer is not published")
+        return root?.get(packageName)
     }
 
     /**
