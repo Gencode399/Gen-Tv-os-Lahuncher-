@@ -20,7 +20,11 @@ def call(server, path, body=None, token="", method=None):
         head["X-Emby-Token"] = token
     data = None if body is None else json.dumps(body).encode()
     r = urllib.request.Request(url, data, head, method=method or ("GET" if body is None else "POST"))
-    text = urllib.request.urlopen(r, timeout=20).read().decode()
+    try:
+        text = urllib.request.urlopen(r, timeout=20).read().decode()
+    except urllib.error.HTTPError as e:
+        print("http:", e.code, path, e.read()[:200], flush=True)
+        raise
     return json.loads(text) if text.strip() else None
 
 

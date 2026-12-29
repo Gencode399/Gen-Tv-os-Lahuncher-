@@ -169,7 +169,13 @@ shot 24j-android-install 1
 # Android's TV dialog focuses Cancel; Install is one step to its left.
 key $L $OK
 for i in $(seq 1 60); do adb shell pm path "$PKG" | grep -q . && break; sleep 3; done
-adb shell pm path "$PKG" | grep -q . || { echo "MISSING: $PKG did not install"; adb logcat -d -s GenStore | tail -40; exit 1; }
+if ! adb shell pm path "$PKG" | grep -q .; then
+  shot 24k-install-failed 2
+  adb shell dumpsys window | grep mCurrentFocus
+  adb logcat -d | grep -iE "packageinstaller|packagemanager|defcontainer|installd|verification|com\.eddyizm" | tail -60
+  adb logcat -d -s GenStore | tail -20
+  echo "MISSING: $PKG did not install"; exit 1
+fi
 shot 24k-installed 3
 adb shell dumpsys package "$PKG" | grep -m1 versionName | grep -q "versionName=$VER" || { echo "MISSING: installed version is not $VER"; adb shell dumpsys package "$PKG" | grep -m1 versionName; exit 1; }
 adb shell run-as $P cat shared_prefs/gen_store_library.xml | grep -q "$PKG" || { echo 'MISSING: Library did not record the install'; exit 1; }
