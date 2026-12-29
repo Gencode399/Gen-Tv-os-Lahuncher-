@@ -107,12 +107,17 @@ jobs:
           timeout 400 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 15
       - name: Media servers
-        timeout-minutes: 8
-        continue-on-error: true
+        timeout-minutes: 12
         run: python3 -u tools/home_server.py start > servers.log 2>&1
+      - uses: actions/setup-java@v5
+        if: ${{ !cancelled() }}
+        with: { distribution: temurin, java-version: 21 }
       - name: Tour
+        if: ${{ !cancelled() }}
         timeout-minutes: 38
-        run: PATH=$ANDROID_HOME/platform-tools:$PATH tools/tour.sh app-tv-debug.apk shots app-tv-release.apk > tour.log 2>&1
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" > /dev/null
+          PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH tools/tour.sh app-tv-debug.apk shots app-tv-release.apk > tour.log 2>&1
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "screens-${{ matrix.api }}", path: shots }

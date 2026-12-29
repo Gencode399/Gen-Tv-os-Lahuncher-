@@ -40,7 +40,7 @@ import java.util.Locale
 
 /** F-Droid discovery with automatic monthly picks and real application artwork. */
 @SuppressLint("ViewConstructor")
-class StorePage(stage: Stage) : Page(stage) {
+class StorePage(stage: Stage, private val openPackage: String = "") : Page(stage) {
     private val ground = den(0.66f)
     private val list = PillList(context)
     private val status = context.label("", 23, 500, white(0.68f)).lines(2)
@@ -52,6 +52,7 @@ class StorePage(stage: Stage) : Page(stage) {
     private var generation = 0
     private var loading = false
     private var failed = false
+    private var openedLinked = false
 
     private val discoverButton = categoryButton("discover", R.string.store_discover)
     private val gamesButton = categoryButton("games", R.string.store_games)
@@ -157,6 +158,7 @@ class StorePage(stage: Stage) : Page(stage) {
                 status.text = if (wantedQuery.isBlank() && wantedCategory == "discover" && found.isNotEmpty()) {
                     context.getString(R.string.store_monthly_status, monthName())
                 } else ""
+                openLinked()
             }
             result.onFailure { error ->
                 failed = true
@@ -165,6 +167,19 @@ class StorePage(stage: Stage) : Page(stage) {
             }
             build()
         }
+    }
+
+    /** tools/tour.sh opens one entry of the same signed catalog directly, so the walk cannot drift. */
+    private fun openLinked() {
+        if (openPackage.isEmpty() || openedLinked || !tv.gen.os.BuildConfig.DEBUG) return
+        openedLinked = true
+        val target = apps.firstOrNull { it.id == openPackage || it.packageName == openPackage }
+        if (target == null) {
+            Log.w("GenStore", "open missing=$openPackage")
+            return
+        }
+        Log.i("GenStore", "open=${target.id}")
+        stage.push(StoreDetailPage(stage, target))
     }
 
     private fun build() {
@@ -461,6 +476,10 @@ class StoreDetailPage(stage: Stage, private val original: StoreApp) : Page(stage
                 resolved = it
                 loadFailed = false
                 Log.i("GenStore", "resolved=${it.packageName};installable=${it.installable}")
+                val apk = it.apk
+                if (apk != null) {
+                    Log.i("GenStore", "expected=${it.packageName};versionCode=${apk.versionCode};version=${apk.versionName};apk=${apk.fileName};sha256=${apk.sha256};signer=${apk.signer};size=${apk.size}")
+                }
                 bindApp()
             }
             result.onFailure { error ->

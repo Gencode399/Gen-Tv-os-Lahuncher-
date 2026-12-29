@@ -115,10 +115,52 @@ key $OK; shot 24c-avatar-style 2
 key $D $D $D $D $D $D $D $D $D; shot 24d-avatar-save 1; key $OK; shot 24e-avatar-saved 3
 adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'avatar' || { echo 'MISSING: saved avatar'; exit 1; }
 # Real signed F-Droid catalog. A screenshot alone is not enough: require a non-empty result log.
-go store; shot 24f-store 90
+go store
+for i in $(seq 1 60); do adb logcat -d -s GenStore:I | grep -q 'catalog=[1-9]' && break; sleep 3; done
+shot 24f-store 2
 adb logcat -d -s GenStore:I | grep -q 'catalog=[1-9]' || { echo 'MISSING: verified F-Droid catalog'; adb logcat -d -s GenStore:I; exit 1; }
-key $D $D $OK; shot 24g-store-detail 20
+key $BACK
+# A deterministic debug deep link opens one entry of the same signed catalog, whatever the month puts first.
+go store/com.eddyizm.degoogled.tempus
+# Verifying the signed entry and its signer index downloads megabytes; poll, do not guess a wait.
+for i in $(seq 1 60); do adb logcat -d -s GenStore:I | grep -q 'resolved=' && break; sleep 3; done
+shot 24g-store-detail 2
 adb logcat -d -s GenStore:I | grep -q 'resolved=.*installable=true' || { echo 'MISSING: signed package/signer resolution'; adb logcat -d -s GenStore:I; exit 1; }
+EXP=$(adb logcat -d -s GenStore:I | grep 'expected=' | tail -1 | sed 's/.*expected=//' | tr -d '\r')
+for F in versionCode= version= apk= sha256= signer=; do echo "$EXP" | grep -q "$F" || { echo "MISSING: expected metadata $F from $EXP"; exit 1; }; done
+PKG=${EXP%%;*}
+SHA=$(echo "$EXP" | grep -o 'sha256=[0-9a-f]*' | cut -d= -f2 | tr 'A-F' 'a-f')
+SIG=$(echo "$EXP" | grep -o 'signer=[0-9a-f]*' | cut -d= -f2 | tr 'A-F' 'a-f')
+VER=$(echo "$EXP" | grep -o 'version=[^;]*' | cut -d= -f2)
+echo "store expects: $PKG $VER apk ${SHA:0:16} signer ${SIG:0:16}"
+[ ${#SHA} = 64 ] && [ ${#SIG} = 64 ] || { echo 'MISSING: complete APK and certificate hashes'; exit 1; }
+# The tour stands in for the user who once approved installs from Gen Store.
+adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+adb shell appops get $P REQUEST_INSTALL_PACKAGES | grep -q allow || { echo 'MISSING: REQUEST_INSTALL_PACKAGES appop'; exit 1; }
+key $D $OK; shot 24h-install-ask 2
+key $D $OK; shot 24i-install-download 5
+# Android's own confirmation appears once the verified session is committed.
+for i in $(seq 1 80); do
+  adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' && break
+  sleep 3
+done
+adb shell dumpsys window | grep mCurrentFocus | grep -qi 'nstall' || { echo 'MISSING: Android install confirmation'; adb logcat -d -s GenStore | tail -40; exit 1; }
+shot 24j-android-install 1
+key $OK
+for i in $(seq 1 60); do adb shell pm path "$PKG" | grep -q . && break; sleep 3; done
+adb shell pm path "$PKG" | grep -q . || { echo "MISSING: $PKG did not install"; adb logcat -d -s GenStore | tail -40; exit 1; }
+shot 24k-installed 3
+adb shell dumpsys package "$PKG" | grep -m1 versionName | grep -q "versionName=$VER" || { echo "MISSING: installed version is not $VER"; adb shell dumpsys package "$PKG" | grep -m1 versionName; exit 1; }
+adb shell run-as $P cat shared_prefs/gen_store_library.xml | grep -q "$PKG" || { echo 'MISSING: Library did not record the install'; exit 1; }
+adb pull "$(adb shell pm path "$PKG" | sed 's/package://;s/\r//' | head -1)" "$OUT/installed-base.apk"
+GOT=$(sha256sum "$OUT/installed-base.apk" | cut -d' ' -f1)
+[ "$GOT" = "$SHA" ] || { echo "MISSING: installed APK hash $GOT"; exit 1; }
+command -v apksigner >/dev/null || { echo 'MISSING: apksigner for the independent signer check'; exit 1; }
+CERT=$(apksigner verify --print-certs "$OUT/installed-base.apk" 2>/dev/null | grep -o 'certificate SHA-256: [0-9a-f]*' | head -1 | awk '{print $NF}' | tr 'A-F' 'a-f')
+[ "$CERT" = "$SIG" ] || { echo "MISSING: installed signer certificate $CERT"; exit 1; }
+key $BACK; sleep 1
+adb uninstall "$PKG" >/dev/null
+adb shell pm path "$PKG" | grep -q . && { echo "MISSING: $PKG is still installed"; exit 1; }
 key $BACK $BACK
 go cinema; shot 25-cinema 12
 key $R $R; shot 26-cinema-focus 4
@@ -212,19 +254,27 @@ form() { # <query>: what the phone sends
 }
 HERE=$(dirname "$0")
 docker unpause jellyfin emby
+# A green run must not hide a broken media server: refuse to walk on without both.
+if [ -f servers.log ] && grep -q 'MISSING: could not set up' servers.log; then
+  echo 'MISSING: media server setup failed (see servers.log)'; tail -5 servers.log; exit 1
+fi
 prefs "$DONE"
 sleep 4; adb logcat -c; go link:JELLYFIN; shot 90-jellyfin-form 7
 form "url=10.0.2.2&user=&word="; shot 91-jellyfin-code 4
-T=30 python3 "$HERE/home_server.py" approve "$(said code)"; shot 92-jellyfin-in 7
+T=30 python3 "$HERE/home_server.py" approve "$(said code)" || { echo 'MISSING: jellyfin Quick Connect approval'; exit 1; }
+shot 92-jellyfin-in 7
+adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'cinema.jellyfin' || { echo 'MISSING: jellyfin account saved'; exit 1; }
 adb logcat -c; go link:EMBY; sleep 7
 form "url=http%3A%2F%2F10.0.2.2%3A8097&user=gen&word=gen"; shot 93-emby-in 5
+adb shell run-as $P cat shared_prefs/gen.xml | grep -q 'cinema.emby' || { echo 'MISSING: emby account saved'; exit 1; }
 go settings/cinema; shot 94-accounts 3
 go cinema; shot 95-server-shelves 14
 key $OK; shot 96-server-sources 14
 key $OK; sleep 45; shot 97-server-plays 2
 quit; sleep 3; key $D $D; shot 97b-second-server 1; key $OK; sleep 45; shot 97c-second-plays 2
 quit; sleep 1; key $BACK; shot 98-server-continue 8
-python3 "$HERE/home_server.py" resume jellyfin; python3 "$HERE/home_server.py" resume emby
+python3 "$HERE/home_server.py" resume jellyfin || { echo 'MISSING: jellyfin does not remember the film'; exit 1; }
+python3 "$HERE/home_server.py" resume emby || { echo 'MISSING: emby does not remember the film'; exit 1; }
 go settings/core; shot 99-core-accounts 4
 go search; sleep 3; adb shell input text bunny; shot 99b-search-titles 8
 # Gen Keyboard: in our own page, then in another app, typing with the remote only.
