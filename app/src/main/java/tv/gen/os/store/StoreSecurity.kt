@@ -213,18 +213,20 @@ object StoreSecurity {
         }
         // Android 9 reports no signingInfo for some v1+v2 signed archives. The legacy signature
         // field and then the JAR verifier stand in; the comparison below stays exactly as strict.
+        val signing = info.signingInfo
         @Suppress("DEPRECATION")
+        val legacy = info.signatures
         val current: Set<String> = when {
-            info.signingInfo?.apkContentsSigners?.isNotEmpty() == true ->
-                info.signingInfo.apkContentsSigners.map { sha256(it.toByteArray()) }.toSet()
-            !info.signatures.isNullOrEmpty() ->
-                info.signatures.map { sha256(it.toByteArray()) }.toSet()
+            signing?.apkContentsSigners?.isNotEmpty() == true ->
+                signing.apkContentsSigners.map { sha256(it.toByteArray()) }.toSet()
+            !legacy.isNullOrEmpty() ->
+                legacy.map { sha256(it.toByteArray()) }.toSet()
             else -> apkV1Certificates(file).map { sha256(it.encoded) }.toSet()
         }
         if (current.isEmpty()) throw IOException("APK is not signed")
         if (expectedSigner.isNotEmpty()) {
             val expected = expectedSigner.lowercase()
-            val multi = info.signingInfo?.hasMultipleSigners() ?: (current.size > 1)
+            val multi = signing?.hasMultipleSigners() ?: (current.size > 1)
             // The signer index publishes one identity; never accept a subset of a multi-signer APK.
             if (multi || current != setOf(expected)) {
                 throw IOException("APK signing certificate does not match F-Droid")
