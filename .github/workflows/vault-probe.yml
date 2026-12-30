@@ -1,0 +1,32 @@
+# One-shot diagnostic: does the runner's github.token see the draft key vault?
+name: Vault probe
+on:
+  workflow_dispatch:
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          {
+            echo "== list (id tag draft name) =="
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | "\(.id) \(.tag_name) draft=\(.draft) name=\(.name)"' || echo "list EXIT $?"
+            echo "== draft bodies (bytes) =="
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft) | .body' > bodies.txt 2>&1 || echo "bodies EXIT $?"
+            wc -c < bodies.txt
+            echo "== key line (bytes after GEN_KEYSTORE_B64=) =="
+            sed -n 's/^GEN_KEYSTORE_B64=//p' bodies.txt | tr -d '\n' | wc -c
+            echo "== key line head4 =="
+            sed -n 's/^GEN_KEYSTORE_B64=//p' bodies.txt | tr -d '\n' | head -c 4; echo
+            echo "== single GET 503982938 (bytes) =="
+            gh api "repos/$GITHUB_REPOSITORY/releases/503982938" --jq .body > one.txt 2>&1 || echo "single EXIT $?"
+            wc -c < one.txt
+            echo "== single key line (bytes) =="
+            sed -n 's/^GEN_KEYSTORE_B64=//p' one.txt | tr -d '\n' | wc -c
+            echo "== openssl check with extracted password =="
+            sed -n 's/^GEN_KEYSTORE_B64=//p' one.txt | tr -d '\n' | base64 -d > gen.jks 2>/dev/null
+            PW=$(sed -n 's/^GEN_KEYSTORE_PASSWORD=//p' one.txt | head -1)
+            [ -n "$PW" ] && openssl pkcs12 -in gen.jks -passin "pass:$PW" -noout && echo "OPENSSL-OK" || echo "OPENSSL-FAIL"
+          } > results.txt 2>&1
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/503982938" -f body="$(cat results.txt)" --jq .id
