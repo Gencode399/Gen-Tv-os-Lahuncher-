@@ -1,11 +1,11 @@
-# One-shot: fetch the owner-signed APKs, verify them with apksigner against the real
-# key's certificate, and only then publish them to the latest release.
+# One-shot: fetch the owner-signed APKs from the signed-delivery ref, verify them with
+# apksigner against the real key's certificate, and only then publish to the latest release.
 name: Signed APK verification
 on:
   workflow_dispatch:
     inputs:
-      base:
-        description: "URL base serving the signed APKs"
+      commit:
+        description: "The signed-delivery commit to fetch the APKs from"
         required: true
         type: string
 permissions: { contents: write }
@@ -17,20 +17,21 @@ jobs:
       - uses: actions/checkout@v5
       - name: Fetch the signed APKs
         run: |
-          curl -fsSL -o gen-tv-os-latest-tv.apk "${{ github.event.inputs.base }}/gen-tv-os-latest-tv.apk"
-          curl -fsSL -o gen-tv-os-latest-phone.apk "${{ github.event.inputs.base }}/gen-tv-os-latest-phone.apk"
-          echo "aff3af20b5e332e74826eb0fb6a01009c19e873ecc8d4eb35ed0637e3b6c80b5  gen-tv-os-latest-tv.apk" | sha256sum -c -
-          echo "4ca228c8a344005a103956d567c9af86d7779ddb743a0d6209eef7b000f0b463  gen-tv-os-latest-phone.apk" | sha256sum -c -
+          git fetch --depth 1 origin "${{ github.event.inputs.commit }}"
+          git checkout FETCH_HEAD -- apks/
+          ls -la apks
+          echo "aff3af20b5e332e74826eb0fb6a01009c19e873ecc8d4eb35ed0637e3b6c80b5  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
+          echo "4ca228c8a344005a103956d567c9af86d7779ddb743a0d6209eef7b000f0b463  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -
       - name: Verify with apksigner
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" > /dev/null
           APKSIGNER=$ANDROID_HOME/build-tools/34.0.0/apksigner
-          $APKSIGNER verify --verbose gen-tv-os-latest-tv.apk | tee tv-verify.log
-          $APKSIGNER verify --verbose gen-tv-os-latest-phone.apk | tee phone-verify.log
+          $APKSIGNER verify --verbose apks/gen-tv-os-latest-tv.apk | tee tv-verify.log
+          $APKSIGNER verify --verbose apks/gen-tv-os-latest-phone.apk | tee phone-verify.log
           grep -q "Verified using APK Signature Scheme v2: true" tv-verify.log
           grep -q "Verified using APK Signature Scheme v2: true" phone-verify.log
           EXPECTED=ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8
-          for pair in "gen-tv-os-latest-tv.apk:tv-fp" "gen-tv-os-latest-phone.apk:phone-fp"; do
+          for pair in "apks/gen-tv-os-latest-tv.apk:tv-fp" "apks/gen-tv-os-latest-phone.apk:phone-fp"; do
             apk=${pair%%:*}; out=${pair##*:}
             $APKSIGNER verify --print-certs "$apk" | awk '/SHA-256 digest/{print tolower($NF)}' | head -1 > "$out"
             echo "$apk cert: $(cat $out)"
@@ -38,7 +39,9 @@ jobs:
           done
           echo "REAL-KEY SIGNATURES VERIFIED"
       - name: Publish to the latest release
-        run: gh release upload latest gen-tv-os-latest-tv.apk gen-tv-os-latest-phone.apk --clobber
+        run: |
+          cp apks/gen-tv-os-latest-tv.apk . ; cp apks/gen-tv-os-latest-phone.apk .
+          gh release upload latest gen-tv-os-latest-tv.apk gen-tv-os-latest-phone.apk --clobber
       - name: Return proof
         if: always()
         run: tools/return.sh signverify tv-verify.log phone-verify.log
