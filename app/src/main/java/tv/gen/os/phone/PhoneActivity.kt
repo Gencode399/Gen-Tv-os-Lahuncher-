@@ -49,6 +49,8 @@ class PhoneActivity : Activity() {
     private var player: PhonePlayer? = null
     private var playerReturn: (() -> Unit)? = null
     private var scan: PhoneScanView? = null
+    private var avatarCam: PhoneAvatarCamView? = null
+    private var cameraWant = ""
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
@@ -131,6 +133,9 @@ class PhoneActivity : Activity() {
         scan?.release()
         scan?.let { root.removeView(it) }
         scan = null
+        avatarCam?.release()
+        avatarCam?.let { root.removeView(it) }
+        avatarCam = null
         tabs?.let { root.removeView(it) }
         tabs = null
         list.visibility = View.VISIBLE
@@ -145,6 +150,8 @@ class PhoneActivity : Activity() {
         clear()
         screen = name
         addTabs()
+        // The TV's page transition, carried over: every screen arrives with the spring slide.
+        list.post { list.pageEnter() }
         body.post { changed() }
     }
 
@@ -256,11 +263,9 @@ class PhoneActivity : Activity() {
             setPadding(0, 16.dp(this@PhoneActivity), 0, 0)
         }
         advancedHead.addView(this.mobileText(s(R.string.phone_advanced), 19f, true))
-        advancedHead.addView(this.mobileText(if (advanced) "  −" else "  +", 22f, true).apply {
-            isClickable = true
-            contentDescription = s(R.string.phone_advanced)
-            setOnClickListener { advanced = !advanced; showTV() }
-        })
+        advancedHead.isClickable = true
+        advancedHead.contentDescription = s(R.string.phone_advanced)
+        advancedHead.setOnClickListener { advanced = !advanced; showTV() }
         body.addView(advancedHead)
         if (advanced) {
             button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
@@ -297,7 +302,7 @@ class PhoneActivity : Activity() {
         if (person != null) {
             PhonePerson.avatar(this, person, 160) { picture.setImageBitmap(it); changed() }
             chip.addView(picture, LinearLayout.LayoutParams(38.dp(this), 38.dp(this)))
-            chip.addView(mobileText(person.name, 15f, true).apply { setPadding(12.dp(this@PhoneActivity), 0, 0, 0) })
+            chip.addView(mobileText(person.name.ifEmpty { s(R.string.phone_person) }, 15f, true).apply { setPadding(12.dp(this@PhoneActivity), 0, 0, 0) })
         } else {
             chip.addView(mobileIcon(R.drawable.ic_user_circle_fill, 20))
             chip.addView(mobileText(s(R.string.phone_person), 14f, true).apply { setPadding(10.dp(this@PhoneActivity), 0, 0, 0) })
@@ -307,7 +312,7 @@ class PhoneActivity : Activity() {
 
     /** A TV page row with the saved person; tapping opens the account page. */
     private fun personCard(person: PhonePerson.Person) {
-        val row = mobileListItem(this, "", person.name, s(R.string.phone_person), ::changed) { showPerson() }
+        val row = mobileListItem(this, "", person.name.ifEmpty { s(R.string.phone_person) }, s(R.string.phone_person), ::changed) { showPerson() }
         val holder = FrameLayout(this)
         val picture = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -353,11 +358,14 @@ class PhoneActivity : Activity() {
         fun refresh() {
             PhonePerson.avatar(this@PhoneActivity, PhonePerson.Person(name.text.toString(), seed, color), 320) {
                 picture.setImageBitmap(it)
+                picture.popIn(0.9f)
                 changed()
             }
         }
         refresh()
         button(s(R.string.phone_person_new), R.drawable.ic_arrow_clockwise) { seed = PhonePerson.seed(); refresh() }
+        // The avatar can simply be born from the phone's camera: one picture, one person.
+        button(s(R.string.phone_person_camera), R.drawable.ic_image_fill) { openAvatarCam() }
         val chips = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -418,6 +426,17 @@ class PhoneActivity : Activity() {
         if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             showScan()
         } else {
+            cameraWant = "scan"
+            requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 47637)
+        }
+    }
+
+    /** The avatar camera: one picture becomes the person's identity. */
+    private fun openAvatarCam() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            showAvatarCam()
+        } else {
+            cameraWant = "avatar"
             requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 47637)
         }
     }
@@ -430,6 +449,7 @@ class PhoneActivity : Activity() {
         val v = PhoneScanView(this, glassScene, { code -> closeScan(code) }, { closeScan(null) })
         scan = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        v.post { v.pageEnter() }
         changed()
     }
 
@@ -472,6 +492,39 @@ class PhoneActivity : Activity() {
                 showTV()
             }
         }
+    }
+
+    /** The avatar camera page: preview, one shutter press, and the person is born. */
+    private fun showAvatarCam() {
+        navigation++
+        clear()
+        screen = "avatarcam"
+        list.visibility = View.GONE
+        val v = PhoneAvatarCamView(this, glassScene, { onAvatarCaptured(it) }, { closeAvatarCam() })
+        avatarCam = v
+        root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        v.post { v.pageEnter() }
+        changed()
+    }
+
+    private fun closeAvatarCam() {
+        avatarCam?.release()
+        avatarCam?.let { root.removeView(it) }
+        avatarCam = null
+        showTab(tab)
+    }
+
+    /** The captured picture seeds the person; the name and colour stay as they were. */
+    private fun onAvatarCaptured(seed: String) {
+        if (seed.isEmpty()) {
+            say(s(R.string.phone_avatar_failed))
+            showPerson()
+            return
+        }
+        val current = PhonePerson.load() ?: PhonePerson.Person("", seed, 4)
+        PhonePerson.save(PhonePerson.Person(current.name, seed, current.color))
+        say(s(R.string.phone_avatar_from_camera))
+        showPerson()
     }
 
     /** A TV page URL: the browser shows the TV's own install-and-pair page. */
@@ -945,6 +998,7 @@ class PhoneActivity : Activity() {
 
     private fun goBack() {
         when {
+            avatarCam != null -> closeAvatarCam()
             scan != null -> closeScan(null)
             player != null -> closePlayer()
             screen == "episodes" -> detailTitle?.let { showDetail(it, fetch = false) } ?: showTab(tab)
@@ -958,8 +1012,12 @@ class PhoneActivity : Activity() {
     override fun onBackPressed() = goBack()
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        if (requestCode == 47637 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) showScan()
-        else {
+        if (requestCode == 47637 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            when (cameraWant) {
+                "avatar" -> showAvatarCam()
+                else -> showScan()
+            }
+        } else {
             say(s(R.string.phone_scan_denied))
             showTab(tab)
         }

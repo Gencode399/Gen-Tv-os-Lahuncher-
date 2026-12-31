@@ -553,6 +553,11 @@
     <string name="phone_person_avatar">Avatar</string>
     <string name="phone_person_new">New avatar</string>
     <string name="phone_person_save">Save</string>
+    <string name="phone_person_camera">Create from camera</string>
+    <string name="phone_avatar_capture">Capture</string>
+    <string name="phone_avatar_hint">Take one picture; it quietly becomes your avatar. Nothing is uploaded.</string>
+    <string name="phone_avatar_from_camera">Your avatar was created from the camera</string>
+    <string name="phone_avatar_failed">The camera picture could not be used</string>
     <string name="phone_person_saved">Your account is saved</string>
     <string name="phone_person_hint">The avatar comes from the free Tapback generator; the name is stored only on this phone.</string>
     <string name="phone_scan">Scan TV code</string>
