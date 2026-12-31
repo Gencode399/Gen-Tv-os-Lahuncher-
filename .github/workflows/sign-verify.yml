@@ -34,8 +34,8 @@ jobs:
           echo "apksigner=$APKSIGNER"; test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose apks/gen-tv-os-latest-tv.apk 2>&1 | tee tv-verify.log
           "$APKSIGNER" verify --verbose apks/gen-tv-os-latest-phone.apk 2>&1 | tee phone-verify.log
-          grep -q "Verified using APK Signature Scheme v2: true" tv-verify.log
-          grep -q "Verified using APK Signature Scheme v2: true" phone-verify.log
+          grep -qE "Verified using v2 scheme \(APK Signature Scheme v2\): true" tv-verify.log
+          grep -qE "Verified using v2 scheme \(APK Signature Scheme v2\): true" phone-verify.log
           EXPECTED=ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8
           for pair in "apks/gen-tv-os-latest-tv.apk:tv-fp" "apks/gen-tv-os-latest-phone.apk:phone-fp"; do
             apk=${pair%%:*}; out=${pair##*:}
