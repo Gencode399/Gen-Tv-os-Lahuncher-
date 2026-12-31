@@ -20,8 +20,8 @@ jobs:
           git fetch --depth 1 origin "${{ github.event.inputs.commit }}"
           git checkout FETCH_HEAD -- apks/
           ls -la apks
-          echo "d069fe9fc112dd5f88596d004be9e595c53b3f628f4e01a4a9c2a80ba9a6deba  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
-          echo "58d00367e7a9019f38e9b546aff54a930cb751e24bc370aebaee808ebd2c559d  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -
+          echo "7dd5a27a48412f11434b149a3fab0398c3c592d979363314d0afe9d6eb8377e6  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
+          echo "f35f4391d3f4be125d040a5ce755891be189e459c8eecde4e30e5c1603250bb8  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -
       - name: Verify with apksigner
         run: |
           set -x
