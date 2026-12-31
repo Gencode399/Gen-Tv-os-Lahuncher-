@@ -442,6 +442,6 @@ fun mobileTabBar(
         gravity = Gravity.BOTTOM
     })
     // The chosen tab answers the way the TV answers a focus move: a small spring pop.
-    (row.getChildAt(selected) as? View)?.post { it.popIn(0.9f) }
+    (row.getChildAt(selected) as? View)?.also { picked -> picked.post { picked.popIn(0.9f) } }
     return root
 }

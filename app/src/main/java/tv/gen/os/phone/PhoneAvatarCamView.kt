@@ -9,12 +9,14 @@ import android.graphics.Paint
 import android.graphics.SurfaceTexture
 import android.hardware.Camera
 import android.view.Gravity
+import android.view.TextureView
 import android.widget.FrameLayout
 import android.widget.TextView
 import java.util.concurrent.Executors
 import tv.gen.os.R
 import tv.gen.os.core.Os
 import tv.gen.os.core.Ui
+import tv.gen.os.core.fill
 import tv.gen.os.glass.GlassPanel
 import tv.gen.os.glass.GlassScene
 
