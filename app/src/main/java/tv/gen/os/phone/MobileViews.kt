@@ -86,6 +86,28 @@ fun Context.mobileText(text: String, size: Float = 18f, bold: Boolean = false, d
         includeFontPadding = false
     }
 
+/** The TV's page transition, on a finger: a spring slide with a fade. */
+fun View.pageEnter() {
+    alpha = 0f
+    translationX = 44.dp(context).toFloat() * Ui.dir
+    Spring(0f, 0.5f, 0.95f) {
+        val t = it.coerceIn(0f, 1f)
+        alpha = t
+        translationX = (1 - t) * 44.dp(context) * Ui.dir
+    }.to(1f)
+}
+
+/** A small pop for things that appear or get chosen, the way the TV tiles answer focus. */
+fun View.popIn(from: Float = 0.86f) {
+    scaleX = from
+    scaleY = from
+    Spring(from, 0.6f, 0.9f) { value ->
+        val f = value.coerceIn(0f, 1.08f)
+        scaleX = from + (1f - from) * f
+        scaleY = scaleX
+    }.to(1f)
+}
+
 fun Context.mobileIcon(resource: Int, size: Int = 24, color: Int = 0xffffffff.toInt()): ImageView {
     val ctx = this
     return ImageView(ctx).apply {
@@ -419,5 +441,7 @@ fun mobileTabBar(
         bottomMargin = 12.dp(ctx)
         gravity = Gravity.BOTTOM
     })
+    // The chosen tab answers the way the TV answers a focus move: a small spring pop.
+    (row.getChildAt(selected) as? View)?.post { it.popIn(0.9f) }
     return root
 }

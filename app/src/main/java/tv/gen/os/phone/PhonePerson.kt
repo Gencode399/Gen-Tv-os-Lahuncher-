@@ -23,7 +23,8 @@ object PhonePerson {
         val o = runCatching { JSONObject(raw) }.getOrNull() ?: return null
         val name = o.optString("name").trim().take(40)
         val seed = o.optString("seed").trim().take(80)
-        if (name.isEmpty() || seed.isEmpty()) return null
+        // The name may still be empty: a person can be born from the camera before it is named.
+        if (seed.isEmpty()) return null
         return Person(name, seed, o.optInt("color", 4).coerceIn(colors.first, colors.last))
     }
 

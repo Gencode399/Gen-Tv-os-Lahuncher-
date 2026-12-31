@@ -234,19 +234,10 @@ jobs:
           GEN_BUILD: ${{ github.run_number }}
         run: |
           # Updates only install over a build signed with the same key, so never fall back to another one.
-          # The Actions secrets win; the owner's draft "Signing key vault" release is the fallback and
-          # stays invisible to everyone without repository write access.
-          if [ -n "$KEYSTORE" ]; then
-            printf '%s' "$KEYSTORE" > "$RUNNER_TEMP/gen.jks.b64"
-          else
-            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft) | .body' > "$RUNNER_TEMP/vault.bodies"
-            sed -n 's/^GEN_KEYSTORE_B64=//p' "$RUNNER_TEMP/vault.bodies" | tr -d '\n' > "$RUNNER_TEMP/gen.jks.b64"
-            sed -n 's/^GEN_KEYSTORE_PASSWORD=//p' "$RUNNER_TEMP/vault.bodies" | head -1 > "$RUNNER_TEMP/gen.pw"
-          fi
-          test -s "$RUNNER_TEMP/gen.jks.b64" || { echo "::error::GEN_KEYSTORE_BASE64 is not set. See README."; exit 1; }
-          [ -n "$GEN_KEYSTORE_PASSWORD" ] || GEN_KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/gen.pw" 2>/dev/null)
+          test -n "$KEYSTORE" || { echo "::error::GEN_KEYSTORE_BASE64 is not set. See README."; exit 1; }
           [ -n "$GEN_KEYSTORE_PASSWORD" ] || { echo "::error::GEN_KEYSTORE_PASSWORD is not set. See README."; exit 1; }
           export GEN_KEYSTORE=$RUNNER_TEMP/gen.jks GEN_VERSION=${GITHUB_REF_NAME#v}
+          printf '%s' "$KEYSTORE" > "$RUNNER_TEMP/gen.jks.b64"
           base64 -d "$RUNNER_TEMP/gen.jks.b64" > "$GEN_KEYSTORE"
           # Failing loudly here beats failing inside a twenty-minute Gradle build.
           openssl pkcs12 -in "$GEN_KEYSTORE" -passin "pass:$GEN_KEYSTORE_PASSWORD" -noout || { echo "::error::Keystore and password do not match."; exit 1; }
