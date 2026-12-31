@@ -24,16 +24,22 @@ jobs:
           echo "4ca228c8a344005a103956d567c9af86d7779ddb743a0d6209eef7b000f0b463  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -
       - name: Verify with apksigner
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" > /dev/null
-          APKSIGNER=$ANDROID_HOME/build-tools/34.0.0/apksigner
-          $APKSIGNER verify --verbose apks/gen-tv-os-latest-tv.apk | tee tv-verify.log
-          $APKSIGNER verify --verbose apks/gen-tv-os-latest-phone.apk | tee phone-verify.log
+          set -x
+          ls "$ANDROID_HOME/build-tools" || true
+          APKSIGNER=$(ls -t "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | head -1)
+          if [ -z "$APKSIGNER" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" > /dev/null
+            APKSIGNER=$(ls -t "$ANDROID_HOME"/build-tools/*/apksigner | head -1)
+          fi
+          echo "apksigner=$APKSIGNER"; test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose apks/gen-tv-os-latest-tv.apk 2>&1 | tee tv-verify.log
+          "$APKSIGNER" verify --verbose apks/gen-tv-os-latest-phone.apk 2>&1 | tee phone-verify.log
           grep -q "Verified using APK Signature Scheme v2: true" tv-verify.log
           grep -q "Verified using APK Signature Scheme v2: true" phone-verify.log
           EXPECTED=ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8
           for pair in "apks/gen-tv-os-latest-tv.apk:tv-fp" "apks/gen-tv-os-latest-phone.apk:phone-fp"; do
             apk=${pair%%:*}; out=${pair##*:}
-            $APKSIGNER verify --print-certs "$apk" | awk '/SHA-256 digest/{print tolower($NF)}' | head -1 > "$out"
+            "$APKSIGNER" verify --print-certs "$apk" | awk '/SHA-256 digest/{print tolower($NF)}' | head -1 > "$out"
             echo "$apk cert: $(cat $out)"
             [ "$(cat $out)" = "$EXPECTED" ] || { echo "::error::$apk is not signed with the real key"; exit 1; }
           done
