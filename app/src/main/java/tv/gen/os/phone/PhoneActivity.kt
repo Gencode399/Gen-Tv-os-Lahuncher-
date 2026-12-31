@@ -2,12 +2,15 @@ package tv.gen.os.phone
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -33,7 +36,7 @@ import java.io.IOException
 class PhoneActivity : Activity() {
     private enum class Tab(val label: Int, val icon: Int) {
         HOME(R.string.phone_home_title, R.drawable.ic_house_simple_fill),
-        GEN(R.string.phone_tab_gen_tv, R.drawable.ic_television_simple_fill),
+        TV(R.string.phone_tab_tv, R.drawable.ic_television_simple_fill),
         LIBRARY(R.string.phone_tab_library, R.drawable.ic_film_slate_fill),
         SEARCH(R.string.search, R.drawable.ic_magnifying_glass_bold),
     }
@@ -45,9 +48,11 @@ class PhoneActivity : Activity() {
     private var tabs: FrameLayout? = null
     private var player: PhonePlayer? = null
     private var playerReturn: (() -> Unit)? = null
+    private var scan: PhoneScanView? = null
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
+    private var advanced: Boolean = false
 
     private var tab = Tab.HOME
     private var screen = "home"
@@ -88,7 +93,7 @@ class PhoneActivity : Activity() {
     private fun ready(tries: Int) {
         if (destroyed) return
         if (Os.booted) {
-            showTab(Tab.HOME)
+            arrive()
             return
         }
         if (tries >= 40) {
@@ -97,6 +102,18 @@ class PhoneActivity : Activity() {
             return
         }
         Os.main.postDelayed({ ready(tries + 1) }, 250)
+    }
+
+    /** First landing: the TV's pairing link, when the QR page or the scanner sent one. */
+    private fun arrive() {
+        val deep = intent?.data?.toString().orEmpty()
+        if (deep.startsWith("gentv://pair?")) {
+            tab = Tab.TV
+            showTV()
+            pairFromCode(deep)
+        } else {
+            showTab(Tab.HOME)
+        }
     }
 
     private fun changed() {
@@ -111,6 +128,9 @@ class PhoneActivity : Activity() {
         playerReturn = null
         player?.release()
         player = null
+        scan?.release()
+        root.removeView(scan?.view)
+        scan = null
         tabs?.let { root.removeView(it) }
         tabs = null
         list.visibility = View.VISIBLE
@@ -177,7 +197,7 @@ class PhoneActivity : Activity() {
         detailTitle = null
         when (next) {
             Tab.HOME -> showHome()
-            Tab.GEN -> showGen()
+            Tab.TV -> showTV()
             Tab.LIBRARY -> showLibrary()
             Tab.SEARCH -> showSearch()
         }
@@ -186,6 +206,7 @@ class PhoneActivity : Activity() {
     private fun showHome() {
         begin("home")
         brand()
+        personChip()
         heading(s(R.string.phone_home_title), s(R.string.phone_home_subtitle))
         val featured = titles.firstOrNull { it.background.isNotEmpty() } ?: titles.firstOrNull()
         if (featured != null) addHero(featured, { playTitle(featured) }, { showDetail(featured) })
@@ -207,27 +228,258 @@ class PhoneActivity : Activity() {
         ensureLibrary()
     }
 
-    private fun showGen() {
-        begin("gen")
-        heading(s(R.string.phone_tab_gen_tv), s(R.string.phone_home_subtitle))
-        val featured = titles.firstOrNull { it.background.isNotEmpty() } ?: titles.firstOrNull()
-        if (featured != null) addHero(featured, { playTitle(featured) }, { showDetail(featured) })
-        card(s(R.string.cinema), s(R.string.phone_cinema_subtitle))
-        button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
-        button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
-
+    /** The TV page: connection status, three plain actions, everything else under Advanced. */
+    private fun showTV() {
+        begin("tv")
+        heading(s(R.string.phone_tab_tv), s(R.string.phone_home_subtitle))
         val target = PhoneLink.tv
-        card(s(R.string.phone_tv), target?.let { "${it.name}\n${it.host}:${it.port}" } ?: s(R.string.phone_no_tv))
+        card(
+            s(R.string.phone_tv),
+            if (target != null) {
+                s(R.string.phone_paired_with, target.name) + "\n" + s(R.string.phone_status_connected) + " · " + target.host + ":" + target.port
+            } else s(R.string.phone_status_not_connected),
+        )
+        // The person: create once, tap to edit. The avatar comes from the Tapback generator.
+        val person = PhonePerson.load()
+        if (person == null) {
+            button(s(R.string.phone_person), R.drawable.ic_user_circle_fill) { showPerson() }
+        } else personCard(person)
         button(if (target == null) s(R.string.phone_find_tv) else s(R.string.phone_refresh), R.drawable.ic_wifi_high_bold) { findTV() }
-        button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
-        button(s(R.string.phone_finish_setup)) { openOnTv("access") }
-        button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
-        button(s(R.string.phone_adb_setup), R.drawable.ic_keyboard_fill) { showAdb() }
-        card(s(R.string.phone_privacy), s(R.string.phone_privacy_note))
-        card(s(R.string.phone_account_sync), s(R.string.phone_library_sync_note))
-        button(s(R.string.phone_account_sync), R.drawable.ic_arrow_clockwise) { syncAccounts() }
-        card(s(R.string.phone_accounts_linked, Accounts.all.count { it.linked }, Accounts.all.size), s(R.string.phone_library_sync_note))
+        button(s(R.string.phone_scan), R.drawable.ic_magnifying_glass_bold, primary = true) { openScan() }
+        if (target != null) {
+            button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
+            button(s(R.string.phone_finish_setup)) { openOnTv("access") }
+        }
+        val advancedHead = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 16.dp(this@PhoneActivity), 0, 0)
+        }
+        advancedHead.addView(this.mobileText(s(R.string.phone_advanced), 19f, true))
+        advancedHead.addView(this.mobileText(if (advanced) "  −" else "  +", 22f, true).apply {
+            isClickable = true
+            contentDescription = s(R.string.phone_advanced)
+            setOnClickListener { advanced = !advanced; showTV() }
+        })
+        body.addView(advancedHead)
+        if (advanced) {
+            button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
+            button(s(R.string.phone_adb_setup), R.drawable.ic_keyboard_fill) { showAdb() }
+            button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
+        }
         ensureLibrary()
+    }
+
+    /** A small header row with the person's avatar and name; tapping it opens the account page. */
+    private fun personChip() {
+        val person = PhonePerson.load()
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 99f
+                setColor(0x24ffffff)
+            }
+            isClickable = true
+            isFocusable = true
+            contentDescription = s(R.string.phone_person)
+            setPadding(10.dp(this@PhoneActivity), 6.dp(this@PhoneActivity), 16.dp(this@PhoneActivity), 6.dp(this@PhoneActivity))
+            setOnClickListener { showPerson() }
+        }
+        val picture = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 99f
+                setColor(0xff2a2d33.toInt())
+            }
+            clipToOutline = true
+        }
+        if (person != null) {
+            PhonePerson.avatar(this, person, 160) { picture.setImageBitmap(it); changed() }
+            chip.addView(picture, LinearLayout.LayoutParams(38.dp(this), 38.dp(this)))
+            chip.addView(mobileText(person.name, 15f, true).apply { setPadding(12.dp(this@PhoneActivity), 0, 0, 0) })
+        } else {
+            chip.addView(mobileIcon(R.drawable.ic_user_circle_fill, 20))
+            chip.addView(mobileText(s(R.string.phone_person), 14f, true).apply { setPadding(10.dp(this@PhoneActivity), 0, 0, 0) })
+        }
+        body.addView(chip, LinearLayout.LayoutParams(-2, -2).apply { topMargin = 4.dp(this@PhoneActivity) })
+    }
+
+    /** A TV page row with the saved person; tapping opens the account page. */
+    private fun personCard(person: PhonePerson.Person) {
+        val row = mobileListItem(this, "", person.name, s(R.string.phone_person), ::changed) { showPerson() }
+        val holder = FrameLayout(this)
+        val picture = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 99f
+                setColor(0xff2a2d33.toInt())
+            }
+            clipToOutline = true
+        }
+        PhonePerson.avatar(this, person, 160) { picture.setImageBitmap(it); changed() }
+        holder.addView(picture, FrameLayout.LayoutParams(68.dp(this), 68.dp(this)))
+        holder.background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = 99f }
+        (row.getChildAt(0) as? LinearLayout)?.let { group ->
+            group.removeViewAt(0)
+            group.addView(holder, 0, LinearLayout.LayoutParams(68.dp(this), 68.dp(this)))
+        }
+        row.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp(this@PhoneActivity) }
+        body.addView(row)
+    }
+
+    /** Create the phone's person: Tapback avatar, name, and the scan section to reach the TV. */
+    private fun showPerson() {
+        begin("person")
+        back()
+        heading(s(R.string.phone_person), s(R.string.phone_person_hint))
+        val current = PhonePerson.load() ?: PhonePerson.Person("", PhonePerson.seed(), 4)
+        var seed = current.seed
+        var color = current.color
+        val name = mobileInput(this, s(R.string.phone_person_name), current.name)
+        body.addView(name)
+        val picture = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 999f
+                setColor(0xff2a2d33.toInt())
+                setStroke(2.dp(this@PhoneActivity), 0x55ffffff)
+            }
+            clipToOutline = true
+        }
+        val box = FrameLayout(this)
+        box.addView(picture, FrameLayout.LayoutParams(148.dp(this), 148.dp(this)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+        body.addView(box, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 14.dp(this@PhoneActivity) })
+        fun refresh() {
+            PhonePerson.avatar(this@PhoneActivity, PhonePerson.Person(name.text.toString(), seed, color), 320) {
+                picture.setImageBitmap(it)
+                changed()
+            }
+        }
+        refresh()
+        button(s(R.string.phone_person_new), R.drawable.ic_arrow_clockwise, wide = false) { seed = PhonePerson.seed(); refresh() }
+        val chips = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val chipViews = ArrayList<View>()
+        PhonePerson.colors.forEach { index ->
+            val chip = View(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(tapbackChip(index))
+                }
+                isClickable = true
+                isFocusable = true
+                contentDescription = "${s(R.string.phone_person_avatar)} $index"
+                setOnClickListener {
+                    color = index
+                    refresh()
+                    chipViews.forEachIndexed { position, view ->
+                        (view.background as? android.graphics.drawable.GradientDrawable)?.setStroke(
+                            if (position + 1 == color) 4.dp(this@PhoneActivity) else 1.dp(this@PhoneActivity),
+                            if (position + 1 == color) -1 else 0x66ffffff,
+                        )
+                    }
+                }
+            }
+            chipViews.add(chip)
+            row.addView(chip, LinearLayout.LayoutParams(30.dp(this), 30.dp(this)).apply { rightMargin = 10.dp(this@PhoneActivity) })
+        }
+        chips.addView(row, FrameLayout.LayoutParams(-2, -2))
+        body.addView(chips, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12.dp(this@PhoneActivity) })
+        button(s(R.string.phone_person_save), null, primary = true) {
+            val chosen = name.text.toString().trim().take(40)
+            if (chosen.isEmpty()) {
+                say(s(R.string.phone_person_name))
+                return@button
+            }
+            PhonePerson.save(PhonePerson.Person(chosen, seed, color))
+            say(s(R.string.phone_person_saved))
+            showTab(tab)
+        }
+        // The scan section: one special place to reach the TV, right where the person is made.
+        val scanCard = mobileCard(this, s(R.string.phone_scan), s(R.string.phone_scan_note), scene = glassScene)
+        scanCard.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16.dp(this@PhoneActivity) }
+        body.addView(scanCard)
+        button(s(R.string.phone_scan), R.drawable.ic_magnifying_glass_bold, primary = true) { openScan() }
+    }
+
+    /** A readable chip colour per Tapback palette slot. */
+    private fun tapbackChip(color: Int): Int = when (color) {
+        1 -> 0xffc7d0d8.toInt(); 2 -> 0xff9da9c0.toInt(); 3 -> 0xff7c9de0.toInt(); 4 -> 0xff5c7cd9.toInt()
+        5 -> 0xff75c9f2.toInt(); 6 -> 0xff63c3a6.toInt(); 7 -> 0xff87c96f.toInt(); 8 -> 0xffe0c763.toInt()
+        9 -> 0xffe0a063.toInt(); 10 -> 0xffe07c63.toInt(); 11 -> 0xffd96c8f.toInt(); else -> 0xffa87cd9.toInt()
+    }
+
+    /** The camera page: read the TV's QR code, or fall back to typing the address. */
+    private fun openScan() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            showScan()
+        } else {
+            requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 47637)
+        }
+    }
+
+    private fun showScan() {
+        navigation++
+        clear()
+        screen = "scan"
+        list.visibility = View.GONE
+        val v = PhoneScanView(this, glassScene, { code -> closeScan(code) }, { closeScan(null) })
+        scan = v
+        root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        changed()
+    }
+
+    private fun closeScan(code: String?) {
+        val answer = code
+        scan?.release()
+        root.removeView(scan?.view)
+        scan = null
+        when {
+            answer == null -> showTab(tab)
+            answer.startsWith("gentv://pair?") -> pairFromCode(answer)
+            answer.startsWith("http://") || answer.startsWith("https://") -> openCodePage(answer)
+            else -> {
+                say(s(R.string.phone_scan_bad))
+                showTab(tab)
+            }
+        }
+    }
+
+    /** gentv://pair?host=…&port=…&key=…&name=… — the TV hands the phone its whole identity. */
+    private fun pairFromCode(uri: String) {
+        val q = android.net.Uri.parse(uri)
+        val host = q.getQueryParameter("host").orEmpty()
+        val port = q.getQueryParameter("port")?.toIntOrNull() ?: 0
+        val key = q.getQueryParameter("key").orEmpty()
+        val name = q.getQueryParameter("name").orEmpty().ifEmpty { "Gen TV" }
+        val target = runCatching { PhoneLink.connect(host, port, key, name) }.getOrNull()
+        if (target == null) {
+            say(s(R.string.phone_scan_bad))
+            showTab(tab)
+            return
+        }
+        say(s(R.string.phone_pairing))
+        val at = navigation
+        Os.async({ PhoneLink.request(target, "GET", "/gen/status") }) { result ->
+            if (destroyed || navigation != at) return@async
+            result.onSuccess { showTV(); say(s(R.string.phone_connected_success)) }
+            result.onFailure {
+                say(it.message ?: s(R.string.phone_connection_failed))
+                showTV()
+            }
+        }
+    }
+
+    /** A TV page URL: the browser shows the TV's own install-and-pair page. */
+    private fun openCodePage(url: String) {
+        say(s(R.string.phone_scan_page))
+        runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+            .onFailure { say(s(R.string.phone_scan_bad)) }
+        showTab(tab)
     }
 
     private fun showLibrary() {
@@ -392,7 +644,7 @@ class PhoneActivity : Activity() {
         .put("name", name)
         .put("description", description))
 
-    private val mediaScreens = setOf("home", "gen", "library", "search")
+    private val mediaScreens = setOf("home", "tv", "library", "search")
 
     private fun ensureLibrary() {
         if (!catalogsLoaded && !loadingLibrary) loadLibrary()
@@ -480,7 +732,7 @@ class PhoneActivity : Activity() {
         Os.async({ PhoneLink.discover() }) { result ->
             if (destroyed) return@async
             result.onSuccess {
-                if (navigation == at && screen == "gen") showGen()
+                if (navigation == at && screen == "tv") showTV()
                 say(s(R.string.phone_connected, it.name, it.host, it.port))
             }
             result.onFailure { say(it.message ?: s(R.string.phone_tv_not_found)) }
@@ -693,16 +945,36 @@ class PhoneActivity : Activity() {
 
     private fun goBack() {
         when {
+            scan != null -> closeScan(null)
             player != null -> closePlayer()
             screen == "episodes" -> detailTitle?.let { showDetail(it, fetch = false) } ?: showTab(tab)
             screen == "detail" -> showTab(tab)
-            screen in setOf("direct", "connect", "remote", "adb", "results", "error") -> showTab(tab)
+            screen in setOf("direct", "connect", "remote", "adb", "results", "error", "person") -> showTab(tab)
             tab != Tab.HOME -> showHome()
             else -> super.onBackPressed()
         }
     }
 
     override fun onBackPressed() = goBack()
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        if (requestCode == 47637 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) showScan()
+        else {
+            say(s(R.string.phone_scan_denied))
+            showTab(tab)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val deep = intent?.data?.toString().orEmpty()
+        if (Os.booted && !destroyed && deep.startsWith("gentv://pair?")) {
+            tab = Tab.TV
+            showTV()
+            pairFromCode(deep)
+        }
+    }
 
     override fun onResume() {
         super.onResume()

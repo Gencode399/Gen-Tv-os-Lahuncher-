@@ -118,6 +118,11 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" > /dev/null
           PATH=$ANDROID_HOME/platform-tools:$ANDROID_HOME/build-tools/34.0.0:$PATH tools/tour.sh app-tv-debug.apk shots app-tv-release.apk > tour.log 2>&1
+      # The user's complaint in its own words: the release APK's store on the TV.
+      - name: Release store
+        if: ${{ !cancelled() && matrix.api == 34 }}
+        timeout-minutes: 8
+        run: tools/release_smoke.sh app-tv-release.apk release-smoke.log
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: "screens-${{ matrix.api }}", path: shots }
@@ -134,7 +139,7 @@ jobs:
               except OSError as e: print(f, e)" || true
           rm -f shots/*.png shots/*.mp4
           { free -m; pgrep -af qemu; sudo dmesg | tail -40; } > host.log 2>&1 || true
-          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log servers.log
+          tools/return.sh tour${{ matrix.api }} tour.log shots emulator.log setup.log host.log servers.log release-smoke.log
 
   # The same app under a finger, on a phone and with the shape of a tablet.
   touch:

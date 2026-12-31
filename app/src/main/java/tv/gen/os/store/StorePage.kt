@@ -53,6 +53,7 @@ class StorePage(stage: Stage, private val openPackage: String = "") : Page(stage
     private var generation = 0
     private var loading = false
     private var failed = false
+    private var lastError: String? = null
     private var openedLinked = false
 
     private val discoverButton = categoryButton("discover", R.string.store_discover)
@@ -148,6 +149,7 @@ class StorePage(stage: Stage, private val openPackage: String = "") : Page(stage
         val wantedCategory = category
         loading = true
         failed = false
+        lastError = null
         status.text = context.getString(R.string.store_loading)
         build()
         Os.async({ GenStore.search(context, wantedQuery, wantedCategory, force = force) }) { result ->
@@ -163,6 +165,7 @@ class StorePage(stage: Stage, private val openPackage: String = "") : Page(stage
             }
             result.onFailure { error ->
                 failed = true
+                lastError = error.message?.take(160) ?: error.javaClass.simpleName
                 Log.w("GenStore", "catalog failed", error)
                 status.text = context.getString(R.string.store_error)
             }
@@ -221,7 +224,14 @@ class StorePage(stage: Stage, private val openPackage: String = "") : Page(stage
             list.row(row, 168, 14)
         }
         if (visible.isEmpty() && !loading) {
-            list.header(context.getString(if (category == "purchased") R.string.store_purchased_empty else R.string.store_empty))
+            if (failed) {
+                list.header(context.getString(R.string.store_error))
+                // A real reason and one plain action beat a dead end: the walk and the store
+                // both stay honest about what failed and how to try again.
+                status.text = context.getString(R.string.store_error_cause, lastError ?: context.getString(R.string.store_error))
+                val retry = PillRow(context, context.getString(R.string.store_retry)) { reload(force = true) }
+                list.row(retry, 74, 14)
+            } else list.header(context.getString(if (category == "purchased") R.string.store_purchased_empty else R.string.store_empty))
             val hint = context.label(context.getString(R.string.store_empty_hint), 25, 500, white(0.65f)).apply {
                 setPadding(30.ui, 24.ui, 30.ui, 30.ui)
             }
