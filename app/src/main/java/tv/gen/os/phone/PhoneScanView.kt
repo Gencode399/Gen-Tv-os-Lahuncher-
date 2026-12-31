@@ -96,7 +96,7 @@ class PhoneScanView(
             c.setParameters(p)
             camera = c
             val holder = getChildAt(0) as TextureView
-            if (holder.isAvailable) attach(c, holder.surfaceTexture, size.width, size.height)
+            holder.surfaceTexture?.let { attach(c, it, size.width, size.height) }
         } catch (e: Exception) {
             releaseCamera()
             onUnavailable()
@@ -144,7 +144,7 @@ class PhoneScanView(
         try {
             val source = PlanarYUVLuminanceSource(data, w, h, 0, 0, w, h, false)
             code = try {
-                reader.decode(BinaryBitmap(HybridBinarizer(source.rotate())))
+                reader.decode(BinaryBitmap(HybridBinarizer(source.rotateCounterClockwise())))
             } catch (_: NotFoundException) {
                 reader.reset()
                 reader.decode(BinaryBitmap(HybridBinarizer(source)))

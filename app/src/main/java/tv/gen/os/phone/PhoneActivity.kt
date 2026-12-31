@@ -129,7 +129,7 @@ class PhoneActivity : Activity() {
         player?.release()
         player = null
         scan?.release()
-        root.removeView(scan?.view)
+        scan?.let { root.removeView(it) }
         scan = null
         tabs?.let { root.removeView(it) }
         tabs = null
@@ -357,7 +357,7 @@ class PhoneActivity : Activity() {
             }
         }
         refresh()
-        button(s(R.string.phone_person_new), R.drawable.ic_arrow_clockwise, wide = false) { seed = PhonePerson.seed(); refresh() }
+        button(s(R.string.phone_person_new), R.drawable.ic_arrow_clockwise) { seed = PhonePerson.seed(); refresh() }
         val chips = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -436,7 +436,7 @@ class PhoneActivity : Activity() {
     private fun closeScan(code: String?) {
         val answer = code
         scan?.release()
-        root.removeView(scan?.view)
+        scan?.let { root.removeView(it) }
         scan = null
         when {
             answer == null -> showTab(tab)
