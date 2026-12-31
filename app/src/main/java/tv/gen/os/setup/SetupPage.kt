@@ -170,16 +170,29 @@ class SetupPage(stage: Stage) : Page(stage) {
         content.place(list, 640, 400, 640, 680)
     }
 
-    /** Profile name, from the phone or with the remote. */
+    /** Profile name, from the phone or with the remote. The QR page also installs the phone app. */
     private fun person() {
         title(R.string.setup_phone, R.string.setup_phone_note)
+        // One scan gives the phone everything: the name form, the companion APK download and a
+        // tap-to-pair deep link, so nothing has to be typed on the phone.
+        val version = tv.gen.os.BuildConfig.VERSION_NAME
+        val apk = "https://github.com/Gencode399/Gen-Tv-os-Lahuncher-/releases/download/v$version/gen-tv-os-phone-$version.apk"
+        val deep = tv.gen.os.system.CompanionService.link()?.let { l ->
+            "gentv://pair?host=" + java.net.URLEncoder.encode(l.optString("host"), "UTF-8") +
+                "&port=" + l.optInt("port") +
+                "&key=" + java.net.URLEncoder.encode(l.optString("token"), "UTF-8") +
+                "&name=" + java.net.URLEncoder.encode(l.optString("name", "Gen TV"), "UTF-8")
+        }
         val s = PairServer(
             context.getString(R.string.setup_title),
             listOf(PairServer.Field("name", context.getString(R.string.profile_name), ""), PairServer.Field("tv", context.getString(R.string.device_name), "Gen TV")),
-        ) { form ->
-            form["tv"]?.trim()?.take(40)?.takeIf { it.isNotEmpty() }?.let { Os.store[Prefs.deviceName] = it }
-            named(form["name"].orEmpty())
-        }
+            { form ->
+                form["tv"]?.trim()?.take(40)?.takeIf { it.isNotEmpty() }?.let { Os.store[Prefs.deviceName] = it }
+                named(form["name"].orEmpty())
+            },
+            apk,
+            deep,
+        )
         val url = s.start()
         if (url != null) {
             server = s

@@ -64,6 +64,10 @@ public final class PairServer {
     private final String title;
     private final List<Field> fields;
     private final Listener listener;
+    /** Where the phone companion APK lives on the internet, shown as a download button. */
+    private final String apkUrl;
+    /** A gentv:// deep link that pairs the installed phone app without typing anything. */
+    private final String linkUrl;
     private final String path;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService workers = Executors.newFixedThreadPool(3);
@@ -71,9 +75,15 @@ public final class PairServer {
     private boolean submitted;
 
     public PairServer(String title, List<Field> fields, Listener listener) {
+        this(title, fields, listener, null, null);
+    }
+
+    public PairServer(String title, List<Field> fields, Listener listener, String apkUrl, String linkUrl) {
         this.title = title;
         this.fields = fields;
         this.listener = listener;
+        this.apkUrl = apkUrl;
+        this.linkUrl = linkUrl;
         byte[] token = new byte[9];
         new SecureRandom().nextBytes(token);
         path = "/" + Base64.encodeToString(token, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP);
@@ -229,12 +239,15 @@ public final class PairServer {
     private String page(boolean sent) {
         StringBuilder s = new StringBuilder();
         s.append("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Gen TV OS</title><style>")
-                .append("body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b2027;color:#fff;font:17px/1.45 system-ui,sans-serif}")
-                .append("form{box-sizing:border-box;width:min(92vw,420px);padding:28px;border-radius:32px;background:#ffffff1a;border:1px solid #ffffff40}")
+                .append("body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 90% at 20% 0,#12343d 0%,#0b2027 45%,#081419 100%);color:#fff;font:17px/1.45 system-ui,sans-serif;padding:24px 0}")
+                .append("form{box-sizing:border-box;width:min(92vw,420px);padding:28px;border-radius:32px;background:#ffffff1a;border:1px solid #ffffff40;box-shadow:0 24px 60px #00000055}")
                 .append("h1{font-size:24px;margin:0 0 20px}label{display:block;margin:0 0 16px;color:#ffffffb3}")
                 .append("input{box-sizing:border-box;width:100%;margin-top:6px;padding:15px 18px;border-radius:18px;border:0;background:#ffffff26;color:#fff;font:inherit}")
-                .append("button{width:100%;padding:16px;border:0;border-radius:99px;background:#fff;color:#0b0c0e;font:600 17px system-ui}")
-                .append("input:focus-visible,button:focus-visible{outline:3px solid #7fdcea}</style><form method=post><h1>")
+                .append("button{width:100%;padding:16px;border:0;border-radius:99px;background:#fff;color:#0b0c0e;font:600 17px system-ui;cursor:pointer}")
+                .append(".act{display:block;text-align:center;margin-top:10px;padding:15px 18px;border-radius:99px;border:1px solid #ffffff55;color:#fff;text-decoration:none;font:600 15px system-ui}")
+                .append(".act.main{background:#75c9f2;border-color:#75c9f2;color:#0b0c0e}")
+                .append(".note{margin:18px 0 0;font-size:13px;color:#ffffff8c;text-align:center}")
+                .append("input:focus-visible,button:focus-visible,.act:focus-visible{outline:3px solid #7fdcea}</style><form method=post><h1>")
                 .append(escape(title)).append("</h1>");
         if (sent) {
             s.append("<p style='font-size:44px;margin:0'>&#10003;</p>");
@@ -245,6 +258,14 @@ public final class PairServer {
                         .append("' value='").append(escape(f.value)).append("'></label>");
             }
             s.append("<button>OK</button>");
+        }
+        // The phone companion is one tap away: scan this page, download, open, and the app pairs itself.
+        if (apkUrl != null && !apkUrl.isEmpty()) {
+            s.append("<a class='act main' href='").append(escape(apkUrl)).append("'>Telefon uygulamasını indir · Download the phone app</a>");
+        }
+        if (linkUrl != null && !linkUrl.isEmpty()) {
+            s.append("<a class='act' href='").append(escape(linkUrl)).append("'>Uygulamada aç · Open in the Gen app</a>");
+            s.append("<p class='note'>Uygulama kuruluysa buraya dokunmak TV'ye bağlar.</p>");
         }
         return s.append("</form>").toString();
     }

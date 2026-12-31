@@ -232,6 +232,19 @@ object CompanionService {
             .put("memory", runCatching { Boost.memory().first }.getOrDefault(0L))
     }
 
+    /**
+     * Everything a phone needs to pair from a QR code on this TV, or null while the local
+     * network is unavailable. Starts the token-protected HTTP listener on demand; this is the
+     * owner scanning their own TV's screen, the same trust as the discovery prompt.
+     */
+    @JvmStatic
+    fun link(): JSONObject? {
+        val port = startHttp()
+        val host = localAddress()?.hostAddress ?: return null
+        if (port < 0 || token.isEmpty()) return null
+        return JSONObject().put("host", host).put("port", port).put("token", token).put("name", name())
+    }
+
     private fun open(body: JSONObject): JSONObject {
         val destination = body.optString("destination")
         require(destination in setOf("home", "cinema", "store", "settings", "control", "search", "profiles", "access")) { "destination" }

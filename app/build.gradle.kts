@@ -49,7 +49,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
+            // The release job signs with the real key; without it (local or smoke builds)
+            // the debug key keeps the APK installable instead of unsigned.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     buildFeatures {
@@ -67,6 +69,8 @@ android {
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // In-app QR scanning of the TV pairing code (decoding only; the camera is platform code).
+    implementation("com.google.zxing:core:3.5.3")
     // Streaming index-v2 parser; unlike android.util.JsonReader it is also real in local JVM tests.
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.recyclerview:recyclerview:1.4.0")

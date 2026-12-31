@@ -52,8 +52,9 @@ class HomeActivity : Activity() {
         setContentView(stage)
         val setupDone = Os.store[Prefs.setupDone]
         if (setupDone) stage.openHome() else stage.push(SetupPage(stage))
-        // A discovery request must still be answerable during first-run setup.
-        if (setupDone || intent?.getStringExtra(GO)?.startsWith("companion:") == true) route(intent)
+        // A discovery request must still be answerable during first-run setup; the store may be
+        // browsed before setup too (the release smoke counts on it, and so does a curious owner).
+        if (setupDone || intent?.getStringExtra(GO) == "store" || intent?.getStringExtra(GO)?.startsWith("companion:") == true) route(intent)
         registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON))
     }
 
