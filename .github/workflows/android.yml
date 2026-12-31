@@ -62,6 +62,9 @@ jobs:
         run: |
           tools/return.sh apk app/build/outputs/apk/tv/debug/app-tv-debug.apk
           tools/return.sh phone-apk app/build/outputs/apk/phone/debug/app-phone-debug.apk
+          # Release builds travel home too (test-signed here), so an owner can re-sign them with the real key.
+          tools/return.sh tv-release app/build/outputs/apk/tv/release/app-tv-release.apk
+          tools/return.sh phone-release app/build/outputs/apk/phone/release/app-phone-release.apk
       - name: Upload debug APK release
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
         env:
