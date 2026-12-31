@@ -20,7 +20,7 @@ import xml.etree.ElementTree as X
 mode = sys.argv[2]
 names = {
     'home': ('Home', 'Ana Sayfa'),
-    'gen': ('Gen TV',),
+    'gen': ('Gen TV', 'TV', 'Televizyon'),
     'library': ('Library', 'Kütüphane'),
     'search': ('Search', 'Ara'),
     'direct': ('Add a stream', 'Video ekle'),
@@ -29,6 +29,8 @@ names = {
     'url': ('Film or HLS/DASH address', 'Film veya HLS/DASH adresi'),
     'play': ('Play', 'Oynat'),
     'rewind': ('Rewind 10 seconds', '10 saniye geri'),
+    'person': ('Your account', 'Hesabın'),
+    'scan': ('Scan TV code', 'TV kodunu tara'),
 }[mode]
 for node in X.parse(sys.argv[1]).iter('node'):
     values = (node.get('text'), node.get('content-desc'))
@@ -77,12 +79,26 @@ if [ "$ok" -ne 0 ]; then
   exit 1
 fi
 
-# The dock stays visible while each page is opened.
+# The dock stays visible while each page is opened. The TV tab is the calm one:
+# status, three plain actions, and the scan button that opens the camera code reader.
 tap gen || exit 1
 sleep 3
-dump || { echo 'MISSING: Gen TV hierarchy'; exit 1; }
-grep -q 'Gen Cinema' "$OUT/phone.xml" || { echo 'MISSING: Gen Cinema page'; exit 1; }
+dump || { echo 'MISSING: TV hierarchy'; exit 1; }
+grep -q 'Scan TV code' "$OUT/phone.xml" || { echo 'MISSING: scan TV code action'; exit 1; }
 adb exec-out screencap -p > "$OUT/gen.png"
+
+# The person page: the Tapback avatar account with its own scan section.
+tap person || exit 1
+sleep 3
+dump || { echo 'MISSING: person hierarchy'; exit 1; }
+grep -q 'Your name' "$OUT/phone.xml" || { echo 'MISSING: person name field'; exit 1; }
+grep -q 'Scan TV code' "$OUT/phone.xml" || { echo 'MISSING: person scan section'; exit 1; }
+grep -q 'New avatar' "$OUT/phone.xml" || { echo 'MISSING: person avatar action'; exit 1; }
+adb exec-out screencap -p > "$OUT/person.png"
+tap back || exit 1
+sleep 2
+dump || { echo 'MISSING: return from person'; exit 1; }
+grep -q 'Scan TV code' "$OUT/phone.xml" || { echo 'MISSING: return to TV tab'; exit 1; }
 
 tap library || exit 1
 sleep 3

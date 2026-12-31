@@ -7,9 +7,12 @@ ADB="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
 APK="${1:-app-tv-release.apk}"
 LOG="${2:-release-smoke.log}"
 {
-  echo "== install $APK (update over the debug walk keeps setupDone and the profile) =="
-  "$ADB" install -r "$APK" || { echo "MISSING: release APK did not install"; exit 1; }
-  "$ADB" shell am force-stop tv.gen.os
+  # The walk installed the debug-signed APK; the release APK is test-signed, so the data
+  # cannot survive the signature change. A clean install still opens the store during
+  # setup: HomeActivity lets the store route through before setup is done.
+  "$ADB" uninstall tv.gen.os > /dev/null 2>&1 || true
+  echo "== install $APK (clean, fresh install) =="
+  "$ADB" install "$APK" || { echo "MISSING: release APK did not install"; exit 1; }
   "$ADB" logcat -c
   "$ADB" shell am start -n tv.gen.os/.HomeActivity --es tv.gen.os.GO store
   seen=""
