@@ -59,12 +59,14 @@ jobs:
           ./gradlew --stacktrace :app:assembleTvDebug :app:assembleTvRelease :app:assemblePhoneDebug :app:assemblePhoneRelease :app:lintTvDebug :app:testTvDebugUnitTest > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
       - name: Return debug APK
         if: github.event_name == 'workflow_dispatch'
-        run: tools/return.sh apk app/build/outputs/apk/tv/debug/app-tv-debug.apk
+        run: |
+          tools/return.sh apk app/build/outputs/apk/tv/debug/app-tv-debug.apk
+          tools/return.sh phone-apk app/build/outputs/apk/phone/debug/app-phone-debug.apk
       - name: Upload debug APK release
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
         env:
           RELEASE_TAG: ${{ github.event.inputs.release_tag }}
-        run: gh release upload "$RELEASE_TAG" app/build/outputs/apk/tv/debug/app-tv-debug.apk --clobber
+        run: gh release upload "$RELEASE_TAG" app/build/outputs/apk/tv/debug/app-tv-debug.apk app/build/outputs/apk/phone/debug/app-phone-debug.apk --clobber
       - uses: actions/upload-artifact@v5
         with: { name: gen-tv-os-debug, path: app/build/outputs/apk/tv/debug/app-tv-debug.apk }
       - uses: actions/upload-artifact@v5
