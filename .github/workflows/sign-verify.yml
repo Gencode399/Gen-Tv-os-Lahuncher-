@@ -22,12 +22,14 @@ jobs:
       - uses: actions/checkout@v5
       - name: Fetch the signed APKs
         run: |
+          bash -c 'set -x
           mkdir -p apks
-          gh api "repos/${{ github.repository }}/git/blobs/06b7ad9505f5969059661cc8545bc4833ed664e9" --jq .content | tr -d '\n' | base64 -d > apks/gen-tv-os-latest-tv.apk
-          gh api "repos/${{ github.repository }}/git/blobs/ce5f6ae52d0775fb09b7782a8f3fea7fa388fcd3" --jq .content | tr -d '\n' | base64 -d > apks/gen-tv-os-latest-phone.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/06b7ad9505f5969059661cc8545bc4833ed664e9" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-latest-tv.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/ce5f6ae52d0775fb09b7782a8f3fea7fa388fcd3" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-latest-phone.apk
           ls -la apks
           echo "7dd5a27a48412f11434b149a3fab0398c3c592d979363314d0afe9d6eb8377e6  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
-          echo "f35f4391d3f4be125d040a5ce755891be189e459c8eecde4e30e5c1603250bb8  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -
+          echo "f35f4391d3f4be125d040a5ce755891be189e459c8eecde4e30e5c1603250bb8  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
+          test "${PIPESTATUS[0]}" = 0 || { tools/return.sh fetch .fetch.log; exit 1; }
       - name: Verify with apksigner
         run: |
           set -x
