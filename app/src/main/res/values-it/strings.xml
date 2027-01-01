@@ -192,6 +192,7 @@
     <string name="keyboard">Tastiera</string>
     <string name="keyboard_on">Attiva Tastiera Gen</string>
     <string name="keyboard_pick">Tastiera in uso</string>
+    <string name="keyboard_try">Prova la tastiera</string>
     <string name="keyboard_layout">Disposizione</string>
     <string name="keyboard_place">Posizione</string>
     <string name="layout_grid">Griglia</string>

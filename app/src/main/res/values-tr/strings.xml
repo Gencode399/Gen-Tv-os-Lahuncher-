@@ -301,6 +301,7 @@
     <string name="key_next">İleri</string>
     <string name="key_send">Gönder</string>
     <string name="keyboard">Klavye</string>
+    <string name="keyboard_glass_note">Cam, arkasında duran görüntüyü gösterir. Diğer uygulamalarda bunun için Gen TV OS erişilebilirlik hizmeti gerekir; klavye açılırken tek bir durağan görüntü alır. Hizmet kapalıysa cam füme görünür.</string>
     <string name="keyboard_layout">Düzen</string>
     <string name="keyboard_layout_note">Izgara, bilgisayardaki gibi derli toplu bir bloktur. Doğrusal, alfabeyi Apple TV\'deki gibi tek uzun sıraya dizer.</string>
     <string name="keyboard_name">Gen Klavye</string>
@@ -310,6 +311,7 @@
     <string name="keyboard_pick">Kullanılan klavye</string>
     <string name="keyboard_pick_note">Her uygulamada kullanmak için Gen Klavye\'yi seç.</string>
     <string name="keyboard_place">Konum</string>
+    <string name="keyboard_try">Klavyeyi dene</string>
     <string name="layout_grid">Izgara</string>
     <string name="layout_line">Doğrusal</string>
     <string name="left">Sol</string>

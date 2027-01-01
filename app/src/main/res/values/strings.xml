@@ -306,6 +306,7 @@
     <string name="key_next">Next</string>
     <string name="key_send">Send</string>
     <string name="keyboard">Keyboard</string>
+    <string name="keyboard_glass_note">The glass shows what lies behind it. In other apps this needs the Gen TV OS accessibility service, which takes one still picture when the keyboard opens. Without it the glass is smoked.</string>
     <string name="keyboard_layout">Layout</string>
     <string name="keyboard_layout_note">Grid is a compact block like on a computer. Linear puts the alphabet into one long row like on Apple TV.</string>
     <string name="keyboard_name">Gen Keyboard</string>
@@ -315,6 +316,7 @@
     <string name="keyboard_pick">Keyboard in use</string>
     <string name="keyboard_pick_note">Choose Gen Keyboard to use it in every app.</string>
     <string name="keyboard_place">Position</string>
+    <string name="keyboard_try">Try the keyboard</string>
     <string name="layout_grid">Grid</string>
     <string name="layout_line">Linear</string>
     <string name="left">Left</string>
@@ -690,7 +692,6 @@
     <string name="avatar_background_2">Mint</string>
     <string name="avatar_background_3">Rose</string>
     <string name="avatar_background_4">Graphite</string>
-
     <!-- Color Balance: the tvOS 14.5 feature, ported. The TV shows the patches, the phone measures. -->
     <string name="color_balance">Color Balance</string>
     <string name="color_balance_note">Let the phone read the screen and match the picture to the standard cinematographers use. Only Gen TV OS is corrected, never the television itself.</string>
