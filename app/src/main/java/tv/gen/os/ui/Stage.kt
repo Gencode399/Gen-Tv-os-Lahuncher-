@@ -264,10 +264,6 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         pages.lastOrNull()?.let { renew(it, always) }
     }
 
-    /** The cinematic drift of a plain push: the page arrives from where the user acted, with depth. */
-    private fun drift(open: Boolean, towards: Float = 1f): Float =
-        (if (Ui.rtl) -1 else 1) * 26.ui * towards * (if (open) 1f else -1f)
-
     fun push(p: Page, from: android.graphics.RectF? = null) {
         p.origin = from
         val below = pages.lastOrNull()
@@ -283,23 +279,16 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             pour(p, from, true) { if (b != null && pages.lastOrNull() !== b) b.visibility = View.INVISIBLE }
             return
         }
-        val side = if (Motion.reduced) 0f else drift(true)
-        val deep = if (Motion.reduced) 0f else drift(true, 0.55f)
-        p.translationX = side
         Spring(0f, 0.42f, 0.95f) {
             p.alpha = it.coerceIn(0f, 1f)
             p.scaleX = 0.94f + 0.06f * it
             p.scaleY = 0.94f + 0.06f * it
-            p.translationX = side * (1f - it)
             below?.let { b ->
                 b.scaleX = 1f + 0.05f * it
                 b.scaleY = 1f + 0.05f * it
-                // The page underneath gives way and recedes, the way depth feels on a stage.
-                b.translationX = -deep * it
             }
         }.to(1f) {
             if (below != null && pages.lastOrNull() !== below) below.visibility = View.INVISIBLE
-            below?.let { b -> b.translationX = 0f }
         }
     }
 
@@ -329,15 +318,9 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             top.alpha = it.coerceIn(0f, 1f)
             top.scaleX = 0.94f + 0.06f * it
             top.scaleY = 0.94f + 0.06f * it
-            top.translationX = drift(true) * (1f - it)
             below.scaleX = 1f + 0.05f * it
             below.scaleY = 1f + 0.05f * it
-            below.translationX = -drift(true, 0.55f) * it
-        }.to(0f) {
-            scene.removeView(top)
-            below.translationX = 0f
-        }
-
+        }.to(0f) { scene.removeView(top) }
     }
 
     /** Replaces the whole stack, for setup and profile switches. */
