@@ -51,12 +51,16 @@ jobs:
           echo "REAL-KEY SIGNATURES VERIFIED"
       - name: Publish to the requested release
         run: |
-          cp apks/gen-tv-os-0.2.2.apk . ; cp apks/gen-tv-os-phone-0.2.2.apk .
-          if gh release view "${{ github.event.inputs.release }}" >/dev/null 2>&1; then
-            gh release upload "${{ github.event.inputs.release }}" gen-tv-os-0.2.2.apk gen-tv-os-phone-0.2.2.apk --clobber
+          R="${{ github.event.inputs.release }}"
+          V="${R#v}"
+          if [ "$R" = "latest" ]; then
+            N1=gen-tv-os-latest-tv.apk; N2=gen-tv-os-latest-phone.apk
           else
-            gh release create "${{ github.event.inputs.release }}" gen-tv-os-0.2.2.apk gen-tv-os-phone-0.2.2.apk --title "Gen TV OS ${{ github.event.inputs.release }}" --notes-file .github/release-notes.md
+            N1="gen-tv-os-$V.apk"; N2="gen-tv-os-phone-$V.apk"
           fi
+          cp apks/gen-tv-os-0.2.2.apk "$N1"
+          cp apks/gen-tv-os-phone-0.2.2.apk "$N2"
+          gh release upload "$R" "$N1" "$N2" --clobber
       - name: Return proof
         if: always()
         run: tools/return.sh signverify .fetch.log tv-verify.log phone-verify.log
