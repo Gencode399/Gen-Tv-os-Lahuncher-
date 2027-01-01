@@ -400,7 +400,7 @@ class PhoneActivity : Activity() {
 
     /** A TV page row with the saved person; tapping opens the account page. */
     private fun personCard(person: PhonePerson.Person) {
-        val row = mobileListItem(this, "", person.name.ifEmpty { s(R.string.phone_person) }, s(R.string.phone_person), ::changed) { showPerson() }
+        val row = mobileListItem(this, "", person.name.ifEmpty { s(R.string.phone_person) }, s(R.string.phone_person), ::changed, { showPerson() })
         val holder = FrameLayout(this)
         val picture = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -749,7 +749,7 @@ class PhoneActivity : Activity() {
                     }
                 }
             }
-            body.add { mobileEpisodeItem(this, episode, ::changed) { playTitle(title, episode) } }
+            body.add { mobileEpisodeItem(this, episode, ::changed, { playTitle(title, episode) }) }
         }
     }
 

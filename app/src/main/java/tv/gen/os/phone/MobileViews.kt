@@ -1,7 +1,6 @@
 package tv.gen.os.phone
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -13,7 +12,6 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -88,111 +86,16 @@ fun Context.mobileText(text: String, size: Float = 18f, bold: Boolean = false, d
         includeFontPadding = false
     }
 
-/** The TV's page transition, on a finger: a spring slide with a fade. [dir] is +1 entering deeper,
- * -1 coming back, 0 switching tabs — the way iOS carries you along the path you took. */
-fun View.pageEnter(dir: Int = 0) {
+/** The TV's page transition, on a finger: a spring slide with a fade. */
+fun View.pageEnter() {
     alpha = 0f
-    translationX = 44.dp(context).toFloat() * dir * Ui.dir
-    Spring(0f, if (dir == 0) 0.5f else 0.42f, 0.92f) {
+    translationX = 44.dp(context).toFloat() * Ui.dir
+    Spring(0f, 0.5f, 0.95f) {
         val t = it.coerceIn(0f, 1f)
         alpha = t
-        translationX = (1 - t) * 44.dp(context) * dir * Ui.dir
+        translationX = (1 - t) * 44.dp(context) * Ui.dir
     }.to(1f)
 }
-
-/** A compact round glass control, the way iOS floats a back chevron over its pages. */
-fun mobileBackButton(ctx: Context, scene: GlassScene, onClick: () -> Unit): FrameLayout {
-    val circle = GlassPanel(ctx, scene, 23.dp(ctx) / Ui.scale).apply {
-        tint = 0x3d111114.toInt()
-        blur = 10.dp(ctx).toFloat()
-        depth = 16.dp(ctx).toFloat()
-        refraction = 24.dp(ctx).toFloat()
-        rim = 0.8f
-        layoutParams = LinearLayout.LayoutParams(46.dp(ctx), 46.dp(ctx)).apply { topMargin = 2.dp(ctx); bottomMargin = 4.dp(ctx) }
-    }
-    circle.isClickable = true
-    circle.isFocusable = true
-    circle.contentDescription = ctx.getString(R.string.button_back)
-    circle.setOnClickListener { onClick() }
-    circle.addView(ctx.mobileIcon(R.drawable.ic_caret_left, 22))
-    (circle.getChildAt(0) as View).let { arrow ->
-        arrow.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
-    }
-    circle.mobileTouchFeedback()
-    circle.popIn(0.82f)
-    return circle
-}
-
-/** What a long press offers, floating on glass the way the reference menus do. */
-fun mobileContextMenu(
-    ctx: Context,
-    scene: GlassScene,
-    items: List<Pair<String, Int>>,
-    pick: (Int) -> Unit,
-) {
-    val display = ctx.resources.displayMetrics
-    val scrim = View(ctx).apply { setBackgroundColor(0x66000000) }
-    scrim.isClickable = true
-    val panel = GlassPanel(ctx, scene, 22.dp(ctx) / Ui.scale).apply {
-        tint = 0x8a111114.toInt()
-        blur = 16.dp(ctx).toFloat()
-        depth = 26.dp(ctx).toFloat()
-        refraction = 34.dp(ctx).toFloat()
-        rim = 0.85f
-        floats = false
-    }
-    var close: () -> Unit = {}
-    val sheet = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-    items.forEachIndexed { index, (label, icon) ->
-        if (index > 0) sheet.addView(View(ctx).apply { setBackgroundColor(0x1fffffff) }, LinearLayout.LayoutParams(-1, 1))
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(18.dp(ctx), 15.dp(ctx), 18.dp(ctx), 15.dp(ctx))
-            isClickable = true
-            isFocusable = true
-            contentDescription = label
-            setOnClickListener { close(); pick(index) }
-        }
-        row.addView(ctx.mobileIcon(icon, 20, 0xffe8e8ee.toInt()))
-        row.addView(ctx.mobileText(label, 16f).apply { setPadding(12.dp(ctx), 0, 0, 0) })
-        row.mobileTouchFeedback()
-        sheet.addView(row, LinearLayout.LayoutParams(-1, -2))
-    }
-    panel.addView(sheet, FrameLayout.LayoutParams(-1, -2))
-    close = {
-        panel.isEnabled = false
-        scrim.isEnabled = false
-        Spring(panel.alpha, 0.2f, 1f) { t ->
-            panel.alpha = t.coerceIn(0f, 1f)
-            panel.scaleX = 0.9f + 0.1f * t
-            panel.scaleY = panel.scaleX
-            scrim.alpha = t
-        }.to(0f) {
-            (panel.parent as? ViewGroup)?.removeView(panel)
-            (scrim.parent as? ViewGroup)?.removeView(scrim)
-        }
-        close = {}
-    }
-    scrim.setOnClickListener { close() }
-    val overlay = ctx as? Activity ?: return
-    val root = overlay.window.decorView as ViewGroup
-    root.addView(scrim, ViewGroup.LayoutParams(-1, -1))
-    val wide = (display.widthPixels * 0.72f).toInt()
-    root.addView(panel, ViewGroup.LayoutParams(wide, ViewGroup.LayoutParams.WRAP_CONTENT))
-    panel.post {
-        panel.x = (display.widthPixels - panel.width) / 2f
-        panel.y = (display.heightPixels - panel.height) / 2.4f
-        panel.alpha = 0f
-        Spring(0f, 0.3f, 0.9f) { t ->
-            panel.alpha = t.coerceIn(0f, 1f)
-            panel.scaleX = 0.84f + 0.16f * t.coerceIn(0f, 1f)
-            panel.scaleY = panel.scaleX
-            scrim.alpha = t
-        }.to(1f)
-    }
-}
-
 
 /** A small pop for things that appear or get chosen, the way the TV tiles answer focus. */
 fun View.popIn(from: Float = 0.86f) {
@@ -323,7 +226,6 @@ class MobilePoster(
     part: Float = 0f,
     changed: () -> Unit,
     open: () -> Unit,
-    menu: (() -> Unit)? = null,
 ) : FrameLayout(ctx) {
     init {
         background = mobileShape(0xff24272d.toInt(), 18, 0x24ffffff)
@@ -333,10 +235,6 @@ class MobilePoster(
         isFocusable = true
         contentDescription = title.name
         setOnClickListener { open() }
-        if (menu != null) {
-            isLongClickable = true
-            setOnLongClickListener { menu(); true }
-        }
 
         addView(ctx.mobileArtwork(title.poster, 360, changed), FrameLayout.LayoutParams(-1, -1))
         addView(Shade(ctx, 0f, 0f, 0.9f), FrameLayout.LayoutParams(-1, -1))
@@ -370,7 +268,6 @@ fun mobilePosterRow(
     open: (Title) -> Unit,
     ranked: Boolean = false,
     parts: Map<String, Float> = emptyMap(),
-    menu: ((Title) -> Unit)? = null,
 ): HorizontalScrollView {
     val strip = HorizontalScrollView(ctx).apply {
         isHorizontalScrollBarEnabled = false
@@ -386,8 +283,7 @@ fun mobilePosterRow(
     }
     // A shelf is a preview, not another copy of the whole catalog. Library and Search open the rest.
     titles.take(12).forEachIndexed { index, title ->
-        val poster = MobilePoster(ctx, title, if (ranked) index + 1 else 0, parts[title.id] ?: 0f, changed, { open(title) },
-            menu?.let { m -> { m(title) } })
+        val poster = MobilePoster(ctx, title, if (ranked) index + 1 else 0, parts[title.id] ?: 0f, changed) { open(title) }
         row.addView(poster, LinearLayout.LayoutParams(132.dp(ctx), 190.dp(ctx)).apply { rightMargin = 12.dp(ctx) })
     }
     strip.addView(row, FrameLayout.LayoutParams(-2, -2))
@@ -401,7 +297,6 @@ fun mobileListItem(
     subtitle: String,
     changed: () -> Unit,
     open: () -> Unit,
-    menu: (() -> Unit)? = null,
 ): FrameLayout {
     val root = FrameLayout(ctx).apply {
         background = mobileShape(0x1cffffff, 18)
@@ -409,10 +304,6 @@ fun mobileListItem(
         isFocusable = true
         contentDescription = title
         setOnClickListener { open() }
-        if (menu != null) {
-            isLongClickable = true
-            setOnLongClickListener { menu(); true }
-        }
     }
     val row = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -441,11 +332,11 @@ fun mobileListItem(
     return root
 }
 
-fun mobileTitleItem(ctx: Context, title: Title, changed: () -> Unit, open: () -> Unit, menu: (() -> Unit)? = null): FrameLayout =
-    mobileListItem(ctx, title.poster, title.name, title.facts.ifEmpty { title.type }, changed, open, menu)
+fun mobileTitleItem(ctx: Context, title: Title, changed: () -> Unit, open: () -> Unit): FrameLayout =
+    mobileListItem(ctx, title.poster, title.name, title.facts.ifEmpty { title.type }, changed, open)
 
-fun mobileEpisodeItem(ctx: Context, episode: Episode, changed: () -> Unit, open: () -> Unit, menu: (() -> Unit)? = null): FrameLayout =
-    mobileListItem(ctx, episode.picture, episode.name, ctx.getString(R.string.episode_short, episode.season, episode.number), changed, open, menu)
+fun mobileEpisodeItem(ctx: Context, episode: Episode, changed: () -> Unit, open: () -> Unit): FrameLayout =
+    mobileListItem(ctx, episode.picture, episode.name, ctx.getString(R.string.episode_short, episode.season, episode.number), changed, open)
 
 /** Full-width artwork with the title, metadata and a white Play action. */
 fun mobileHero(
@@ -497,7 +388,7 @@ fun mobileHero(
     return root
 }
 
-/** The reference dock: a floating pill of tabs and a detached round Search, molten into one liquid. */
+/** One floating Liquid dock; Search is a destination like every other tab. */
 fun mobileTabBar(
     ctx: Context,
     scene: GlassScene,
@@ -507,38 +398,35 @@ fun mobileTabBar(
 ): FrameLayout {
     val root = FrameLayout(ctx)
     val liquid = Liquid(ctx, scene)
-    liquid.melt = 6.dp(ctx).toFloat()
+    liquid.melt = 14.dp(ctx).toFloat()
     root.addView(liquid, FrameLayout.LayoutParams(-1, -1))
-    val ink = 0xff0a84ff.toInt() // the system blue the reference app marks the chosen tab with
-    val bar = GlassPanel(ctx, scene, 31.dp(ctx) / Ui.scale).apply {
+    val bar = GlassPanel(ctx, scene, 30.dp(ctx) / Ui.scale).apply {
         tint = 0x65111114.toInt()
-        blur = 14.dp(ctx).toFloat()
-        depth = 26.dp(ctx).toFloat()
-        refraction = 38.dp(ctx).toFloat()
+        blur = 12.dp(ctx).toFloat()
+        depth = 24.dp(ctx).toFloat()
+        refraction = 36.dp(ctx).toFloat()
         floats = false
     }
     liquid.add(bar)
-    val main = tabs.dropLast(1)
     val row = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(6.dp(ctx), 4.dp(ctx), 6.dp(ctx), 4.dp(ctx))
+        setPadding(5.dp(ctx), 4.dp(ctx), 5.dp(ctx), 4.dp(ctx))
     }
-    main.forEachIndexed { index, (label, icon) ->
-        val picked = index == selected
-        val selectedInk = if (picked) ink else 0xffc7c7cd.toInt()
+    tabs.forEachIndexed { index, (label, icon) ->
+        val selectedInk = if (index == selected) 0xff75c9f2.toInt() else 0xffc7c7cd.toInt()
         val item = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
             contentDescription = label
-            background = mobileShape(if (picked) 0x2bffffff else 0x00000000, 18)
+            background = mobileShape(if (index == selected) 0x24ffffff else 0x00000000, 18)
             setOnClickListener { onSelect(index) }
         }
         item.mobileTouchFeedback()
         item.addView(ctx.mobileIcon(icon, 22, selectedInk))
-        item.addView(ctx.mobileText(label, 11f, picked).apply {
+        item.addView(ctx.mobileText(label, 11f, index == selected).apply {
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -547,236 +435,13 @@ fun mobileTabBar(
         row.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
     }
     bar.addView(row, FrameLayout.LayoutParams(-1, -1))
-    root.addView(bar, FrameLayout.LayoutParams(-1, 64.dp(ctx)).apply {
+    root.addView(bar, FrameLayout.LayoutParams(-1, 68.dp(ctx)).apply {
         leftMargin = 12.dp(ctx)
-        rightMargin = 88.dp(ctx)
+        rightMargin = 12.dp(ctx)
         bottomMargin = 12.dp(ctx)
         gravity = Gravity.BOTTOM
     })
-    // Search stands apart, a round lens beside the pill, the way the reference docks draw it.
-    val searchLabel = tabs.last()
-    val searchPicked = selected == tabs.lastIndex
-    val circle = GlassPanel(ctx, scene, 31.dp(ctx) / Ui.scale).apply {
-        tint = if (searchPicked) 0x7a111114.toInt() else 0x65111114.toInt()
-        blur = 14.dp(ctx).toFloat()
-        depth = 26.dp(ctx).toFloat()
-        refraction = 38.dp(ctx).toFloat()
-        floats = false
-    }
-    liquid.add(circle)
-    circle.isClickable = true
-    circle.isFocusable = true
-    circle.contentDescription = searchLabel.first
-    circle.setOnClickListener { onSelect(tabs.lastIndex) }
-    val lens = ctx.mobileIcon(searchLabel.second, 24, if (searchPicked) ink else 0xffffffff.toInt())
-    circle.addView(lens, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
-    circle.mobileTouchFeedback()
-    root.addView(circle, FrameLayout.LayoutParams(64.dp(ctx), 64.dp(ctx)).apply {
-        rightMargin = 12.dp(ctx)
-        bottomMargin = 12.dp(ctx)
-        gravity = Gravity.BOTTOM or Gravity.END
-    })
     // The chosen tab answers the way the TV answers a focus move: a small spring pop.
-    ((if (searchPicked) circle else row.getChildAt(selected)) as? View)?.also { picked -> picked.post { picked.popIn(0.9f) } }
+    (row.getChildAt(selected) as? View)?.also { picked -> picked.post { picked.popIn(0.9f) } }
     return root
-}
-
-/** One line of the ranked list the reference app shows: poster, big number, title, kind. */
-class MobileTopRow(
-    ctx: Context,
-    title: Title,
-    rank: Int,
-    changed: () -> Unit,
-    open: () -> Unit,
-) : LinearLayout(ctx) {
-    init {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        isClickable = true
-        isFocusable = true
-        contentDescription = title.name
-        setOnClickListener { open() }
-        setPadding(2.dp(ctx), 7.dp(ctx), 2.dp(ctx), 7.dp(ctx))
-        addView(ctx.mobileArtwork(title.poster, 220, changed), LinearLayout.LayoutParams(62.dp(ctx), 88.dp(ctx)).apply {
-            rightMargin = 12.dp(ctx)
-        })
-        addView(ctx.mobileText(rank.toString(), 24f, true).apply {
-            setTextColor(0x99ffffff.toInt())
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(30.dp(ctx), -2).apply { rightMargin = 10.dp(ctx) })
-        val texts = LinearLayout(ctx).apply { orientation = VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        texts.addView(ctx.mobileText(title.name, 16f, true).apply {
-            maxLines = 2
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        if (title.facts.isNotEmpty()) texts.addView(ctx.mobileText(title.facts, 12f, dim = true).apply {
-            setPadding(0, 4.dp(ctx), 0, 0)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        })
-        addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-    }
-}
-
-/** The ranked list, with the hairline separators the reference draws between its lines. */
-fun mobileTop10List(
-    ctx: Context,
-    titles: List<Title>,
-    changed: () -> Unit,
-    open: (Title) -> Unit,
-): LinearLayout {
-    val box = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        clipChildren = false
-    }
-    titles.take(10).forEachIndexed { index, title ->
-        box.addView(MobileTopRow(ctx, title, index + 1, changed) { open(title) })
-        box.addView(View(ctx).apply { setBackgroundColor(0x14ffffff) }, LinearLayout.LayoutParams(-1, 1))
-    }
-    return box
-}
-
-/** The wide rank card of the reference home: artwork with its big number worn on the corner. */
-class MobileRankCard(
-    ctx: Context,
-    title: Title,
-    rank: Int,
-    part: Float,
-    changed: () -> Unit,
-    open: () -> Unit,
-    menu: (() -> Unit)? = null,
-) : LinearLayout(ctx) {
-    init {
-        orientation = VERTICAL
-        isClickable = true
-        isFocusable = true
-        contentDescription = title.name
-        setOnClickListener { open() }
-        val art = FrameLayout(ctx).apply {
-            background = mobileShape(0xff24272d.toInt(), 16, 0x24ffffff)
-            outlineProvider = ViewOutlineProvider.BACKGROUND
-            clipToOutline = true
-            clipChildren = false
-        }
-        if (menu != null) {
-            art.isLongClickable = true
-            art.setOnLongClickListener { menu(); true }
-            art.mobileTouchFeedback()
-        }
-        art.addView(ctx.mobileArtwork(title.background.ifEmpty { title.poster }, 420, changed), FrameLayout.LayoutParams(-1, -1))
-        art.addView(Shade(ctx, 0f, 0f, 0.85f), FrameLayout.LayoutParams(-1, -1))
-        art.addView(ctx.mobileText(rank.toString(), 30f, true).apply {
-            setShadowLayer(9f, 1f, 2f, 0xcc000000.toInt())
-        }, FrameLayout.LayoutParams(-2, -2).apply {
-            gravity = Gravity.BOTTOM or Gravity.START
-            leftMargin = 10.dp(ctx)
-            bottomMargin = 6.dp(ctx)
-        })
-        if (part > 0f) art.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 1000
-            progress = (part.coerceIn(0f, 1f) * 1000).toInt()
-            progressDrawable = mobileShape(0xffffffff.toInt(), 2)
-        }, FrameLayout.LayoutParams(-1, 4.dp(ctx)).apply {
-            gravity = Gravity.BOTTOM
-            leftMargin = 10.dp(ctx)
-            rightMargin = 10.dp(ctx)
-            bottomMargin = 5.dp(ctx)
-        })
-        addView(art, LinearLayout.LayoutParams(168.dp(ctx), 102.dp(ctx)))
-        addView(ctx.mobileText(title.name, 12f, true).apply {
-            setPadding(2.dp(ctx), 7.dp(ctx), 6.dp(ctx), 0)
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-        }, LinearLayout.LayoutParams(168.dp(ctx), -2))
-    }
-}
-
-/** The wide ranked strip: Continue Watching and Top Chart wear this shape on the reference home. */
-fun mobileRankRow(
-    ctx: Context,
-    titles: List<Title>,
-    parts: Map<String, Float> = emptyMap(),
-    changed: () -> Unit,
-    open: (Title) -> Unit,
-    menu: ((Title) -> Unit)? = null,
-): HorizontalScrollView {
-    val strip = HorizontalScrollView(ctx).apply {
-        isHorizontalScrollBarEnabled = false
-        overScrollMode = View.OVER_SCROLL_NEVER
-        clipToPadding = false
-        clipChildren = false
-    }
-    val row = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL
-        clipChildren = false
-        clipToPadding = false
-    }
-    titles.take(12).forEachIndexed { index, title ->
-        val card = MobileRankCard(ctx, title, index + 1, parts[title.id] ?: 0f, changed, { open(title) },
-            menu?.let { m -> { m(title) } })
-        row.addView(card, LinearLayout.LayoutParams(168.dp(ctx), -2).apply { rightMargin = 12.dp(ctx) })
-        card.popIn(0.94f)
-    }
-    strip.addView(row, FrameLayout.LayoutParams(-2, -2))
-    return strip
-}
-
-/** A source of films, the way the reference app shows its channels: artwork with a nameplate. */
-class MobileChannelCard(
-    ctx: Context,
-    name: String,
-    art: String,
-    changed: () -> Unit,
-    open: () -> Unit,
-) : LinearLayout(ctx) {
-    init {
-        orientation = VERTICAL
-        isClickable = true
-        isFocusable = true
-        contentDescription = name
-        setOnClickListener { open() }
-        val tile = FrameLayout(ctx).apply {
-            background = mobileShape(0xff1d2026.toInt(), 16, 0x24ffffff)
-            outlineProvider = ViewOutlineProvider.BACKGROUND
-            clipToOutline = true
-        }
-        if (art.isNotEmpty()) tile.addView(ctx.mobileArtwork(art, 420, changed), FrameLayout.LayoutParams(-1, -1))
-        else tile.addView(View(ctx).apply {
-            background = android.graphics.drawable.PaintDrawable().apply {
-                paint.shader = Ramp(0xff2a3f63.toInt(), 0xff16324a.toInt(), 0xff0d1a26.toInt()).between(0f, 0f, 420f, 260f)
-            }
-        }, FrameLayout.LayoutParams(-1, -1))
-        tile.addView(Shade(ctx, 0f, 0f, 0.8f), FrameLayout.LayoutParams(-1, -1))
-        tile.addView(ctx.mobileText(name, 13f, true).apply {
-            setShadowLayer(8f, 1f, 2f, 0xaa000000.toInt())
-            gravity = Gravity.BOTTOM or Gravity.START
-            setPadding(12.dp(ctx), 0, 12.dp(ctx), 10.dp(ctx))
-        }, FrameLayout.LayoutParams(-1, -1))
-        addView(tile, LinearLayout.LayoutParams(150.dp(ctx), 96.dp(ctx)))
-    }
-}
-
-fun mobileChannelRow(
-    ctx: Context,
-    channels: List<Triple<String, String, () -> Unit>>,
-    changed: () -> Unit,
-): HorizontalScrollView {
-    val strip = HorizontalScrollView(ctx).apply {
-        isHorizontalScrollBarEnabled = false
-        overScrollMode = View.OVER_SCROLL_NEVER
-        clipToPadding = false
-        clipChildren = false
-    }
-    val row = LinearLayout(ctx).apply {
-        orientation = LinearLayout.HORIZONTAL
-        clipChildren = false
-        clipToPadding = false
-    }
-    channels.forEach { (name, art, open) ->
-        val card = MobileChannelCard(ctx, name, art, changed, open)
-        row.addView(card, LinearLayout.LayoutParams(150.dp(ctx), -2).apply { rightMargin = 12.dp(ctx) })
-        card.popIn(0.94f)
-    }
-    strip.addView(row, FrameLayout.LayoutParams(-2, -2))
-    return strip
 }
