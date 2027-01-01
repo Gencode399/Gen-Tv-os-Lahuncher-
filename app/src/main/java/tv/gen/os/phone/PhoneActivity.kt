@@ -50,7 +50,10 @@ class PhoneActivity : Activity() {
     private var playerReturn: (() -> Unit)? = null
     private var scan: PhoneScanView? = null
     private var avatarCam: PhoneAvatarCamView? = null
+    private var color: PhoneColorView? = null
     private var cameraWant = ""
+    private var watchSeq = 0L
+    private var watching = false
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
@@ -122,6 +125,8 @@ class PhoneActivity : Activity() {
         } else {
             showTab(Tab.HOME)
         }
+        // Handoff, Gen style: from now on the TV's actions arrive here in the same second.
+        watchEvents()
     }
 
     private fun changed() {
@@ -142,6 +147,9 @@ class PhoneActivity : Activity() {
         avatarCam?.release()
         avatarCam?.let { root.removeView(it) }
         avatarCam = null
+        color?.release()
+        color?.let { root.removeView(it) }
+        color = null
         tabs?.let { root.removeView(it) }
         tabs = null
         list.visibility = View.VISIBLE
@@ -292,8 +300,8 @@ class PhoneActivity : Activity() {
         personChip()
         heading(s(R.string.phone_home_title), s(R.string.phone_home_subtitle))
         val featured = titles.firstOrNull { it.background.isNotEmpty() } ?: titles.firstOrNull()
+        // No fake hero for an empty library: the honest empty state below asks for a library.
         if (featured != null) addHero(featured, { playTitle(featured) }, { showDetail(featured) })
-        else addHero(placeholder(s(R.string.cinema), s(R.string.phone_home_empty)), { showDirect() }, { loadLibrary() }, showInfo = false)
 
         val history = History.open().filter { it.named }.distinctBy { it.content }
         if (history.isNotEmpty()) {
@@ -343,6 +351,7 @@ class PhoneActivity : Activity() {
         button(s(R.string.phone_scan), R.drawable.ic_magnifying_glass_bold, primary = true) { openScan() }
         if (target != null) {
             button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
+            button(s(R.string.color_balance), R.drawable.ic_drop_half_fill) { startColor() }
             button(s(R.string.phone_finish_setup)) { openOnTv("access") }
         }
         val advancedHead = LinearLayout(this).apply {
@@ -538,6 +547,7 @@ class PhoneActivity : Activity() {
         val v = PhoneScanView(this, glassScene, { code -> closeScan(code) }, { closeScan(null) })
         scan = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        v.start()
         val dir = navDir
         v.post { v.pageEnter(dir) }
         changed()
@@ -594,6 +604,7 @@ class PhoneActivity : Activity() {
         val v = PhoneAvatarCamView(this, glassScene, { onAvatarCaptured(it) }, { closeAvatarCam() })
         avatarCam = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        v.start()
         val dir = navDir
         v.post { v.pageEnter(dir) }
         changed()
@@ -604,6 +615,121 @@ class PhoneActivity : Activity() {
         avatarCam?.let { root.removeView(it) }
         avatarCam = null
         showTab(tab)
+    }
+
+    /** The TV opened Color Balance: the phone answers with its measuring screen, by itself. */
+    private fun startColor() {
+        val target = PhoneLink.tv
+        if (target == null) {
+            say(s(R.string.phone_color_needs_tv))
+            return
+        }
+        Os.async({ PhoneLink.request(target, "POST", "/gen/calibrate/start") }) { result ->
+            if (destroyed) return@async
+            result.onSuccess {
+                // The TV opens its page; this phone opens the measuring screen without another tap.
+                openColor()
+            }
+            result.onFailure { say(it.message ?: s(R.string.phone_color_needs_tv)) }
+        }
+    }
+
+    private fun openColor() {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            showColor()
+        } else {
+            cameraWant = "color"
+            requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 47637)
+        }
+    }
+
+    private fun showColor() {
+        navigation++
+        navDir = 1
+        clear()
+        screen = "color"
+        list.visibility = View.GONE
+        val v = PhoneColorView(this, glassScene, 9, { index, rgb -> sendSample(index, rgb) }, { closeColor() })
+        color = v
+        root.addView(v, FrameLayout.LayoutParams(-1, -1))
+        v.start()
+        val dir = navDir
+        v.post { v.pageEnter(dir) }
+        changed()
+    }
+
+    private fun sendSample(index: Int, rgb: IntArray) {
+        val target = PhoneLink.tv ?: return
+        Os.async({
+            PhoneLink.request(target, "POST", "/gen/calibrate/sample",
+                org.json.JSONObject().put("index", index).put("r", rgb[0]).put("g", rgb[1]).put("b", rgb[2]))
+        }) { result ->
+            if (destroyed) return@async
+            // A measurement the TV could not place is simply measured again.
+            result.onFailure { Os.main.post { if (!destroyed && color != null) say(it.message ?: s(R.string.phone_color_failed)) } }
+        }
+    }
+
+    private fun closeColor() {
+        color?.release()
+        color?.let { root.removeView(it) }
+        color = null
+        if (screen == "color") showTab(tab)
+    }
+
+    /**
+     * The push side of the ecosystem: one long poll held open while the app is alive, the way
+     * Handoff holds an ear for the other device. The TV's actions land here in the same second.
+     */
+    private fun watchEvents() {
+        if (destroyed || watching) return
+        watching = true
+        nextEvent()
+    }
+
+    private fun nextEvent() {
+        val target = PhoneLink.tv
+        if (destroyed) {
+            watching = false
+            return
+        }
+        if (target == null) {
+            watching = false
+            Os.main.postDelayed({ watchEvents() }, 8_000)
+            return
+        }
+        Os.async({ PhoneLink.request(target, "GET", "/gen/events?since=$watchSeq", readMs = 33_000) }) { result ->
+            if (destroyed) return@async
+            result.onSuccess { o ->
+                watchSeq = o.optLong("seq", watchSeq)
+                val arr = o.optJSONArray("events")
+                if (arr != null) for (i in 0 until arr.length()) hear(arr.optJSONObject(i) ?: continue)
+            }
+            // A failed poll retries quietly; the link being down must never shout at the person.
+            Os.main.postDelayed({ nextEvent() }, if (result.isSuccess) 200 else 4_000)
+        }
+    }
+
+    /** One event from the TV. Everything the two devices share arrives through here. */
+    private fun hear(e: JSONObject) {
+        when (e.optString("type")) {
+            "calibration" -> Os.main.post {
+                if (destroyed) return@post
+                when (e.optString("action")) {
+                    "start" -> if (screen != "color") openColor()
+                    "patch" -> color?.setPatch(
+                        e.optInt("index"),
+                        IntArray(3) { e.optJSONArray("color")?.optInt(it) ?: 0 },
+                    )
+                    "done" -> {
+                        say(if (e.optBoolean("balanced")) s(R.string.phone_color_done) else s(R.string.phone_color_failed))
+                        closeColor()
+                    }
+                    "abort" -> closeColor()
+                }
+            }
+            "play" -> say(s(R.string.phone_playing_on_tv, e.optString("title")))
+        }
     }
 
     /** The captured picture seeds the person; the name and colour stay as they were. */
@@ -777,12 +903,6 @@ class PhoneActivity : Activity() {
         row.layoutParams = LinearLayout.LayoutParams(-1, -2)
         body.addView(row)
     }
-
-    private fun placeholder(name: String, description: String): Title = Title(JSONObject()
-        .put("id", "phone-placeholder")
-        .put("type", "movie")
-        .put("name", name)
-        .put("description", description))
 
     private val mediaScreens = setOf("home", "tv", "library", "search")
 
@@ -1093,6 +1213,7 @@ class PhoneActivity : Activity() {
     private fun goBack() {
         navDir = -1
         when {
+            color != null -> closeColor()
             avatarCam != null -> closeAvatarCam()
             scan != null -> closeScan(null)
             player != null -> closePlayer()
@@ -1110,6 +1231,7 @@ class PhoneActivity : Activity() {
         if (requestCode == 47637 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             when (cameraWant) {
                 "avatar" -> showAvatarCam()
+                "color" -> showColor()
                 else -> showScan()
             }
         } else {

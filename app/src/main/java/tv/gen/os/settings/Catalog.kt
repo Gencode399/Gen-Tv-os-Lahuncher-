@@ -674,6 +674,7 @@ class Catalog(private val stage: Stage) {
 
     private fun media() = Screen(s(R.string.video_audio), R.drawable.ic_television_simple_fill, s(R.string.opens_system)) {
         listOf(
+            Row.Act(s(R.string.color_balance), note = s(R.string.color_balance_note), chevron = true) { stage.push(CalibrationPage(stage)) },
             Row.Act(s(R.string.display), chevron = true) { system(SystemControls.openDisplay(ctx)) },
             Row.Act(s(R.string.audio), chevron = true) { system(SystemControls.openSound(ctx)) },
             Row.Toggle(s(R.string.ui_sounds), Prefs.sounds),

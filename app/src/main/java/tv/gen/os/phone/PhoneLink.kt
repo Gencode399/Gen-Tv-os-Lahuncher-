@@ -143,12 +143,12 @@ object PhoneLink {
         }
     }
 
-    /** Blocking HTTP request to the TV's token-protected local endpoint. */
-    fun request(target: TV, method: String, path: String, body: JSONObject? = null): JSONObject {
+    /** Blocking HTTP request to the TV's token-protected local endpoint. The event long poll waits longer. */
+    fun request(target: TV, method: String, path: String, body: JSONObject? = null, readMs: Int = 12_000): JSONObject {
         val connection = URL("http://${target.host}:${target.port}$path").openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 8_000
-            connection.readTimeout = 12_000
+            connection.readTimeout = readMs
             connection.requestMethod = method
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Authorization", "Bearer ${target.token}")

@@ -692,4 +692,24 @@
     <string name="avatar_background_2">Mint</string>
     <string name="avatar_background_3">Rose</string>
     <string name="avatar_background_4">Graphite</string>
+    <!-- Color Balance: the tvOS 14.5 feature, ported. The TV shows the patches, the phone measures. -->
+    <string name="color_balance">Color Balance</string>
+    <string name="color_balance_note">Let the phone read the screen and match the picture to the standard cinematographers use. Only Gen TV OS is corrected, never the television itself.</string>
+    <string name="color_balance_hold">Hold the phone close to the screen, inside the glowing area</string>
+    <string name="color_balance_waiting">Waiting for the phone…</string>
+    <string name="color_balance_open_phone">Open Gen TV on the phone; the calibrator opens by itself.</string>
+    <string name="color_balance_done">Color balance complete</string>
+    <string name="color_balance_failed">The screen could not be measured. Try again in a dimmer room, and keep the phone still.</string>
+    <string name="color_balance_use">Use Balanced</string>
+    <string name="color_balance_original">Use Original</string>
+    <string name="color_balance_results">The balanced picture, next to the original</string>
+    <string name="color_balance_reset">Reset to the original balance</string>
+    <string name="phone_color_hint">Hold the phone close to the TV screen, camera facing it, and keep it still.</string>
+    <string name="phone_color_patch">Patch %1$d of %2$d</string>
+    <string name="phone_color_dark">Bring the phone closer to the screen</string>
+    <string name="phone_color_opening">The TV opened the calibrator</string>
+    <string name="phone_color_done">Color balance complete</string>
+    <string name="phone_color_failed">The TV could not be calibrated</string>
+    <string name="phone_color_needs_tv">Pair the phone with the TV first</string>
+    <string name="phone_playing_on_tv">Playing on the TV: %1$s</string>
 </resources>

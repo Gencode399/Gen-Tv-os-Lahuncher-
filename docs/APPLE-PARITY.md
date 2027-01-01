@@ -38,3 +38,58 @@ Tablo, her satırın bu depodaki karşılığını gösterir.
 - Telefon: her sayfa yönüyle gelir (ileri sağdan, geri soldan, sekmeler yerinde);
   dok, Top 10, kartlar ve basılı-tutma menüsü referans görsellerin ölçüleriyle.
 - Tümü tek spring saatinde (Rust exact-solution) — bir kare düşse yol bozulmaz.
+
+## 0.2.4 — Ekosistem turu: Continuity modeli + Renk Dengesi
+
+### Apple'ın cihazlar-arası bağlantı modeli, Gen'deki karşılığı
+
+Araştırma kaynağı: Apple destek dokümanları (AirPlay/Continuity/Handoff güvenlik
+sayfaları) ve USENIX/PoPETs akademi incelemeleri. Apple üç hamleyle bağlar; Gen
+aynı hamleleri Android'de kurar:
+
+| Apple hamlesi | Ne yapar | Gen karşılığı | Nerede |
+| --- | --- | --- | --- |
+| Yakınlık duyurusu (BLE advertisement / Bonjour) | Cihaz birbirini görür | UDP keşif paketi (port 47637) | `PhoneLink.discover`, `CompanionService.listen` |
+| Sahiplik onayı (iCloud + prompt) | Sahibinden izin | TV ekranındaki onay penceresi + token | `CompanionService.accept/deny` |
+| Taşıma (AWDL/TLS) | Yükler gider | Token-korumalı yerel HTTP | `PhoneLink.request`, `CompanionService.serve` |
+| **Anlık itme (Handoff)** | Eylem diğer cihaza aynı saniyede düşer | **Olay kanalı: uzun yoklama `/gen/events`** | `core/Ecosystem.kt` |
+
+`core/Ecosystem.kt` tek altyapıdır: her paylaşılan özellik bir **event** basar ve
+bir **state** okur; ikinci bir kanal açmaz. Telefon, uygulama yaşarken tek bir
+uzun yoklamayı açık tutar (28 s), TV bir şey yaptığında aynı saniyede olay
+telefona düşer — Handoff'un kulak modeli.
+
+### Renk Dengesi (tvOS 14.5 Color Balance) — birebir port
+
+| Adım (Apple) | Adım (Gen) |
+| --- | --- |
+| Ayarlar › Video ve Ses › Renk Dengesi | Ayarlar › Video ve Ses › **Renk Dengesi** (`CalibrationPage`) |
+| iPhone'da bildirim çıkar, dokun | TV sayfası olayı basar; telefon **kendiliğinden** kalibrasyon ekranını açar |
+| Telefonu ekranın önünde tut (ön kamera ekrana bakar) | `PhoneColorView`: ön kamera, ekran ölçer |
+| Parlayan mavi alan içinde renk yamaları | `PatchView`: parlayan alan + 9 yama (beyaz/gri ×2/RGB/CMY) |
+| Ölçüm Wi-Fi ile TV'ye döner | `POST /gen/calibrate/sample` (token'lı kanal) |
+| Apple TV standartlara göre düzeltir | En küçük kareler (4×4 normal matrisi, Gauss): 3×3 kazanç + offset |
+| Sahne karşılaştırması: Use Balanced / Use Original | Kumsal sahnesi soldan sağa ikiye bölünür; sağ yarı düzeltilmiş matrisle |
+| Sadece Apple TV çıktısı düzelir, TV ayarları dokunulmaz | `Ecosystem.apply`: yalnız Gen'in kendi Stage'i donanım katmanı + ColorMatrix |
+
+Kamera tarafı: ölçüm öncesi **AE/AWB kilidi** (`PhoneCameraCore.lockMeters`) —
+ölçen cihaz ekranı ölçer,metreyi değil. Kararsız okuma (varyans eşiği) ölçüm
+sayılmaz, yeniden denenir; karanlık ekranda "yaklaştırın" ipucu.
+
+### Tek kamera çekirdeği
+
+`phone/PhoneCameraCore.kt`: QR okuyucu, avatar kamerası ve renk ölçer artık tek
+sınıfı kullanır — açma, yönlendirme, önizleme boyutu, kare teslimi, metering
+kilidi, still çekim bir yerde. **İki `start` sırasızdır**: sayfa start() çağırsa
+da çağırmasa da yüzey hazır olduğunda görüş açılır — siyah vizör hat sınıfı
+kökten kapanır (0.2.3'teki siyah ekranın kökü: `start()` hiç çağrılmıyordu).
+
+### Diğer bu turda
+
+- **Dock kaydırılabilir (TV):** dock artık tüm uygulamaların üzerinde bir
+  pencere — parmakla yatay sayfa, oklarla da; alt ızgara pencereyi izler.
+  Sıralama taşımaya başlarken dock birinci sayfaya döner (sıra matematiği korunur).
+- **Telefon dock'u (sekme çubuğu) kaydırılabilir:** taşan sekmeler yatay kayar,
+  seçili sekme ortaya gelür.
+- **Demolar kaldırıldı:** telefon boş-kitaplık sahte hero kartı ve klavye
+  "deneme" sayfası (`TryPage`) silindi; boş durumlar artık dürüst.
