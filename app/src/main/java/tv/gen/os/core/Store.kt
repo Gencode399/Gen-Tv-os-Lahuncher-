@@ -11,6 +11,8 @@ object Prefs {
     val setupDone = Pref("setup.done", false, false)
     val language = Pref("language", "", false)
     val deviceName = Pref("device.name", "Gen TV", false)
+    /** The color balance correction, twelve numbers: a 3×3 matrix and an offset per channel. Empty means untouched. */
+    val colorCoef = Pref("color.coef", "", false)
     val quality = Pref("glass.quality", "auto", false)
     val autoTier = Pref("glass.auto", -1, false)
     /** "auto", or "shader", "mesh" and "cpu" to insist on one. */

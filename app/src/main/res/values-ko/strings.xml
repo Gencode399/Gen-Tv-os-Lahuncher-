@@ -192,7 +192,6 @@
     <string name="keyboard">키보드</string>
     <string name="keyboard_on">Gen 키보드 켜기</string>
     <string name="keyboard_pick">사용 중인 키보드</string>
-    <string name="keyboard_try">키보드 사용해 보기</string>
     <string name="keyboard_layout">배열</string>
     <string name="keyboard_place">위치</string>
     <string name="layout_grid">격자</string>

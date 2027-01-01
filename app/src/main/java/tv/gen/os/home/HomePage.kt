@@ -58,7 +58,7 @@ class HomePage(stage: Stage) : Page(stage) {
     }
 
     private fun light(t: AppTile?) {
-        val on = t != null && !Touch.active && tiles.indexOf(t) in 0 until columns
+        val on = t != null && !Touch.active && where[t]?.get(1) == 0
         if (on) {
             val x = t!!.goal + tileW.u / 2 - (Ui.ox + 45).u
             if (glow.target < 0.5f) glowAt.snap(x) else glowAt.to(x)
@@ -83,6 +83,17 @@ class HomePage(stage: Stage) : Page(stage) {
     private var settled = false
     private var moving: AppTile? = null
     private var columns = 6
+
+    /**
+     * The dock is a window over every app: a finger pages it sideways, focus pages it, and the
+     * grid below holds every app that is not on the page. [where] remembers each tile's column
+     * and row in that visual grid — the dock is row 0 — so the arrows and the finger agree.
+     */
+    private var dockPage = 0
+    private var dockShift = 0f
+    private var dockMax = 0
+    private var gridSeq: List<AppTile> = emptyList()
+    private val where = HashMap<AppTile, IntArray>()
 
     /** Room for names under the icons in the dock. Normally the Top Shelf already says what is in focus. */
     private val below = if (Os.store[Prefs.iconNames] == "always" || (Touch.active && Os.store[Prefs.iconNames] != "never")) 30f else 0f
@@ -208,6 +219,9 @@ class HomePage(stage: Stage) : Page(stage) {
         next.forEach {
             if (it.parent == null) grid.addView(it, LayoutParams(tileW.ui, (tileH + 60).ui))
         }
+        // The dock pages over every app; one page of rows below it at least, or none.
+        dockMax = if (tiles.isEmpty()) 0 else (tiles.size - 1) / columns
+        dockPage = dockPage.coerceIn(0, dockMax)
         grid.descendantFocusability = FOCUS_AFTER_DESCENDANTS
         layoutTiles()
         val target = tiles.firstOrNull { it.app.id == focusId } ?: tiles.firstOrNull()
@@ -241,24 +255,41 @@ class HomePage(stage: Stage) : Page(stage) {
 
     private val pitch get() = (ROW - tileW) / (columns - 1)
 
+    /** Where a column sits, in design units — the dock row and every grid row share it. */
+    private fun tileX(col: Int): Float = Ui.ox + if (Ui.rtl) 1920 - (LEFT + col * pitch) - tileW else LEFT + col * pitch
+
     private fun layoutTiles() {
+        // The dock shows one page of apps; the grid holds every app that is not on that page,
+        // in their order. A swipe or a focus move pages the dock and the grid follows.
+        val start = dockPage.coerceIn(0, dockMax) * columns
+        val seq = ArrayList<AppTile>(tiles.size)
+        where.clear()
         tiles.forEachIndexed { i, t ->
-            val x = LEFT + (i % columns) * pitch
-            t.docked = i < columns && Os.store[Prefs.topShelf] == "app"
-            if (t !== held) t.moveTo((Ui.ox + if (Ui.rtl) 1920 - x - tileW else x).u, rowTop(i / columns).u)
+            if (i >= start && i < start + columns) {
+                t.docked = Os.store[Prefs.topShelf] == "app"
+                where[t] = intArrayOf(i - start, 0)
+                if (t !== held) t.moveTo(tileX(i - start).u, rowTop(0).u)
+            } else seq.add(t)
+        }
+        gridSeq = seq
+        seq.forEachIndexed { r, t ->
+            t.docked = false
+            where[t] = intArrayOf(r % columns, 1 + r / columns)
+            if (t !== held) t.moveTo(tileX(r % columns).u, rowTop(1 + r / columns).u)
         }
         // Scrolled tiles only receive touches inside the grid's own bounds.
-        val h = maxOf(Ui.height, rowTop((tiles.size - 1).coerceAtLeast(0) / columns) + tileH + 80).ui
+        val last = if (seq.isEmpty()) 0 else 1 + (seq.size - 1) / columns
+        val h = maxOf(Ui.height, rowTop(last) + tileH + 80).ui
         if (grid.layoutParams?.height != h) grid.layoutParams = LayoutParams(-1, h)
     }
 
     /** How far the grid scrolls, in design units. */
-    private fun deepest() = (rowTop((tiles.size - 1).coerceAtLeast(0) / columns) + tileH - 960 - Ui.below).coerceAtLeast(0f)
+    private fun deepest() = (rowTop(if (gridSeq.isEmpty()) 0 else 1 + (gridSeq.size - 1) / columns) + tileH - 960 - Ui.below).coerceAtLeast(0f)
 
     private fun reveal(index: Int) {
         if (index < 0) return
-        val row = index / columns
-        val want = if (row == 0) 0f else (rowTop(row) - 400 - Ui.below / 2).coerceIn(0f, deepest())
+        val spot = where[tiles.getOrNull(index) ?: return] ?: return
+        val want = if (spot[1] == 0) 0f else (rowTop(spot[1]) - 400 - Ui.below / 2).coerceIn(0f, deepest().u)
         if (scroll.target != want.u) scroll.to(want.u)
     }
 
@@ -346,6 +377,12 @@ class HomePage(stage: Stage) : Page(stage) {
     }
 
     private fun beginMove(t: AppTile) {
+        // Reordering works in the plain list order, so the dock comes home to its first page.
+        if (dockPage != 0 || dockShift != 0f) {
+            dockPage = 0
+            dockShift = 0f
+            layoutTiles()
+        }
         moving = t
         t.moving = true
         t.requestFocus()
@@ -368,6 +405,23 @@ class HomePage(stage: Stage) : Page(stage) {
         val rest = (scroll.value + v * 0.22f).coerceIn(0f, deepest().u)
         // Between the Top Shelf and the grid there is no good place to stop.
         scroll.fling(if (rest < 130.u) 0f else rest, v)
+    }
+
+    /** The dock pages sideways under a finger: the shift collects here and snaps whole pages. */
+    private val dockPan = Drag(context, false, { by -> dockShift += by }) { v -> snapDock(v) }
+
+    private fun snapDock(v: Float) {
+        val shift = dockShift
+        dockShift = 0f
+        val pageW = columns * pitch * Ui.scale
+        val pages = Math.round((shift + v * 0.18f) * Ui.dir / pageW)
+        if (pages == 0 || dockMax == 0) return
+        val was = dockPage
+        dockPage = (dockPage + pages).coerceIn(0, dockMax)
+        if (dockPage != was) {
+            layoutTiles()
+            Os.sounds.move()
+        }
     }
 
     /** The tile under the finger while apps are being moved, and where the finger holds it. */
@@ -418,13 +472,17 @@ class HomePage(stage: Stage) : Page(stage) {
     private fun drag(e: MotionEvent): Boolean {
         if (stage.hasOverlay) return false // The finger that opened the menu may still move.
         val down = e.actionMasked == MotionEvent.ACTION_DOWN
+        if (down && moving != null) grab(e)
+        // Above the grid the dock answers a sideways finger with a page of apps.
+        if (moving == null && e.y < (GRID_Y - 20).u) {
+            if (dockPan.feed(e)) return true
+        }
         if (down && abs(scroll.value - scroll.target) > 12.u) {
             // A finger on a moving grid stops it and does not open what happens to be under it.
             scroll.snap(scroll.value.coerceIn(0f, deepest().u))
             pan.feed(e)
             return true
         }
-        if (down && moving != null) grab(e)
         if (moving == null || held == null) return pan.feed(e)
         val on = move.feed(e) or moveAcross.feed(e)
         if (on && e.actionMasked == MotionEvent.ACTION_MOVE) carry(e)
@@ -456,6 +514,11 @@ class HomePage(stage: Stage) : Page(stage) {
     /** Home button while already here: back to the top left, like tvOS. */
     fun toTop() {
         if (moving != null) endMove()
+        if (dockPage != 0 || dockShift != 0f) {
+            dockPage = 0
+            dockShift = 0f
+            layoutTiles()
+        }
         focusId = tiles.firstOrNull()?.app?.id
         focusFirst()
         if (scroll.target != 0f) scroll.to(0f)
@@ -463,7 +526,10 @@ class HomePage(stage: Stage) : Page(stage) {
 
     override fun back(): Boolean {
         if (moving != null) endMove()
-        else if (tiles.indexOfFirst { it.app.id == focusId } >= columns || pill.hasFocus() || scroll.target > 0f) toTop()
+        else {
+            val fi = tiles.indexOfFirst { it.app.id == focusId }
+            if ((fi >= 0 && where[tiles[fi]]?.get(1) != 0) || dockPage != 0 || pill.hasFocus() || scroll.target > 0f) toTop()
+        }
         return true // The launcher is the bottom of the stack.
     }
 
@@ -485,35 +551,38 @@ class HomePage(stage: Stage) : Page(stage) {
             return true
         }
         val i = tiles.indexOfFirst { it.isFocused }
-        if (i < 0) {
+        val here = if (i >= 0) where[tiles[i]] else null
+        if (i < 0 || here == null) {
             focusFirst()
             return true
         }
-        val col = i % columns + dx
-        val row = i / columns + dy
+        val col = here[0] + dx
+        val row = here[1] + dy
         if (row < 0) {
             if (moving == null) pill.requestFocus()
             return true
         }
-        val j = (row * columns + col).let { if (dy != 0) it.coerceAtMost(tiles.size - 1) else it }
-        if (col !in 0 until columns || row > (tiles.size - 1) / columns || j !in tiles.indices || j == i) {
+        // The arrows walk the visual grid — the dock is its first row, whatever page it is on.
+        val target = tiles.firstOrNull { where[it]?.get(0) == col && where[it]?.get(1) == row }
+        if (target == null) {
             // Nothing there: the interface gives a little and springs back.
             if (e.repeatCount > 0 || Motion.reduced) return true
             if (dy > 0) scroll.push(620.u * Motion.stretch) else {
                 tiles[i].jelly?.bump(dx * Ui.dir, 0)
-                if (i < columns) gel.bump(dx * Ui.dir, 0)
+                if (here[1] == 0) gel.bump(dx * Ui.dir, 0)
             }
             return true
         }
         if (moving != null) {
-            tiles.add(j, tiles.removeAt(i))
+            val carried = moving
+            tiles.add(tiles.indexOf(target), tiles.removeAt(i))
             layoutTiles()
-            reveal(j)
+            reveal(tiles.indexOf(carried))
             Os.sounds.move()
         } else {
-            tiles[j].requestFocus()
-            tiles[j].arrive(dx * Ui.dir)
-            if (dx != 0 && row == 0) gel.kick(dx, 0)
+            target.requestFocus()
+            target.arrive(dx * Ui.dir)
+            if (dx != 0 && here[1] == 0) gel.kick(dx, 0)
         }
         return true
     }

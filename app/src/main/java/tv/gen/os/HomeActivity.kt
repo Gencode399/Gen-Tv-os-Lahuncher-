@@ -50,6 +50,8 @@ class HomeActivity : Activity() {
         fullscreen()
         stage = Stage(this) { recreate() }
         setContentView(stage)
+        // A saved color balance covers everything Gen draws, from the first frame of this activity on.
+        tv.gen.os.core.Ecosystem.apply(stage)
         val setupDone = Os.store[Prefs.setupDone]
         if (setupDone) stage.openHome() else stage.push(SetupPage(stage))
         // A discovery request must still be answerable during first-run setup; the store may be
@@ -126,6 +128,7 @@ class HomeActivity : Activity() {
             BuildConfig.FLAVOR == "tv" && BuildConfig.DEBUG && go.startsWith("store/") ->
                 stage.push(tv.gen.os.store.StorePage(stage, go.substringAfter("store/")))
             go == "access" -> stage.push(tv.gen.os.setup.AccessPage(stage))
+            go == "calibrate" -> stage.push(tv.gen.os.settings.CalibrationPage(stage))
             go == "film" -> {
                 val url = i.getStringExtra(FILM_URL).orEmpty()
                 val title = i.getStringExtra(FILM_TITLE).orEmpty().take(200).ifEmpty { "Gen Cinema" }

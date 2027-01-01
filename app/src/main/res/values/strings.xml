@@ -306,7 +306,6 @@
     <string name="key_next">Next</string>
     <string name="key_send">Send</string>
     <string name="keyboard">Keyboard</string>
-    <string name="keyboard_glass_note">The glass shows what lies behind it. In other apps this needs the Gen TV OS accessibility service, which takes one still picture when the keyboard opens. Without it the glass is smoked.</string>
     <string name="keyboard_layout">Layout</string>
     <string name="keyboard_layout_note">Grid is a compact block like on a computer. Linear puts the alphabet into one long row like on Apple TV.</string>
     <string name="keyboard_name">Gen Keyboard</string>
@@ -316,7 +315,6 @@
     <string name="keyboard_pick">Keyboard in use</string>
     <string name="keyboard_pick_note">Choose Gen Keyboard to use it in every app.</string>
     <string name="keyboard_place">Position</string>
-    <string name="keyboard_try">Try the keyboard</string>
     <string name="layout_grid">Grid</string>
     <string name="layout_line">Linear</string>
     <string name="left">Left</string>
@@ -692,4 +690,25 @@
     <string name="avatar_background_2">Mint</string>
     <string name="avatar_background_3">Rose</string>
     <string name="avatar_background_4">Graphite</string>
+
+    <!-- Color Balance: the tvOS 14.5 feature, ported. The TV shows the patches, the phone measures. -->
+    <string name="color_balance">Color Balance</string>
+    <string name="color_balance_note">Let the phone read the screen and match the picture to the standard cinematographers use. Only Gen TV OS is corrected, never the television itself.</string>
+    <string name="color_balance_hold">Hold the phone close to the screen, inside the glowing area</string>
+    <string name="color_balance_waiting">Waiting for the phone…</string>
+    <string name="color_balance_open_phone">Open Gen TV on the phone; the calibrator opens by itself.</string>
+    <string name="color_balance_done">Color balance complete</string>
+    <string name="color_balance_failed">The screen could not be measured. Try again in a dimmer room, and keep the phone still.</string>
+    <string name="color_balance_use">Use Balanced</string>
+    <string name="color_balance_original">Use Original</string>
+    <string name="color_balance_results">The balanced picture, next to the original</string>
+    <string name="color_balance_reset">Reset to the original balance</string>
+    <string name="phone_color_hint">Hold the phone close to the TV screen, camera facing it, and keep it still.</string>
+    <string name="phone_color_patch">Patch %1$d of %2$d</string>
+    <string name="phone_color_dark">Bring the phone closer to the screen</string>
+    <string name="phone_color_opening">The TV opened the calibrator</string>
+    <string name="phone_color_done">Color balance complete</string>
+    <string name="phone_color_failed">The TV could not be calibrated</string>
+    <string name="phone_color_needs_tv">Pair the phone with the TV first</string>
+    <string name="phone_playing_on_tv">Playing on the TV: %1$s</string>
 </resources>

@@ -1,15 +1,11 @@
 package tv.gen.os.phone
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.SurfaceTexture
-import android.hardware.Camera
-import android.view.Gravity
-import android.view.TextureView
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.view.Gravity
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -29,21 +25,21 @@ import tv.gen.os.glass.GlassScene
 /**
  * The phone's own camera reading the QR code the TV shows: the pairing page, the install page,
  * or a deep link. Plain platform camera plus a ZXing decoder — no external scanner app.
- * PhoneActivity grants the camera permission first and calls [start]; [release] on leaving.
+ * The lens itself is the one [PhoneCameraCore]; the page grants the permission and calls [start].
  */
 class PhoneScanView(
     ctx: Context,
     scene: GlassScene,
     private val onCode: (String) -> Unit,
     private val onUnavailable: () -> Unit,
-) : FrameLayout(ctx), TextureView.SurfaceTextureListener {
-    private var camera: Camera? = null
+) : FrameLayout(ctx) {
     private var decoding = false
     private var released = false
     private val reader = MultiFormatReader().apply {
         setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE)))
     }
     private val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "gen-scan").apply { isDaemon = true } }
+    private val core = PhoneCameraCore(ctx, front = false, frames = { data, w, h -> decode(data, w, h) })
     private val corner = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 7f
@@ -54,9 +50,7 @@ class PhoneScanView(
 
     init {
         setBackgroundColor(0xff0b0c0e.toInt())
-        val preview = TextureView(ctx)
-        preview.surfaceTextureListener = this
-        addView(preview, LayoutParams(-1, -1))
+        addView(core.view, LayoutParams(-1, -1))
         setWillNotDraw(false)
         val label = TextView(ctx).apply {
             text = ctx.getString(R.string.phone_scan_note)
@@ -77,69 +71,32 @@ class PhoneScanView(
             leftMargin = 18.dp(ctx)
             rightMargin = 18.dp(ctx)
         })
+        // A lens that does not exist answers at once, instead of showing a viewfinder that will never see.
+        if (android.hardware.Camera.getNumberOfCameras() == 0) post { onUnavailable() }
     }
 
-    @SuppressLint("MissingPermission") // PhoneActivity granted the camera permission before this.
     fun start() {
-        if (released || camera != null) return
-        if (Camera.getNumberOfCameras() == 0) {
-            onUnavailable()
+        if (released) return
+        core.start()
+        if (android.hardware.Camera.getNumberOfCameras() == 0) onUnavailable()
+    }
+
+    private fun decode(data: ByteArray, w: Int, h: Int) {
+        if (released || decoding) {
+            core.feed(data)
             return
         }
+        decoding = true
         try {
-            val c = Camera.open(findBack())
-            c.setDisplayOrientation(90)
-            val p = c.parameters
-            val size = p.supportedPreviewSizes.filter { it.width <= 1280 }.maxByOrNull { it.width * it.height }
-                ?: p.previewSize
-            p.setPreviewSize(size.width, size.height)
-            c.setParameters(p)
-            camera = c
-            val holder = getChildAt(0) as TextureView
-            holder.surfaceTexture?.let { attach(c, it, size.width, size.height) }
-        } catch (e: Exception) {
-            releaseCamera()
-            onUnavailable()
+            pool.execute { read(data, w, h) }
+        } catch (_: RejectedExecutionException) {
+            decoding = false
+            core.feed(data)
         }
-    }
-
-    private fun attach(c: Camera, texture: SurfaceTexture, w: Int, h: Int) {
-        try {
-            c.setPreviewTexture(texture)
-            val bytes = w * h * 3 / 2
-            c.setPreviewCallbackWithBuffer(null)
-            repeat(2) { c.addCallbackBuffer(ByteArray(bytes)) }
-            c.setPreviewCallbackWithBuffer { data, cam ->
-                if (!decoding) {
-                    decoding = true
-                    try {
-                        pool.execute { decode(data, w, h) }
-                    } catch (_: RejectedExecutionException) {
-                        decoding = false
-                        cam.addCallbackBuffer(data)
-                    }
-                } else {
-                    cam.addCallbackBuffer(data)
-                }
-            }
-            c.startPreview()
-        } catch (e: Exception) {
-            releaseCamera()
-            onUnavailable()
-        }
-    }
-
-    private fun findBack(): Int {
-        val info = Camera.CameraInfo()
-        for (i in 0 until Camera.getNumberOfCameras()) {
-            Camera.getCameraInfo(i, info)
-            if (info.facing == Camera.CameraInfo.CAMERA_FACING_BACK) return i
-        }
-        return 0
     }
 
     /** ZXing on one worker thread; the sensor rows are rotated into portrait before decoding. */
-    private fun decode(data: ByteArray, w: Int, h: Int) {
+    private fun read(data: ByteArray, w: Int, h: Int) {
         var code: String? = null
         try {
             val source = PlanarYUVLuminanceSource(data, w, h, 0, 0, w, h, false)
@@ -159,43 +116,17 @@ class PhoneScanView(
             when {
                 released -> return@post
                 code != null -> {
-                    releaseCamera()
+                    core.stopPreview()
                     onCode(code)
                 }
-                else -> camera?.addCallbackBuffer(data)
+                else -> core.feed(data)
             }
         }
     }
 
-    private fun releaseCamera() {
-        try {
-            camera?.setPreviewCallbackWithBuffer(null)
-            camera?.stopPreview()
-            camera?.release()
-        } catch (_: Exception) {
-        }
-        camera = null
-    }
-
-    override fun onSurfaceTextureAvailable(surface: SurfaceTexture, w: Int, h: Int) {
-        (camera ?: return).parameters.previewSize.let { attach(camera ?: return, surface, it.width, it.height) }
-    }
-
-    override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, w: Int, h: Int) = Unit
-
-    override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
-        try {
-            camera?.stopPreview()
-        } catch (_: Exception) {
-        }
-        return true
-    }
-
-    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
-
     fun release() {
         released = true
-        releaseCamera()
+        core.release()
         pool.shutdownNow()
     }
 

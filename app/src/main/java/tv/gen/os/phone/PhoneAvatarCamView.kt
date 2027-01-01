@@ -1,18 +1,14 @@
 package tv.gen.os.phone
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.SurfaceTexture
-import android.hardware.Camera
 import android.view.Gravity
-import android.view.TextureView
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
-import android.view.View
 import java.util.concurrent.Executors
 import tv.gen.os.R
 import tv.gen.os.core.Motion
@@ -27,18 +23,18 @@ import tv.gen.os.glass.GlassScene
  * Avatar creation with the phone's own camera: a short preview, one shutter press, and the
  * picture quietly becomes the person's identity. The pixels never leave the phone — they are
  * folded into a seed that the Tapback generator turns into the Memoji-style avatar.
- * PhoneActivity grants the camera permission first and calls [start].
+ * The lens itself is the one [PhoneCameraCore]; the page grants the permission and calls [start].
  */
 class PhoneAvatarCamView(
     ctx: Context,
     scene: GlassScene,
     private val onCaptured: (String) -> Unit,
     private val onCancel: () -> Unit,
-) : FrameLayout(ctx), TextureView.SurfaceTextureListener {
-    private var camera: Camera? = null
+) : FrameLayout(ctx) {
     private var busy = false
     private var released = false
     private val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "gen-avatar").apply { isDaemon = true } }
+    private val core = PhoneCameraCore(ctx, front = true, still = { jpeg -> seed(jpeg) })
     private val shutterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xffffffff.toInt() }
     private val shutterRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -52,9 +48,7 @@ class PhoneAvatarCamView(
 
     init {
         setBackgroundColor(0xff0b0c0e.toInt())
-        val preview = TextureView(ctx)
-        preview.surfaceTextureListener = this
-        addView(preview, LayoutParams(-1, -1))
+        addView(core.view, LayoutParams(-1, -1))
         setWillNotDraw(false)
 
         val hint = TextView(ctx).apply {
@@ -142,93 +136,39 @@ class PhoneAvatarCamView(
         }
     }
 
-    @SuppressLint("MissingPermission") // PhoneActivity granted the camera permission before this.
     fun start() {
-        if (released || camera != null) return
-        try {
-            // The person's face is the point, so the lens you take selfies with is first.
-            var front = -1
-            for (i in 0 until Camera.getNumberOfCameras()) {
-                val info = Camera.CameraInfo()
-                Camera.getCameraInfo(i, info)
-                if (info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT) front = i
-            }
-            val c = Camera.open(if (front >= 0) front else 0)
-            c.setDisplayOrientation(if (front >= 0) 270 else 90)
-            val p = c.parameters
-            val size = p.supportedPreviewSizes.filter { it.width <= 1280 }.maxByOrNull { it.width * it.height }
-                ?: p.previewSize
-            p.setPreviewSize(size.width, size.height)
-            c.setParameters(p)
-            camera = c
-            val holder = getChildAt(0) as TextureView
-            if (holder.isAvailable) {
-                c.setPreviewTexture(holder.surfaceTexture)
-                c.startPreview()
-            }
-        } catch (e: Exception) {
-            release()
-            onCancel()
-        }
+        if (released) return
+        core.start()
     }
 
     private fun capture() {
-        val c = camera ?: return
         if (busy || released) return
         busy = true
         startSweep()
-        try {
-            c.takePicture(null, null) { data, _ ->
-                pool.execute {
-                    val seed = if (data != null) seedFrom(data) else ""
-                    Os.main.postDelayed({
-                        stopSweep()
-                        busy = false
-                        if (released) return@postDelayed
-                        release()
-                        if (seed.isEmpty()) onCaptured("") else onCaptured(seed)
-                    }, 1200)
-                }
-            }
-        } catch (e: Exception) {
-            stopSweep()
-            busy = false
-            release()
-            onCaptured("")
-        }
+        core.start()
+        core.capture()
+        // If the lens never answers, the sweep still ends and the page hears an honest failure.
+        Os.main.postDelayed({ if (busy && !released) { stopSweep(); busy = false; core.release(); onCaptured("") } }, 3500)
     }
 
-    override fun onSurfaceTextureAvailable(surface: SurfaceTexture, w: Int, h: Int) {
-        val c = camera ?: return
-        try {
-            c.setPreviewTexture(surface)
-            c.startPreview()
-        } catch (_: Exception) {
+    /** The camera thread answers the shutter here; the seed is folded off it, the page hears on the main. */
+    private fun seed(jpeg: ByteArray) {
+        pool.execute {
+            val out = if (jpeg.isNotEmpty()) runCatching { seedFrom(jpeg) }.getOrDefault("") else ""
+            Os.main.postDelayed({
+                stopSweep()
+                busy = false
+                if (released) return@postDelayed
+                core.release()
+                onCaptured(out)
+            }, 1200)
         }
     }
-
-    override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, w: Int, h: Int) = Unit
-
-    override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
-        try {
-            camera?.stopPreview()
-        } catch (_: Exception) {
-        }
-        return true
-    }
-
-    override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
 
     fun release() {
         released = true
         stopSweep()
-        try {
-            camera?.setPreviewCallbackWithBuffer(null)
-            camera?.stopPreview()
-            camera?.release()
-        } catch (_: Exception) {
-        }
-        camera = null
+        core.release()
         pool.shutdownNow()
     }
 

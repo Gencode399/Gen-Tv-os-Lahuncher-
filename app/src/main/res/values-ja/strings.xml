@@ -192,7 +192,6 @@
     <string name="keyboard">キーボード</string>
     <string name="keyboard_on">Genキーボードをオンにする</string>
     <string name="keyboard_pick">使用中のキーボード</string>
-    <string name="keyboard_try">キーボードを試す</string>
     <string name="keyboard_layout">レイアウト</string>
     <string name="keyboard_place">位置</string>
     <string name="layout_grid">グリッド</string>

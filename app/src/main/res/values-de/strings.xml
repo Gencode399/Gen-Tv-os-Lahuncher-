@@ -192,7 +192,6 @@
     <string name="keyboard">Tastatur</string>
     <string name="keyboard_on">Gen Tastatur einschalten</string>
     <string name="keyboard_pick">Verwendete Tastatur</string>
-    <string name="keyboard_try">Tastatur ausprobieren</string>
     <string name="keyboard_layout">Anordnung</string>
     <string name="keyboard_place">Position</string>
     <string name="layout_grid">Raster</string>

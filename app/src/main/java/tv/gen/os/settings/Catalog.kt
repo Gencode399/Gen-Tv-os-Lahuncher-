@@ -139,7 +139,6 @@ class Catalog(private val stage: Stage) {
         buildList {
             add(Row.Act(s(R.string.keyboard_on), s(if (on) R.string.on else R.string.off), s(R.string.keyboard_on_note), chevron = true) { system(SystemControls.openKeyboards(ctx)) })
             if (on) add(Row.Act(s(R.string.keyboard_pick), name, s(R.string.keyboard_pick_note), chevron = !ours) { SystemControls.pickKeyboard(ctx) })
-            add(Row.Act(s(R.string.keyboard_try), note = s(R.string.keyboard_glass_note), chevron = true) { stage.push(tv.gen.os.keyboard.TryPage(stage)) })
             add(choice(R.string.keyboard_layout, Prefs.keyLayout, s(R.string.keyboard_layout_note), listOf("grid" to s(R.string.layout_grid), "line" to s(R.string.layout_line)), icon = R.drawable.ic_keyboard_fill))
             add(choice(R.string.keyboard_place, Prefs.keyPlace, options = listOf("left" to s(R.string.left), "center" to s(R.string.center), "right" to s(R.string.right)), icon = R.drawable.ic_keyboard_fill))
         }
@@ -674,6 +673,7 @@ class Catalog(private val stage: Stage) {
 
     private fun media() = Screen(s(R.string.video_audio), R.drawable.ic_television_simple_fill, s(R.string.opens_system)) {
         listOf(
+            Row.Act(s(R.string.color_balance), note = s(R.string.color_balance_note), chevron = true) { stage.push(CalibrationPage(stage)) },
             Row.Act(s(R.string.display), chevron = true) { system(SystemControls.openDisplay(ctx)) },
             Row.Act(s(R.string.audio), chevron = true) { system(SystemControls.openSound(ctx)) },
             Row.Toggle(s(R.string.ui_sounds), Prefs.sounds),

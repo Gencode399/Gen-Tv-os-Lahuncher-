@@ -546,7 +546,22 @@ fun mobileTabBar(
         })
         row.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
     }
-    bar.addView(row, FrameLayout.LayoutParams(-1, -1))
+    // The dock swipes: when the tabs do not fit, the pill scrolls them and the chosen one
+    // glides to the middle. When they fit, the strip spreads exactly as it always did.
+    val strip = HorizontalScrollView(ctx).apply {
+        isHorizontalScrollBarEnabled = false
+        clipToPadding = false
+    }
+    strip.addView(row, FrameLayout.LayoutParams(-2, -1))
+    bar.addView(strip, FrameLayout.LayoutParams(-1, -1))
+    strip.post {
+        val pick = row.getChildAt(selected) as? View
+        if (row.width < strip.width) {
+            (row.layoutParams as FrameLayout.LayoutParams).width = -1
+            row.requestLayout()
+        }
+        pick?.let { strip.smoothScrollTo((it.left + it.width / 2 - strip.width / 2).coerceAtLeast(0), 0) }
+    }
     root.addView(bar, FrameLayout.LayoutParams(-1, 64.dp(ctx)).apply {
         leftMargin = 12.dp(ctx)
         rightMargin = 88.dp(ctx)

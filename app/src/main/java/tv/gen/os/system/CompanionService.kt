@@ -173,7 +173,7 @@ object CompanionService {
     private fun serve(client: Socket) {
         try {
             client.use {
-                it.soTimeout = 15_000
+                it.soTimeout = 40_000 // The event long poll holds the line; the rest answer far sooner.
                 val input = it.getInputStream()
                 val output = it.getOutputStream()
                 val head = readHead(input)
@@ -209,6 +209,10 @@ object CompanionService {
                 val json = if (length == 0) JSONObject() else JSONObject(String(body, 0, got.coerceAtMost(body.size), Charsets.UTF_8))
                 when {
                     request[0] == "GET" && path == "/gen/status" -> reply(output, 200, status())
+                    request[0] == "GET" && path == "/gen/events" -> reply(output, 200, events(request[1]))
+                    request[0] == "GET" && path == "/gen/calibrate" -> reply(output, 200, tv.gen.os.core.Ecosystem.calibrationState())
+                    request[0] == "POST" && path == "/gen/calibrate/start" -> reply(output, 200, calibrateStart())
+                    request[0] == "POST" && path == "/gen/calibrate/sample" -> reply(output, 200, calibrateSample(json))
                     request[0] == "POST" && path == "/gen/open" -> reply(output, 200, open(json))
                     request[0] == "POST" && path == "/gen/play" -> reply(output, 200, play(json))
                     else -> reply(output, 404, JSONObject().put("ok", false).put("error", "not found"))
@@ -257,7 +261,31 @@ object CompanionService {
         val title = body.optString("title", "Gen Cinema").take(200)
         require(url.length <= 8192 && validUrl(url)) { "url" }
         main.post { HomeActivity.Companion.openFilm(app ?: return@post, url, title) }
+        // The other side of the link hears it at once: the phone knows what the TV is playing.
+        tv.gen.os.core.Ecosystem.post("play", JSONObject().put("url", url).put("title", title))
         return JSONObject().put("ok", true)
+    }
+
+    /** The event long poll: the phone holds the line and the TV answers the moment something happens. */
+    private fun events(request: String): JSONObject {
+        val since = request.substringAfter('?', "").split('&').firstOrNull { it.startsWith("since=") }
+            ?.substringAfter('=')?.toLongOrNull() ?: 0L
+        return tv.gen.os.core.Ecosystem.wait(since, 28_000)
+    }
+
+    /** The TV's own color balance page starts here too when the phone asks for it. */
+    private fun calibrateStart(): JSONObject {
+        main.post { HomeActivity.Companion.open(app ?: return@post, "calibrate") }
+        tv.gen.os.core.Ecosystem.calibrationStart()
+        return tv.gen.os.core.Ecosystem.calibrationState()
+    }
+
+    /** The phone measured a patch; the session advances and the next one is announced. */
+    private fun calibrateSample(body: JSONObject): JSONObject {
+        val index = body.optInt("index", -1)
+        val rgb = intArrayOf(body.optInt("r"), body.optInt("g"), body.optInt("b"))
+        val ok = tv.gen.os.core.Ecosystem.calibrationSample(index, rgb)
+        return JSONObject().put("ok", ok)
     }
 
     private fun validUrl(value: String): Boolean = runCatching {
