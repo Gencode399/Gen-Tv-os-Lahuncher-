@@ -24,6 +24,7 @@ import tv.gen.os.home.Art
 import tv.gen.os.home.Backdrop
 import tv.gen.os.ui.Page
 import tv.gen.os.ui.PillRow
+import tv.gen.os.ui.lines
 import tv.gen.os.ui.Stage
 
 /**
@@ -188,7 +189,7 @@ class CalibrationPage(stage: Stage) : Page(stage) {
         private val sea = Paint()
         private val sand = Paint()
         private val sun = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xfff6d365.toInt() }
-        private val sail = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xfff2f2f2 }
+        private val sail = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xfff2f2f2.toInt() }
         private val path = Path()
         private val balanced = Paint(Paint.ANTI_ALIAS_FLAG)
         private var matrix: ColorMatrixColorFilter? = null

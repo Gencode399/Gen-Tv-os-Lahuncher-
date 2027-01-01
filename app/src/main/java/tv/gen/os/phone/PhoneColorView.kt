@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
 import tv.gen.os.R
@@ -107,7 +108,7 @@ class PhoneColorView(
     fun setPatch(i: Int, color: IntArray) {
         if (closed) return
         index = i.coerceIn(0, count - 1)
-        progress.text = ctx.getString(R.string.phone_color_patch, index + 1, count)
+        progress.text = context.getString(R.string.phone_color_patch, index + 1, count)
         val c = if (color.size == 3) 0xff000000.toInt() or
             (color[0].coerceIn(0, 255) shl 16) or (color[1].coerceIn(0, 255) shl 8) or color[2].coerceIn(0, 255)
         else 0xff2a2d33.toInt()
@@ -129,19 +130,23 @@ class PhoneColorView(
                 if (closed) return@post
                 when {
                     rgb == null && luma in 1..24 -> {
-                        status.text = ctx.getString(R.string.phone_color_dark)
+                        status.text = context.getString(R.string.phone_color_dark)
                         measure()
                     }
                     // No frames flowed yet — the lens is still coming up; give it a moment.
                     rgb == null && luma == 0 -> Os.main.postDelayed({ measure() }, 1200)
                     rgb == null -> measure()
                     else -> {
-                        status.text = ctx.getString(R.string.phone_color_hint)
+                        status.text = context.getString(R.string.phone_color_hint)
                         onSample(index, rgb)
                     }
                 }
             }
         }
+    }
+
+    fun start() {
+        core.start()
     }
 
     fun release() {

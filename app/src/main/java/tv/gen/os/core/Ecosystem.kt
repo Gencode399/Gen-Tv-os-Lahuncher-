@@ -29,7 +29,7 @@ object Ecosystem {
         fun json(): JSONObject = JSONObject(body.toString()).put("seq", seq).put("type", type)
     }
 
-    private val lock = Any()
+    private val lock = Object()
     private val events = ArrayDeque<Event>()
     private var seq = 0L
 

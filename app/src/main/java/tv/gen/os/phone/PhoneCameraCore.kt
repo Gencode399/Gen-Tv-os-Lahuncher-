@@ -44,6 +44,22 @@ class PhoneCameraCore(
         Executors.newSingleThreadExecutor { r -> Thread(r, "gen-camera").apply { isDaemon = true } }
     } else null
 
+    private val listener = object : TextureView.SurfaceTextureListener {
+        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+            start()
+            hook()
+        }
+
+        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
+
+        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+            stopPreview()
+            return true
+        }
+
+        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
+    }
+
     init {
         view.surfaceTextureListener = listener
     }
@@ -133,8 +149,8 @@ class PhoneCameraCore(
     /** One still frame; [still] runs on the camera thread, the screen does the rest off it. */
     fun capture() {
         val c = camera ?: return
-        if (still == null) return
-        runCatching { c.takePicture(null, null) { data, _ -> still.invoke(data ?: ByteArray(0)) } }
+        val cb = still ?: return
+        runCatching { c.takePicture(null, null) { data, _ -> cb.invoke(data ?: ByteArray(0)) } }
     }
 
     /**
@@ -244,21 +260,5 @@ class PhoneCameraCore(
             camera?.release()
         }
         camera = null
-    }
-
-    private val listener = object : TextureView.SurfaceTextureListener {
-        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
-            start()
-            hook()
-        }
-
-        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) = Unit
-
-        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-            stopPreview()
-            return true
-        }
-
-        override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
     }
 }
