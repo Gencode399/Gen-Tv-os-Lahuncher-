@@ -288,12 +288,13 @@ class PhoneAvatarCamView(
             var best: android.media.FaceDetector.Face? = null
             for (i in 0 until count) {
                 val f = found[i] ?: continue
+                if (f.confidence() < android.media.FaceDetector.Face.CONFIDENCE_THRESHOLD) continue
                 if (best == null || f.confidence() > best!!.confidence()) best = f
             }
             val one = best ?: return Bitmap.createScaledBitmap(photo, 96, 96, true)
             val eyes = one.eyesDistance().coerceAtLeast(20f)
             val mid = android.graphics.PointF()
-            one.midPoint(mid)
+            one.getMidPoint(mid)
             val pad = (eyes * 2.4f).toInt().coerceAtLeast(40)
             val left = (mid.x - pad).toInt().coerceIn(0, w - 2)
             val top = (mid.y - pad).toInt().coerceIn(0, h - 2)

@@ -1,6 +1,5 @@
 package tv.gen.os.phone
 
-import android.app.Activity
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -232,27 +231,6 @@ class PhonePlayer(ctx: Context, private val glass: GlassScene) {
                 main.postDelayed({ if (!released) message.visibility = View.GONE }, 2200)
             }
         }
-    }
-
-    /** Whether the film is actually playing right now. */
-    val playing get() = player?.isPlaying == true
-
-    /** The picture in a corner while the phone does something else. */
-    fun pip() {
-        val a = ui as? Activity ?: return
-        if (android.os.Build.VERSION.SDK_INT < 26) return
-        runCatching {
-            a.enterPictureInPictureMode(
-                android.app.PictureInPictureParams.Builder()
-                    .setAspectRatio(android.util.Rational(16, 9))
-                    .build()
-            )
-        }
-    }
-
-    /** Shows or hides the touch chrome; the system corners take over in Picture in Picture. */
-    fun chrome(on: Boolean) {
-        controls.visibility = if (on) View.VISIBLE else View.GONE
     }
 
     private fun open(what: Film) {
