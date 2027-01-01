@@ -17,8 +17,19 @@ Tablo, her satırın bu depodaki karşılığını gösterir.
 | Channels & Apps | Eklenti kaynakları Kanallar plakaları (telefon) | `PhoneActivity.addChannelsSection` |
 | Apple TV app portre poster tasarımı | Telefon poster/kart ölçüleri referans görsellerden | `phone/MobileViews.kt` |
 | iPhone'u mikrofon/uzaktan yapma | Telefon: QR eşleme, uzaktan kumanda, TV'de aç, ADB | `phone/PhoneLink.kt`, `phone/PhoneActivity.kt` |
-| Genişletilmiş Atmos/passthrough | ExoPlayer ses yol takibi | `cinema/PlayerPage.kt` |
-| Uyku zamanlayıcı/ekran kapatma | ControlCenter içinde sistem kontrolleri | `control/SystemControls.kt` |
+| AirPlay — telefon → TV | **Gen Cast**: telefonda oynatılan film tek dokunuşla TV'nin sinemasında oynar (`/gen/play`, token-pair kanalı) | `phone/GenCast.kt`, `system/CompanionService.kt` |
+
+## tvOS 27 (2026) eşlemesi
+
+| tvOS 27 | Gen TV OS karşılığı |
+| --- | --- |
+| Daha hızlı uygulama açılışı (%30'a dek) | Exact-solution spring saati + `Boost` bellek profili |
+| Daha hızlı AirPlay bağlantısı | **Gen Cast** — zaten eşlenmiş token kanalı, tek istek |
+| Daha akıcı animasyonlar | Tek Rust animasyon çekirdeği (kare düşse yol bozulmaz) |
+| Dynamic Type ile daha büyük metin | Ayarlar'daki metin boyutu (`Ui.text`) zaten sistem çapında |
+| Oto-transkript altyazı (EN) | `cinema/Captions.kt` canlı altyazı yolunu sürüyor |
+| Smart downloads / Hi-Res Lossless | Store kurulumları; ExoPlayer ses yolu (sıradaki adımlar) |
+
 
 ## Bu turda eklenen hareket tasarımı
 

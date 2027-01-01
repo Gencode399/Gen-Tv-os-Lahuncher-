@@ -73,6 +73,7 @@ class PhonePlayer(ctx: Context, private val glass: GlassScene) {
         }
     }
     private val close = control("×", ctx.getString(R.string.button_back)) { closeAction() }
+    private val cast = control("TV", ctx.getString(R.string.phone_cast)) { castToTv() }
     private val seek = SeekBar(ctx).apply {
         max = 1000
         isEnabled = false
@@ -123,6 +124,8 @@ class PhonePlayer(ctx: Context, private val glass: GlassScene) {
         names.addView(title)
         names.addView(subtitle)
         top.addView(names, LinearLayout.LayoutParams(0, -2, 1f))
+        // Gen Cast sits where an AirPlay control would: top right, one tap from the film.
+        top.addView(cast)
         controls.addView(top, FrameLayout.LayoutParams(-1, -2).apply { gravity = Gravity.TOP })
 
         val bottomShade = View(ctx).apply {
@@ -210,6 +213,24 @@ class PhonePlayer(ctx: Context, private val glass: GlassScene) {
         open(what)
         main.removeCallbacks(ticker)
         main.post(ticker)
+    }
+
+    /** Hands the film to the paired TV; the phone pauses and lets the big screen take over. */
+    private fun castToTv() {
+        val what = film ?: return
+        message.setText(R.string.phone_cast_sending)
+        message.visibility = View.VISIBLE
+        GenCast.send(ui, what.source.url, what.name) { sent ->
+            if (released) return@send
+            if (sent) {
+                player?.pause()
+                message.setText(R.string.phone_cast_sent)
+                main.postDelayed({ if (!released) closeAction() }, 1400)
+            } else {
+                message.setText(R.string.phone_cast_failed)
+                main.postDelayed({ if (!released) message.visibility = View.GONE }, 2200)
+            }
+        }
     }
 
     private fun open(what: Film) {
