@@ -27,8 +27,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/06b7ad9505f5969059661cc8545bc4833ed664e9" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-latest-tv.apk
           gh api "repos/$GITHUB_REPOSITORY/git/blobs/ce5f6ae52d0775fb09b7782a8f3fea7fa388fcd3" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-latest-phone.apk
           ls -la apks
-          echo "7dd5a27a48412f11434b149a3fab0398c3c592d979363314d0afe9d6eb8377e6  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
-          echo "f35f4391d3f4be125d040a5ce755891be189e459c8eecde4e30e5c1603250bb8  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
+          echo "1ae138198ab467d77a61a0bd8ffca0ce21c61119594df8c9ec5e77259f82b962  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
+          echo "d112bf844a187ea55c00e85aab8799bdad52bcf6abf7edbb78abe9f16d17a69a  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
           test "${PIPESTATUS[0]}" = 0 || { tools/return.sh fetch .fetch.log; exit 1; }
       - name: Verify with apksigner
         run: |
