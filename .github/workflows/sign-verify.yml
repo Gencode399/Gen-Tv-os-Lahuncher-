@@ -23,11 +23,11 @@ jobs:
         run: |
           bash -c 'set -x
           mkdir -p apks
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/d8287fa6fa01f088f25627182123df2b11028a06" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-0.2.4.apk
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/19a76454cb3751ed31ee4e3b9c61237883b61fb1" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-phone-0.2.4.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/4921ac210a78192c4f6569b0ac0f26a23d5bd87f" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-0.2.4.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/803187a22bcb42ddbcff193f7defc4e6011f426f" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-phone-0.2.4.apk
           ls -la apks
-          echo "60aa99fa306787b1fbc6d73afc80ffd4e596b6cd54c412fbace2846b5ad527c0  apks/gen-tv-os-0.2.4.apk" | sha256sum -c -
-          echo "c756b641653b73de0fe356f1cbef822568dbb785b1c4d7f90aec3b3d51c8ca99  apks/gen-tv-os-phone-0.2.4.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
+          echo "1b99d351200b7aa445b1c623093bbf8bc6af00a32ac2bf853b2e1fef08ef5450  apks/gen-tv-os-0.2.4.apk" | sha256sum -c -
+          echo "e02dc1fbeee79b0ba854d89883525ac4c22ad2be0e53382ae368984f595097a2  apks/gen-tv-os-phone-0.2.4.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
           test "${PIPESTATUS[0]}" = 0 || { tools/return.sh fetch .fetch.log; exit 1; }
       - name: Verify with apksigner
         run: |
