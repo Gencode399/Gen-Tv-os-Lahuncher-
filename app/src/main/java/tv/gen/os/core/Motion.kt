@@ -113,14 +113,6 @@ internal class Lane(private val size: Int, private var room: Int) {
 object Motion : Choreographer.FrameCallback {
     var reduced = false
 
-    // Apple's SwiftUI springs, ported 1:1 from "Animate with springs" (WWDC 2023):
-    // the response equals their duration and the damping is 1 minus their bounce.
-    // .smooth is the default for most movement, .snappy answers selections, and
-    // .bouncy is the playful one, reserved for things that appear or get chosen.
-    val smooth get() = 0.5f to 1f
-    val snappy get() = 0.5f to 0.85f
-    val bouncy get() = 0.5f to 0.7f
-
     /** How far things stretch: 0 = not at all, 1 = fluid, more = playful. */
     var stretch = 1f
 

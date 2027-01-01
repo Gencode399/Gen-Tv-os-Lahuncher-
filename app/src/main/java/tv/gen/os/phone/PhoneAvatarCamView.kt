@@ -280,18 +280,20 @@ class PhoneAvatarCamView(
                 if (even !== photo) even.recycle()
                 return Bitmap.createScaledBitmap(photo, 96, 96, true)
             }
-            val found = Array(3) { android.media.FaceDetector.Face() }
+            // The detector fills this array with its own Face objects; none are constructed by hand.
+            val found = arrayOfNulls<android.media.FaceDetector.Face>(3)
             val count = runCatching { android.media.FaceDetector(rgb.width, rgb.height, 3).findFaces(rgb, found) }.getOrDefault(0)
             rgb.recycle()
             if (even !== photo) even.recycle()
             var best: android.media.FaceDetector.Face? = null
             for (i in 0 until count) {
                 val f = found[i] ?: continue
-                if (best == null || f.confidence() > best.confidence()) best = f
+                if (best == null || f.confidence() > best!!.confidence()) best = f
             }
             val one = best ?: return Bitmap.createScaledBitmap(photo, 96, 96, true)
             val eyes = one.eyesDistance().coerceAtLeast(20f)
-            val mid = one.midPoint()
+            val mid = android.graphics.PointF()
+            one.midPoint(mid)
             val pad = (eyes * 2.4f).toInt().coerceAtLeast(40)
             val left = (mid.x - pad).toInt().coerceIn(0, w - 2)
             val top = (mid.y - pad).toInt().coerceIn(0, h - 2)

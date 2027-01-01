@@ -53,9 +53,9 @@ jobs:
         run: |
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           case $GITHUB_REF in refs/tags/v*) export GEN_VERSION=${GITHUB_REF_NAME#v};; esac
-          # No key is made here, ever. Release builds fall back to the platform's own debug
-          # signature so tours can install them; the release job alone signs with the real key.
-          export GEN_BUILD=$GITHUB_RUN_NUMBER
+          # A throwaway key, so the optimised build can be installed and tested. Real releases use the job at the end.
+          export GEN_BUILD=$GITHUB_RUN_NUMBER GEN_KEYSTORE=$RUNNER_TEMP/test.jks GEN_KEYSTORE_PASSWORD=testtest GEN_KEY_ALIAS=test
+          keytool -genkeypair -keystore $GEN_KEYSTORE -storepass testtest -alias test -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Gen TV OS test"
           ./gradlew --stacktrace :app:assembleTvDebug :app:assembleTvRelease :app:assemblePhoneDebug :app:assemblePhoneRelease :app:lintTvDebug :app:testTvDebugUnitTest > build.log 2>&1 || { grep -E '^e: |^w: |error:|warning:|What went wrong|FAILED|Caused by|Error:' build.log | head -60; exit 1; }
       - name: Return debug APK
         if: github.event_name == 'workflow_dispatch'

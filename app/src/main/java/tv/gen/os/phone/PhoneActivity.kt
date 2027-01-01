@@ -538,8 +538,6 @@ class PhoneActivity : Activity() {
         val v = PhoneScanView(this, glassScene, { code -> closeScan(code) }, { closeScan(null) })
         scan = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
-        // The permission is granted; the camera may now come up.
-        v.post { v.start() }
         val dir = navDir
         v.post { v.pageEnter(dir) }
         changed()
@@ -596,8 +594,6 @@ class PhoneActivity : Activity() {
         val v = PhoneAvatarCamView(this, glassScene, { onAvatarCaptured(it) }, { closeAvatarCam() })
         avatarCam = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
-        // The permission is granted; the camera may now come up.
-        v.post { v.start() }
         val dir = navDir
         v.post { v.pageEnter(dir) }
         changed()
@@ -1109,25 +1105,6 @@ class PhoneActivity : Activity() {
     }
 
     override fun onBackPressed() = goBack()
-
-    /** Leaving the app with a film playing keeps it on screen, in a corner (Picture in Picture). */
-    override fun onUserLeaveHint() {
-        if (player?.playing == true && android.os.Build.VERSION.SDK_INT >= 26) {
-            runCatching {
-                enterPictureInPictureMode(
-                    android.app.PictureInPictureParams.Builder()
-                        .setAspectRatio(android.util.Rational(16, 9))
-                        .build()
-                )
-            }
-        }
-    }
-
-    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
-        // The corners of the screen belong to the system there; the controls stay behind.
-        player?.chrome(!isInPictureInPictureMode)
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
-    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         if (requestCode == 47637 && grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
