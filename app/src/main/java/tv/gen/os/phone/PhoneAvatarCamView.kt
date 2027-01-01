@@ -12,9 +12,12 @@ import android.view.Gravity
 import android.view.TextureView
 import android.widget.FrameLayout
 import android.widget.TextView
+import android.view.View
 import java.util.concurrent.Executors
 import tv.gen.os.R
+import tv.gen.os.core.Motion
 import tv.gen.os.core.Os
+import tv.gen.os.core.Spring
 import tv.gen.os.core.Ui
 import tv.gen.os.core.fill
 import tv.gen.os.glass.GlassPanel
@@ -43,6 +46,9 @@ class PhoneAvatarCamView(
         color = 0x88ffffff.toInt()
     }
     private var shutterHolder: FrameLayout? = null
+    private var band: View? = null
+    private var sweeping = 0f
+    private var sweepLoop: ((Float) -> Unit)? = null
 
     init {
         setBackgroundColor(0xff0b0c0e.toInt())
@@ -99,14 +105,56 @@ class PhoneAvatarCamView(
         })
         shutterHolder = shutter
         shutter.mobileTouchFeedback()
+
+        // The scan line that walks the frame while the face is read, the way enrolment feels.
+        val sweep = View(ctx).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x33ffffff)
+                cornerRadius = 8f
+            }
+            visibility = View.GONE
+        }
+        addView(sweep, LayoutParams(-1, 90.dp(ctx)).apply { topMargin = 150.dp(ctx) })
+        band = sweep
+    }
+
+    /** A band of light walks the frame until [stopSweep] is asked for. */
+    private fun startSweep() {
+        val b = band ?: return
+        b.visibility = View.VISIBLE
+        b.alpha = 0f
+        Spring(0f, 0.3f, 1f) { b.alpha = it.coerceIn(0f, 1f) }.to(1f)
+        val loop: (Float) -> Unit = { dt ->
+            sweeping += dt
+            val t = (sweeping % 0.9f) / 0.9f
+            b.translationY = (t * (height - 90.dp(context) - 150.dp(context) + 120.dp(context)))
+            b.alpha = (0.4f + 0.6f * kotlin.math.sin(t * kotlin.math.PI.toFloat()).coerceIn(0f, 1f))
+        }
+        sweepLoop = loop
+        Motion.loop(loop)
+    }
+
+    private fun stopSweep() {
+        sweepLoop?.let { Motion.stop(it) }
+        sweepLoop = null
+        band?.let { b ->
+            Spring(b.alpha, 0.25f, 1f) { b.alpha = it.coerceIn(0f, 1f) }.to(0f) { b.visibility = View.GONE }
+        }
     }
 
     @SuppressLint("MissingPermission") // PhoneActivity granted the camera permission before this.
     fun start() {
         if (released || camera != null) return
         try {
-            val c = Camera.open()
-            c.setDisplayOrientation(90)
+            // The person's face is the point, so the lens you take selfies with is first.
+            var front = -1
+            for (i in 0 until Camera.getNumberOfCameras()) {
+                val info = Camera.CameraInfo()
+                Camera.getCameraInfo(i, info)
+                if (info.facing == Camera.CameraInfo.CAMERA_FACING_FRONT) front = i
+            }
+            val c = Camera.open(if (front >= 0) front else 0)
+            c.setDisplayOrientation(if (front >= 0) 270 else 90)
             val p = c.parameters
             val size = p.supportedPreviewSizes.filter { it.width <= 1280 }.maxByOrNull { it.width * it.height }
                 ?: p.previewSize
@@ -128,19 +176,22 @@ class PhoneAvatarCamView(
         val c = camera ?: return
         if (busy || released) return
         busy = true
+        startSweep()
         try {
             c.takePicture(null, null) { data, _ ->
                 pool.execute {
                     val seed = if (data != null) seedFrom(data) else ""
-                    Os.main.post {
+                    Os.main.postDelayed({
+                        stopSweep()
                         busy = false
-                        if (released) return@post
+                        if (released) return@postDelayed
                         release()
                         if (seed.isEmpty()) onCaptured("") else onCaptured(seed)
-                    }
+                    }, 1200)
                 }
             }
         } catch (e: Exception) {
+            stopSweep()
             busy = false
             release()
             onCaptured("")
@@ -170,6 +221,7 @@ class PhoneAvatarCamView(
 
     fun release() {
         released = true
+        stopSweep()
         try {
             camera?.setPreviewCallbackWithBuffer(null)
             camera?.stopPreview()
@@ -198,7 +250,8 @@ class PhoneAvatarCamView(
          */
         fun seedFrom(jpeg: ByteArray): String {
             val photo = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return ""
-            val small = Bitmap.createScaledBitmap(photo, 24, 24, true)
+            val face = faceRegion(photo)
+            val small = Bitmap.createScaledBitmap(face, 24, 24, true)
             val pixels = IntArray(24 * 24)
             small.getPixels(pixels, 0, 24, 0, 0, 24, 24)
             small.recycle()
@@ -211,6 +264,45 @@ class PhoneAvatarCamView(
                 }
             }
             return java.lang.Long.toHexString(hash)
+        }
+
+        /**
+         * The face, if the frame holds one: the platform detector finds it on an RGB_565
+         * copy, the crop keeps two eye-widths of margin, and the region that becomes the
+         * seed is really a face, not the whole room. Without a face the frame itself answers.
+         */
+        fun faceRegion(photo: Bitmap): Bitmap {
+            val w = photo.width
+            val h = photo.height
+            val even = if (w % 2 == 1) Bitmap.createBitmap(photo, 0, 0, w - 1, h) else photo
+            val rgb = runCatching { even.copy(Bitmap.Config.RGB_565, false) }.getOrNull()
+            if (rgb == null) {
+                if (even !== photo) even.recycle()
+                return Bitmap.createScaledBitmap(photo, 96, 96, true)
+            }
+            // The detector fills this array with its own Face objects; none are constructed by hand.
+            val found = arrayOfNulls<android.media.FaceDetector.Face>(3)
+            val count = runCatching { android.media.FaceDetector(rgb.width, rgb.height, 3).findFaces(rgb, found) }.getOrDefault(0)
+            rgb.recycle()
+            if (even !== photo) even.recycle()
+            var best: android.media.FaceDetector.Face? = null
+            for (i in 0 until count) {
+                val f = found[i] ?: continue
+                if (f.confidence() < android.media.FaceDetector.Face.CONFIDENCE_THRESHOLD) continue
+                if (best == null || f.confidence() > best!!.confidence()) best = f
+            }
+            val one = best ?: return Bitmap.createScaledBitmap(photo, 96, 96, true)
+            val eyes = one.eyesDistance().coerceAtLeast(20f)
+            val mid = android.graphics.PointF()
+            one.getMidPoint(mid)
+            val pad = (eyes * 2.4f).toInt().coerceAtLeast(40)
+            val left = (mid.x - pad).toInt().coerceIn(0, w - 2)
+            val top = (mid.y - pad).toInt().coerceIn(0, h - 2)
+            val side = (pad * 2).coerceAtMost(minOf(w - left, h - top)).coerceAtLeast(1)
+            val square = Bitmap.createBitmap(photo, left, top, side, side)
+            val out = Bitmap.createScaledBitmap(square, 96, 96, true)
+            square.recycle()
+            return out
         }
     }
 }
