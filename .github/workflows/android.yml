@@ -132,7 +132,7 @@ jobs:
         if: always()
         with: { name: "screens-${{ matrix.api }}", path: shots }
       - name: Return screenshots
-        if: always() && github.event_name == 'push'
+        if: always()
         run: |
           pip install -q pillow opencv-python-headless
           python3 tools/frames.py shots || true
@@ -183,7 +183,7 @@ jobs:
         if: always()
         with: { name: screens-phone, path: phone-shots }
       - name: Return screenshots
-        if: always() && github.event_name == 'push'
+        if: always()
         run: |
           pip install -q pillow
           python3 -c "
