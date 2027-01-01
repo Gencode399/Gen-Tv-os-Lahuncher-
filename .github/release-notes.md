@@ -1,38 +1,43 @@
-# Gen TV OS 0.2.3
+# Gen TV OS 0.2.4
 
-The Apple-ecosystem round: motion, continuity, and the face that starts it.
+The ecosystem round: the camera that starts itself, one core for everything the TV and the
+phone share, and Color Balance — Apple's tvOS feature, ported whole.
 
-## Motion — Apple's springs, ported 1:1
+## The phone camera, really working
 
-The three SwiftUI springs (WWDC 2023 "Animate with springs") now run everywhere by their
-published numbers: `.smooth` (0.5 s, no bounce) for pages returning home, `.snappy`
-(0.5 s, 0.15) for pushes and touch feedback, `.bouncy` (0.5 s, 0.3) only where things
-appear. Stage pushes carry direction and depth on them; every phone transition travels
-the way you moved.
+The viewfinders never started: the pages built them but nobody opened the lens, and the
+surface callback kept quiet about it. Now there is **one camera core** (`PhoneCameraCore`)
+under the QR reader, the avatar camera and the color calibrator. The page and the preview
+surface may start in either order — whichever is late brings the other up, so a black
+viewfinder cannot happen again. Metering locks, frame delivery and still capture live there
+once.
 
-## Face scan that actually scans
+## Color Balance — the tvOS 14.5 feature, ported
 
-The phone's camera pages were built but never told to begin — fixed. The avatar camera
-now prefers the front lens, the platform face detector crops the region around the eyes
-(confidence-thresholded), and a band of light sweeps the frame while it reads. The same
-face still yields the same avatar.
+Settings › Video and Audio › **Color Balance** on the TV. The TV shows a glowing area and
+nine patches; the paired phone opens its measuring screen **by itself** (the ecosystem's
+event push, the way Handoff arrives); the front lens is held to the screen and measures each
+patch with the exposure and white-balance meters locked and a variance gate on every reading.
+The TV computes the correction with least squares, shows the drawn beach scene with the
+original and the balanced picture side by side, and **Use Balanced** applies it to Gen's own
+output only — the television's settings are never touched.
 
-## Continuity
+## The ecosystem core
 
-- **Gen Cast**: the TV control in the phone player and the menu item hand the film to the
-  television over the paired token channel; the TV's own cinema plays it.
-- **Picture in Picture**: leaving the app while playing keeps the film in a corner.
+`Ecosystem` is the one place the TV and the phone meet: proximity announce (the UDP
+broadcast, like Apple's BLE adverts), the owner-consented pair (already there), and the
+missing move — **the instant push**. One long poll now carries every TV action to the phone
+in the same second. New features join by posting one event and reading one state.
 
-## Key hygiene
+## A dock that pages
 
-No key is generated anywhere in the pipeline any more — the CI keytool step is gone;
-release builds fall back to the platform's debug signature for the tours, and only the
-release job's secrets sign with the real key.
+The TV dock is a window over every app: swipe it sideways or walk it with the arrows, and
+the grid below follows. The phone's tab dock scrolls when the tabs overflow and glides the
+chosen one to the middle. The empty states are honest now: no fake hero card, no try-page
+demo removed beyond what the keyboard tool needs.
 
 ## Assets
 
-- `gen-tv-os-0.2.3.apk` — Android TV
-- `gen-tv-os-phone-0.2.3.apk` — Phone
-
-Verified by the runner's own apksigner before publishing (v2: true, 1 signer, certificate
-fingerprint `ffeae825…9be8`), `versionName='0.2.3'` asserted with aapt2.
+- `gen-tv-os-0.2.4.apk` — Android TV, signed with the Gen release key (SHA-256 certificate
+  `ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8`)
+- `gen-tv-os-phone-0.2.4.apk` — the phone companion
