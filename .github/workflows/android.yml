@@ -79,7 +79,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         with: { name: gen-tv-os-phone-test-release, path: app/build/outputs/apk/phone/release/app-phone-release.apk }
       - name: Return logs
-        if: always() && github.event_name == 'push'
+        if: always()
         run: |
           find app/build/test-results app/build/reports/tests -type f > test-files.log 2>&1 || true
           tools/return.sh build build.log native/rust/test.log test-files.log app/build/test-results app/build/reports/tests app/build/intermediates/lint_intermediate_text_report/tvDebug/lintReportTvDebug/lint-results-tvDebug.txt
@@ -132,7 +132,7 @@ jobs:
         if: always()
         with: { name: "screens-${{ matrix.api }}", path: shots }
       - name: Return screenshots
-        if: always() && github.event_name == 'push'
+        if: always()
         run: |
           pip install -q pillow opencv-python-headless
           python3 tools/frames.py shots || true
@@ -183,7 +183,7 @@ jobs:
         if: always()
         with: { name: screens-phone, path: phone-shots }
       - name: Return screenshots
-        if: always() && github.event_name == 'push'
+        if: always()
         run: |
           pip install -q pillow
           python3 -c "
