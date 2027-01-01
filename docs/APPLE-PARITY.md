@@ -30,6 +30,38 @@ Tablo, her satırın bu depodaki karşılığını gösterir.
 | Oto-transkript altyazı (EN) | `cinema/Captions.kt` canlı altyazı yolunu sürüyor |
 | Smart downloads / Hi-Res Lossless | Store kurulumları; ExoPlayer ses yolu (sıradaki adımlar) |
 
+## Sürüm sürüm tvOS → Gen TV OS (9'dan 27'ye)
+
+| Sürüm | Apple'ın özelliği | Gen TV OS'da |
+| --- | --- | --- |
+| 9 | Siri çapraz arama, uygulama değiştirici, sinematik ekran koruyucu | Arama sekmeleri, `home/Switcher.kt`, `home/DogSaver.kt` |
+| 10 | Koyu mod, TV uygulaması, tek oturum açma | `Ui.look` temaları, sinema birleştirilmiş uygulama |
+| 11 | AirPlay 2, HEVC/HEIF | **Gen Cast** (kendi markalı yansıtma), ExoPlayer codec yolu |
+| 12 | TV uygulaması yeniden tasarım, Channels | Film kaynakları Kanallar bölümü (telefon) |
+| 13 | **Çoklu kullanıcı**, Arcade, ilk PiP, sözle senkronize şarkı sözü | `core/Profiles.kt` + kilitli profil, Store, telefon oynatıcıda **PiP** |
+| 14 | Kontrol Merkezi, Arcade profilleri, gelişmiş PiP | `control/ControlCenter.kt` (dört sekme, cam) |
+| 15 | SharePlay, Shared with You, Uzamsal Ses | Hesap senkronu ortak rafları (`Accounts`) |
+| 16 | Matter, oyun kumandaları, çok dilli klavye | `keyboard/GenKeyboard` çok dilli IME |
+| 17 | Continuity Camera, yeni Kontrol Merkezi, Find My Remote | Telefon kameradan avatar (yüz taraması), Gen Cast handoff |
+| 18 | InSight, Portraits ekran koruyucu, akıllı altyazı | Detay sayfası bilgi kartları; altyazı ayarları |
+| 26 | Liquid Glass, yeni Kontrol Merkezi, Sing | `glass/` motoru, ControlCenter, ekosistem rafları |
+| 27 | Hız, Dynamic Type, oto-transkript | Spring saati + Boost, `Ui.text`, Captions yolu |
+
+### Apple hareket dili — birebir port
+
+Kaynak: WWDC 2023 "Animate with springs" + SwiftUI genel API'si. Üç yay vardır;
+`response` Apple'ın `duration`'ıdır, `damping = 1 − bounce`:
+
+| SwiftUI | duration | bounce | Gen (response, damping) | Kullanım |
+| --- | --- | --- | --- | --- |
+| `.smooth` | 0.5 | 0 | (0.5, 1.0) | Sayfa dönüşleri, tab geçişi, geri gelme |
+| `.snappy` | 0.5 | 0.15 | (0.5, 0.85) | Push geçişleri, dok geri bildirimi |
+| `.bouncy` | 0.5 | 0.3 | (0.5, 0.7) | PopIn — yalnız beliren/öğelen şeyler |
+
+`Motion.kt` içinde `Motion.smooth / .snappy / .bouncy` olarak taşındı; Stage ve
+telefon geçişleri bu değerlerle çalışır. Reduce Motion'da her yer fade'e düşer.
+
+
 
 ## Bu turda eklenen hareket tasarımı
 

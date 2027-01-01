@@ -286,7 +286,8 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
         val side = if (Motion.reduced) 0f else drift(true)
         val deep = if (Motion.reduced) 0f else drift(true, 0.55f)
         p.translationX = side
-        Spring(0f, 0.42f, 0.95f) {
+        // Apple's .snappy: the page answers like a navigation push on the iPhone.
+        Spring(0f, Motion.snappy.first, Motion.snappy.second) {
             p.alpha = it.coerceIn(0f, 1f)
             p.scaleX = 0.94f + 0.06f * it
             p.scaleY = 0.94f + 0.06f * it
@@ -325,7 +326,8 @@ class Stage(ctx: Context, private val restart: () -> Unit) : FrameLayout(ctx) {
             below.scaleY = 1f
             return pour(top, into, false) { scene.removeView(top) }
         }
-        Spring(1f, 0.36f, 1f) {
+        // And .smooth on the way back: arriving home never bounces.
+        Spring(1f, Motion.smooth.first, Motion.smooth.second) {
             top.alpha = it.coerceIn(0f, 1f)
             top.scaleX = 0.94f + 0.06f * it
             top.scaleY = 0.94f + 0.06f * it

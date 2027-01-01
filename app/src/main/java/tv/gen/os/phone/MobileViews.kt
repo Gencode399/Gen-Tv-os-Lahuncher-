@@ -65,7 +65,7 @@ fun Int.dp(ctx: Context): Int = (this * ctx.resources.displayMetrics.density).ro
 fun View.mobileTouchFeedback() {
     if (Motion.reduced) return
     post { pivotX = width / 2f; pivotY = height / 2f }
-    val press = Spring(0f, 0.18f, 0.68f) { value ->
+    val press = Spring(0f, 0.18f, 0.85f) { value ->
         val f = value.coerceIn(0f, 1.15f)
         scaleX = 1f - 0.035f * f
         scaleY = 1f - 0.035f * f
@@ -93,7 +93,9 @@ fun Context.mobileText(text: String, size: Float = 18f, bold: Boolean = false, d
 fun View.pageEnter(dir: Int = 0) {
     alpha = 0f
     translationX = 44.dp(context).toFloat() * dir * Ui.dir
-    Spring(0f, if (dir == 0) 0.5f else 0.42f, 0.92f) {
+    // Apple's presets 1:1: a tab change lands smooth, a push or pop travels snappy.
+    val (response, damping) = if (dir == 0) Motion.smooth else Motion.snappy
+    Spring(0f, response, damping) {
         val t = it.coerceIn(0f, 1f)
         alpha = t
         translationX = (1 - t) * 44.dp(context) * dir * Ui.dir
@@ -198,7 +200,8 @@ fun mobileContextMenu(
 fun View.popIn(from: Float = 0.86f) {
     scaleX = from
     scaleY = from
-    Spring(from, 0.6f, 0.9f) { value ->
+    // Apple's .bouncy: appearing is the one moment allowed to overshoot.
+    Spring(from, Motion.bouncy.first, Motion.bouncy.second) { value ->
         val f = value.coerceIn(0f, 1.08f)
         scaleX = from + (1f - from) * f
         scaleY = scaleX
