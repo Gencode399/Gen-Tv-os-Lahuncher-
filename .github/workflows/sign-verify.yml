@@ -23,11 +23,11 @@ jobs:
         run: |
           bash -c 'set -x
           mkdir -p apks
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/c35f10ca0af8d111d26047b288d5c5ce62488733" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-0.2.2.apk
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/b55af0b5dd073594141df44c0a5d37a7b7d8f742" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-phone-0.2.2.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/c8b4c7ff8d4e626d9979d919d4607d7a50f6aa93" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-0.2.3.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/75ca20aacc7506f818af958e6feb83c90e3ef72d" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-phone-0.2.3.apk
           ls -la apks
-          echo "903c1124832656806cbf6f6a2c3997ee4d7deb0acd7fb5572247e1e3e9e68b54  apks/gen-tv-os-0.2.2.apk" | sha256sum -c -
-          echo "204753062a8bf1fb2791d71f503b74c1bc5805b632f0f649b4810821e6ee6b77  apks/gen-tv-os-phone-0.2.2.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
+          echo "f052f4b77de168ae61e6defc97b15a78b8782a6016615acb25ec99acd9f1a171  apks/gen-tv-os-0.2.3.apk" | sha256sum -c -
+          echo "1cf2f9684aa59476880c1afa9710e6654eac2fd4a87e5255e6e82bf9c28eece0  apks/gen-tv-os-phone-0.2.3.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
           test "${PIPESTATUS[0]}" = 0 || { tools/return.sh fetch .fetch.log; exit 1; }
       - name: Verify with apksigner
         run: |
@@ -35,14 +35,14 @@ jobs:
           APKSIGNER=$(ls -t "$ANDROID_HOME"/build-tools/*/apksigner | head -1)
           AAPT2=$(ls -t "$ANDROID_HOME"/build-tools/*/aapt2 | head -1)
           echo "apksigner=$APKSIGNER aapt2=$AAPT2"; test -x "$APKSIGNER"
-          "$AAPT2" dump badging apks/gen-tv-os-0.2.2.apk | grep -q "versionName='0.2.2'" || { echo "::error::TV APK versionName is not 0.2.2"; exit 1; }
-          "$AAPT2" dump badging apks/gen-tv-os-phone-0.2.2.apk | grep -q "versionName='0.2.2'" || { echo "::error::Phone APK versionName is not 0.2.2"; exit 1; }
-          "$APKSIGNER" verify --verbose apks/gen-tv-os-0.2.2.apk 2>&1 | tee tv-verify.log
-          "$APKSIGNER" verify --verbose apks/gen-tv-os-phone-0.2.2.apk 2>&1 | tee phone-verify.log
+          "$AAPT2" dump badging apks/gen-tv-os-0.2.3.apk | grep -q "versionName='0.2.3'" || { echo "::error::TV APK versionName is not 0.2.3"; exit 1; }
+          "$AAPT2" dump badging apks/gen-tv-os-phone-0.2.3.apk | grep -q "versionName='0.2.3'" || { echo "::error::Phone APK versionName is not 0.2.3"; exit 1; }
+          "$APKSIGNER" verify --verbose apks/gen-tv-os-0.2.3.apk 2>&1 | tee tv-verify.log
+          "$APKSIGNER" verify --verbose apks/gen-tv-os-phone-0.2.3.apk 2>&1 | tee phone-verify.log
           grep -qE "Verified using v2 scheme \(APK Signature Scheme v2\): true" tv-verify.log
           grep -qE "Verified using v2 scheme \(APK Signature Scheme v2\): true" phone-verify.log
           EXPECTED=ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8
-          for pair in "apks/gen-tv-os-0.2.2.apk:tv-fp" "apks/gen-tv-os-phone-0.2.2.apk:phone-fp"; do
+          for pair in "apks/gen-tv-os-0.2.3.apk:tv-fp" "apks/gen-tv-os-phone-0.2.3.apk:phone-fp"; do
             apk=${pair%%:*}; out=${pair##*:}
             "$APKSIGNER" verify --print-certs "$apk" | awk '/SHA-256 digest/{print tolower($NF)}' | head -1 > "$out"
             echo "$apk cert: $(cat $out)"
@@ -58,8 +58,8 @@ jobs:
           else
             N1="gen-tv-os-$V.apk"; N2="gen-tv-os-phone-$V.apk"
           fi
-          cp apks/gen-tv-os-0.2.2.apk "$N1"
-          cp apks/gen-tv-os-phone-0.2.2.apk "$N2"
+          cp apks/gen-tv-os-0.2.3.apk "$N1"
+          cp apks/gen-tv-os-phone-0.2.3.apk "$N2"
           gh release upload "$R" "$N1" "$N2" --clobber
       - name: Return proof
         if: always()
