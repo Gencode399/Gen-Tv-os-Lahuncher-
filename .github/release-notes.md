@@ -1,19 +1,38 @@
-# Gen TV OS 0.2.2
+# Gen TV OS 0.2.3
 
-The Apple-feel interface round, stable.
+The Apple-ecosystem round: motion, continuity, and the face that starts it.
 
-## Interface
+## Motion — Apple's springs, ported 1:1
 
-- **TV**: page pushes now carry direction and depth — a page slides in from the side you acted on while the page beneath recedes; pop returns it mirrored. The rect-morphing "pour" transitions are untouched.
-- **Phone, built from the Apple TV app references**: the floating pill dock with a detached round Search lens (one molten liquid), wide rank cards with corner numbers, the Top 10 hairline list, film-source channel plates, the long-press glass menu (open / share / forget), a round glass back chevron, and every page travels directionally.
+The three SwiftUI springs (WWDC 2023 "Animate with springs") now run everywhere by their
+published numbers: `.smooth` (0.5 s, no bounce) for pages returning home, `.snappy`
+(0.5 s, 0.15) for pushes and touch feedback, `.bouncy` (0.5 s, 0.3) only where things
+appear. Stage pushes carry direction and depth on them; every phone transition travels
+the way you moved.
 
-## Verification
+## Face scan that actually scans
 
-Built by CI from the `v0.2.2` tag (build and touch checks green). The emulator tours were blocked again by the ongoing F-Droid service outage — the same code passed both tours earlier; these APKs were independently verified by the runner's own apksigner before publishing: **v2 scheme: true, 1 signer, certificate fingerprint `ffeae825…9be8`** (the real Gen TV OS key).
+The phone's camera pages were built but never told to begin — fixed. The avatar camera
+now prefers the front lens, the platform face detector crops the region around the eyes
+(confidence-thresholded), and a band of light sweeps the frame while it reads. The same
+face still yields the same avatar.
+
+## Continuity
+
+- **Gen Cast**: the TV control in the phone player and the menu item hand the film to the
+  television over the paired token channel; the TV's own cinema plays it.
+- **Picture in Picture**: leaving the app while playing keeps the film in a corner.
+
+## Key hygiene
+
+No key is generated anywhere in the pipeline any more — the CI keytool step is gone;
+release builds fall back to the platform's debug signature for the tours, and only the
+release job's secrets sign with the real key.
 
 ## Assets
 
-- `gen-tv-os-0.2.2.apk` — Android TV
-- `gen-tv-os-phone-0.2.2.apk` — Phone
+- `gen-tv-os-0.2.3.apk` — Android TV
+- `gen-tv-os-phone-0.2.3.apk` — Phone
 
-Updates install only over builds signed with the same key (`v0.2.1` and the signed `latest` carry it too).
+Verified by the runner's own apksigner before publishing (v2: true, 1 signer, certificate
+fingerprint `ffeae825…9be8`), `versionName='0.2.3'` asserted with aapt2.
