@@ -1,17 +1,16 @@
-# One-shot: fetch the owner-signed APKs from the signed-delivery ref, verify them with
+# One-shot: fetch the owner-signed APKs from their pinned git blobs, verify them with
 # apksigner against the real key's certificate, and only then publish to the requested release.
 name: Signed APK verification
 on:
   workflow_dispatch:
     inputs:
       commit:
-        description: "The signed-delivery commit to fetch the APKs from"
-        required: true
+        description: "The signed-delivery commit (provenance only; blobs are pinned below)"
+        required: false
         type: string
       release:
         description: "Release tag to publish to"
-        required: false
-        default: latest
+        required: true
         type: string
 permissions: { contents: write }
 env: { GH_TOKEN: "${{ github.token }}" }
@@ -24,23 +23,26 @@ jobs:
         run: |
           bash -c 'set -x
           mkdir -p apks
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/06b7ad9505f5969059661cc8545bc4833ed664e9" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-latest-tv.apk
-          gh api "repos/$GITHUB_REPOSITORY/git/blobs/ce5f6ae52d0775fb09b7782a8f3fea7fa388fcd3" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-latest-phone.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/2a8223becdfb6303aefeee66d0f47c2e2a22d625" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-0.2.2.apk
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/e2a1de5613a3e1af84d4437d26dc551e8ccd8972" --jq .content | tr -d "\n" | base64 -d > apks/gen-tv-os-phone-0.2.2.apk
           ls -la apks
-          echo "1ae138198ab467d77a61a0bd8ffca0ce21c61119594df8c9ec5e77259f82b962  apks/gen-tv-os-latest-tv.apk" | sha256sum -c -
-          echo "d112bf844a187ea55c00e85aab8799bdad52bcf6abf7edbb78abe9f16d17a69a  apks/gen-tv-os-latest-phone.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
+          echo "ea9d832cf45f0cfcdcb9b044de4d8acbf8dd246f97051f0ad8821a748d479b44  apks/gen-tv-os-0.2.2.apk" | sha256sum -c -
+          echo "c222bfb6f9b262f16d1b13e7a4b12ee1aef6b77582151d7472ebfc66a1eac56c  apks/gen-tv-os-phone-0.2.2.apk" | sha256sum -c -' 2>&1 | tee .fetch.log
           test "${PIPESTATUS[0]}" = 0 || { tools/return.sh fetch .fetch.log; exit 1; }
       - name: Verify with apksigner
         run: |
           set -x
           APKSIGNER=$(ls -t "$ANDROID_HOME"/build-tools/*/apksigner | head -1)
-          echo "apksigner=$APKSIGNER"; test -x "$APKSIGNER"
-          "$APKSIGNER" verify --verbose apks/gen-tv-os-latest-tv.apk 2>&1 | tee tv-verify.log
-          "$APKSIGNER" verify --verbose apks/gen-tv-os-latest-phone.apk 2>&1 | tee phone-verify.log
+          AAPT2=$(ls -t "$ANDROID_HOME"/build-tools/*/aapt2 | head -1)
+          echo "apksigner=$APKSIGNER aapt2=$AAPT2"; test -x "$APKSIGNER"
+          "$AAPT2" dump badging apks/gen-tv-os-0.2.2.apk | grep -q "versionName='0.2.2'" || { echo "::error::TV APK versionName is not 0.2.2"; exit 1; }
+          "$AAPT2" dump badging apks/gen-tv-os-phone-0.2.2.apk | grep -q "versionName='0.2.2'" || { echo "::error::Phone APK versionName is not 0.2.2"; exit 1; }
+          "$APKSIGNER" verify --verbose apks/gen-tv-os-0.2.2.apk 2>&1 | tee tv-verify.log
+          "$APKSIGNER" verify --verbose apks/gen-tv-os-phone-0.2.2.apk 2>&1 | tee phone-verify.log
           grep -qE "Verified using v2 scheme \(APK Signature Scheme v2\): true" tv-verify.log
           grep -qE "Verified using v2 scheme \(APK Signature Scheme v2\): true" phone-verify.log
           EXPECTED=ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8
-          for pair in "apks/gen-tv-os-latest-tv.apk:tv-fp" "apks/gen-tv-os-latest-phone.apk:phone-fp"; do
+          for pair in "apks/gen-tv-os-0.2.2.apk:tv-fp" "apks/gen-tv-os-phone-0.2.2.apk:phone-fp"; do
             apk=${pair%%:*}; out=${pair##*:}
             "$APKSIGNER" verify --print-certs "$apk" | awk '/SHA-256 digest/{print tolower($NF)}' | head -1 > "$out"
             echo "$apk cert: $(cat $out)"
@@ -49,8 +51,12 @@ jobs:
           echo "REAL-KEY SIGNATURES VERIFIED"
       - name: Publish to the requested release
         run: |
-          cp apks/gen-tv-os-latest-tv.apk . ; cp apks/gen-tv-os-latest-phone.apk .
-          gh release upload "${{ github.event.inputs.release }}" gen-tv-os-latest-tv.apk gen-tv-os-latest-phone.apk --clobber
+          cp apks/gen-tv-os-0.2.2.apk . ; cp apks/gen-tv-os-phone-0.2.2.apk .
+          if gh release view "${{ github.event.inputs.release }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.event.inputs.release }}" gen-tv-os-0.2.2.apk gen-tv-os-phone-0.2.2.apk --clobber
+          else
+            gh release create "${{ github.event.inputs.release }}" gen-tv-os-0.2.2.apk gen-tv-os-phone-0.2.2.apk --title "Gen TV OS ${{ github.event.inputs.release }}" --notes-file .github/release-notes.md
+          fi
       - name: Return proof
         if: always()
-        run: tools/return.sh signverify tv-verify.log phone-verify.log
+        run: tools/return.sh signverify .fetch.log tv-verify.log phone-verify.log
