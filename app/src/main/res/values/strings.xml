@@ -578,7 +578,18 @@
     <string name="phone_top_series">Top 10: series</string>
     <string name="phone_top_movies">Top 10: movies</string>
     <string name="phone_new_popular">New &amp; popular</string>
-    <string name="phone_search_media_hint">Shows, movies, and more</string>
+
+    <string name="phone_share">Share</string>
+    <string name="phone_forget">Forget watching</string>
+    <string name="phone_top_now">Top 10 on Gen TV today</string>
+    <string name="phone_channels_note">Your film sources, one tap away</string>
+    <string name="phone_menu_dismiss">Close</string>
+    <string name="phone_cast">Gen Cast</string>
+    <string name="phone_cast_sending">Sending to your TV…</string>
+    <string name="phone_cast_sent">Playing on your TV</string>
+    <string name="phone_cast_failed">The TV could not play this film</string>
+    <string name="phone_cast_needed">Pair your TV first</string>
+   <string name="phone_search_media_hint">Shows, movies, and more</string>
     <string name="phone_searching">Searching…</string>
     <string name="phone_no_results">No results found</string>
     <string name="phone_direct">Add a stream</string>

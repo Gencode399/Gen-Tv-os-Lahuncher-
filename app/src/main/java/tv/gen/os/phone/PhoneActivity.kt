@@ -58,6 +58,9 @@ class PhoneActivity : Activity() {
 
     private var tab = Tab.HOME
     private var screen = "home"
+    // How this page arrives: +1 pushed deeper, -1 returned, 0 a tab switch. Forward is the default
+    // because almost every page here opens from a tap.
+    private var navDir = 1
     private var navigation = 0
     private var destroyed = false
     private var titles: List<Title> = emptyList()
@@ -85,6 +88,9 @@ class PhoneActivity : Activity() {
         list = body.view.apply {
             setPadding(20.dp(this@PhoneActivity), 24.dp(this@PhoneActivity), 20.dp(this@PhoneActivity), 120.dp(this@PhoneActivity))
             clipToPadding = false
+            // Pages carry their own springs; the stock item animator only adds work.
+            itemAnimator = null
+            setItemViewCacheSize(8)
         }
         root.addView(list, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
@@ -150,8 +156,10 @@ class PhoneActivity : Activity() {
         clear()
         screen = name
         addTabs()
-        // The TV's page transition, carried over: every screen arrives with the spring slide.
-        list.post { list.pageEnter() }
+        // The TV's page transition, carried over: every screen arrives with a directional spring slide.
+        val dir = navDir
+        navDir = 1
+        list.post { list.pageEnter(dir) }
         body.post { changed() }
     }
 
@@ -180,7 +188,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun back() {
-        body.addView(mobileButton(this, s(R.string.button_back), R.drawable.ic_caret_left, wide = false, scene = glassScene) { goBack() })
+        body.addView(mobileBackButton(this, glassScene) { goBack() })
     }
 
     private fun card(title: String, text: String = ""): FrameLayout {
@@ -200,6 +208,7 @@ class PhoneActivity : Activity() {
 
     private fun showTab(next: Tab) {
         if (destroyed) return
+        navDir = 0
         tab = next
         detailTitle = null
         when (next) {
@@ -208,6 +217,73 @@ class PhoneActivity : Activity() {
             Tab.LIBRARY -> showLibrary()
             Tab.SEARCH -> showSearch()
         }
+    }
+
+    /** The long-press menu of the reference app: go to the title, share it, forget it. */
+    private fun titleMenu(title: Title) {
+        if (destroyed) return
+        mobileContextMenu(this, glassScene, listOf(
+            s(R.string.info) to R.drawable.ic_info,
+            s(R.string.phone_share) to R.drawable.ic_share,
+            s(R.string.phone_forget) to R.drawable.ic_trash,
+            s(R.string.phone_cast) to R.drawable.ic_television_simple_fill,
+        )) { index ->
+            when (index) {
+                1 -> runCatching {
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, title.name + " — Gen TV OS")
+                    }, s(R.string.phone_share)))
+                }
+                2 -> {
+                    History.forget(title.id)
+                    say(s(R.string.phone_forget))
+                    if (screen in mediaScreens) showTab(tab)
+                }
+                3 -> playTitle(title, cast = true)
+                else -> showDetail(title)
+            }
+        }
+    }
+
+    /** The film sources the way the reference home shows its channels: artwork plates with names. */
+    private fun addChannelsSection() {
+        val addons = Cinema.addons().filter { it.on }.take(8)
+        if (addons.isEmpty()) return
+        val head = sectionHead(s(R.string.channels), s(R.string.phone_channels_note))
+        body.addView(head)
+        val refs = Cinema.shelves(addons, s(R.string.continue_watching), s(R.string.my_library)).filter { it.browsable }
+        val channels = ArrayList<Triple<String, String, () -> Unit>>()
+        addons.forEach { addon ->
+            val ref = refs.firstOrNull { it.addon.id == addon.id }
+            channels.add(Triple(addon.name, "", {
+                if (ref != null) {
+                    say(s(R.string.phone_loading_library))
+                    val at = navigation
+                    Os.async({ Cinema.catalog(ref).take(30) }) { result ->
+                        if (destroyed || navigation != at) return@async
+                        result.onSuccess { showTitleList(ref.name, it) }
+                        result.onFailure { say(it.message ?: s(R.string.phone_library_failed)) }
+                    }
+                } else say(s(R.string.phone_no_addon))
+            }))
+        }
+        val row = mobileChannelRow(this, channels, ::changed)
+        row.layoutParams = LinearLayout.LayoutParams(-1, -2)
+        body.addView(row)
+    }
+
+    private fun sectionHead(label: String, subtitle: String = ""): LinearLayout {
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity))
+        }
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(mobileText(label, 23f, true))
+        if (subtitle.isNotEmpty()) texts.addView(mobileText(subtitle, 13f, dim = true).apply { setPadding(0, 3.dp(this@PhoneActivity), 0, 0) })
+        head.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        return head
     }
 
     private fun showHome() {
@@ -220,13 +296,25 @@ class PhoneActivity : Activity() {
         else addHero(placeholder(s(R.string.cinema), s(R.string.phone_home_empty)), { showDirect() }, { loadLibrary() }, showInfo = false)
 
         val history = History.open().filter { it.named }.distinctBy { it.content }
-        if (history.isNotEmpty()) addPosterSection(s(R.string.continue_watching), history.map { it.title },
-            parts = history.associate { it.content to it.part }, more = { showHistory() })
+        if (history.isNotEmpty()) {
+            body.addView(sectionHead(s(R.string.continue_watching)))
+            val row = mobileRankRow(this, history.map { it.title }, history.associate { it.content to it.part }, ::changed,
+                { showDetail(it) }, { titleMenu(it) })
+            row.layoutParams = LinearLayout.LayoutParams(-1, -2)
+            body.addView(row)
+        }
+        addChannelsSection()
         val series = titles.filter { it.type == "series" }.take(10)
         val movies = titles.filter { it.type == "movie" }.take(10)
         if (series.isNotEmpty()) addPosterSection(s(R.string.phone_top_series), series, ranked = true, more = { browseType("series") })
         if (movies.isNotEmpty()) addPosterSection(s(R.string.phone_top_movies), movies, ranked = true, more = { browseType("movie") })
         if (titles.isNotEmpty() && series.isEmpty() && movies.isEmpty()) addPosterSection(s(R.string.phone_new_popular), titles.take(12), more = { showLibrary() })
+        // The ranked list of the reference app: ten lines, each with its number worn plainly.
+        if (titles.size >= 5) {
+            body.addView(sectionHead(s(R.string.phone_top_now)))
+            val top = mobileTop10List(this, titles.take(10), ::changed) { showDetail(it) }
+            body.addView(top, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4.dp(this@PhoneActivity) })
+        }
         if (titles.isEmpty()) {
             card(s(R.string.phone_empty), s(R.string.phone_home_empty))
             button(s(R.string.phone_load_library), R.drawable.ic_arrow_clockwise) { loadLibrary() }
@@ -312,7 +400,7 @@ class PhoneActivity : Activity() {
 
     /** A TV page row with the saved person; tapping opens the account page. */
     private fun personCard(person: PhonePerson.Person) {
-        val row = mobileListItem(this, "", person.name.ifEmpty { s(R.string.phone_person) }, s(R.string.phone_person), ::changed) { showPerson() }
+        val row = mobileListItem(this, "", person.name.ifEmpty { s(R.string.phone_person) }, s(R.string.phone_person), ::changed, { showPerson() })
         val holder = FrameLayout(this)
         val picture = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -443,13 +531,15 @@ class PhoneActivity : Activity() {
 
     private fun showScan() {
         navigation++
+        navDir = 1
         clear()
         screen = "scan"
         list.visibility = View.GONE
         val v = PhoneScanView(this, glassScene, { code -> closeScan(code) }, { closeScan(null) })
         scan = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
-        v.post { v.pageEnter() }
+        val dir = navDir
+        v.post { v.pageEnter(dir) }
         changed()
     }
 
@@ -497,13 +587,15 @@ class PhoneActivity : Activity() {
     /** The avatar camera page: preview, one shutter press, and the person is born. */
     private fun showAvatarCam() {
         navigation++
+        navDir = 1
         clear()
         screen = "avatarcam"
         list.visibility = View.GONE
         val v = PhoneAvatarCamView(this, glassScene, { onAvatarCaptured(it) }, { closeAvatarCam() })
         avatarCam = v
         root.addView(v, FrameLayout.LayoutParams(-1, -1))
-        v.post { v.pageEnter() }
+        val dir = navDir
+        v.post { v.pageEnter(dir) }
         changed()
     }
 
@@ -548,13 +640,13 @@ class PhoneActivity : Activity() {
         if (history.isNotEmpty()) {
             body.addView(this.mobileText(s(R.string.continue_watching), 23f, true).apply { setPadding(0, 20.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity)) })
             history.forEach { entry ->
-                body.add { mobileTitleItem(this, entry.title, ::changed) { showDetail(entry.title) } }
+                body.add { mobileTitleItem(this, entry.title, ::changed, { showDetail(entry.title) }, { titleMenu(entry.title) }) }
             }
         }
         if (titles.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_titles))
         else {
             body.addView(this.mobileText(s(R.string.phone_all_titles), 23f, true).apply { setPadding(0, 20.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity)) })
-            titles.forEach { title -> body.add { mobileTitleItem(this, title, ::changed) { showDetail(title) } } }
+            titles.forEach { title -> body.add { mobileTitleItem(this, title, ::changed, { showDetail(title) }, { titleMenu(title) }) } }
         }
         card(s(R.string.phone_privacy), s(R.string.phone_privacy_note))
         ensureLibrary()
@@ -611,7 +703,7 @@ class PhoneActivity : Activity() {
         heading(s(R.string.continue_watching))
         val history = History.open().filter { it.named }.distinctBy { it.content }
         if (history.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_titles))
-        else history.forEach { entry -> body.add { mobileTitleItem(this, entry.title, ::changed) { showDetail(entry.title) } } }
+        else history.forEach { entry -> body.add { mobileTitleItem(this, entry.title, ::changed, { showDetail(entry.title) }, { titleMenu(entry.title) }) } }
     }
 
     private fun showTitleList(label: String, list: List<Title>) {
@@ -619,7 +711,7 @@ class PhoneActivity : Activity() {
         back()
         heading(label, s(R.string.phone_titles_subtitle))
         if (list.isEmpty()) card(s(R.string.phone_empty), s(R.string.phone_no_results))
-        else list.forEach { title -> body.add { mobileTitleItem(this, title, ::changed) { showDetail(title) } } }
+        else list.forEach { title -> body.add { mobileTitleItem(this, title, ::changed, { showDetail(title) }, { titleMenu(title) }) } }
     }
 
     private fun showDetail(title: Title, fetch: Boolean = true) {
@@ -657,7 +749,7 @@ class PhoneActivity : Activity() {
                     }
                 }
             }
-            body.add { mobileEpisodeItem(this, episode, ::changed) { playTitle(title, episode) } }
+            body.add { mobileEpisodeItem(this, episode, ::changed, { playTitle(title, episode) }) }
         }
     }
 
@@ -674,19 +766,14 @@ class PhoneActivity : Activity() {
         parts: Map<String, Float> = emptyMap(),
         more: (() -> Unit)? = null,
     ) {
-        val head = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 22.dp(this@PhoneActivity), 0, 4.dp(this@PhoneActivity))
-        }
-        head.addView(this.mobileText(label, 23f, true), LinearLayout.LayoutParams(0, -2, 1f))
+        val head = sectionHead(label)
         if (more != null) head.addView(this.mobileText("›", 28f, dim = true).apply {
             isClickable = true
             contentDescription = label
             setOnClickListener { more() }
         })
         body.addView(head)
-        val row = mobilePosterRow(this, list, ::changed, { showDetail(it) }, ranked, parts)
+        val row = mobilePosterRow(this, list, ::changed, { showDetail(it) }, ranked, parts, { titleMenu(it) })
         row.layoutParams = LinearLayout.LayoutParams(-1, -2)
         body.addView(row)
     }
@@ -852,7 +939,7 @@ class PhoneActivity : Activity() {
         body.addView(this.mobileText(s(R.string.phone_cinema_note), 15f, dim = true).apply { setPadding(0, 14.dp(this@PhoneActivity), 0, 0) })
     }
 
-    private fun playTitle(title: Title, episode: Episode? = null) {
+    private fun playTitle(title: Title, episode: Episode? = null, cast: Boolean = false) {
         say(s(R.string.phone_finding_source))
         val at = navigation
         Os.async({
@@ -869,6 +956,12 @@ class PhoneActivity : Activity() {
         }) { result ->
             if (destroyed || navigation != at) return@async
             result.onSuccess { film ->
+                if (cast) {
+                    GenCast.send(this, film.source.url, film.name) { sent ->
+                        say(s(if (sent) R.string.phone_cast_sent else R.string.phone_cast_failed))
+                    }
+                    return@onSuccess
+                }
                 val returnTo: () -> Unit = if (episode != null) {
                     { showEpisodes(film.what?.title ?: title) }
                 } else {
@@ -888,6 +981,7 @@ class PhoneActivity : Activity() {
         player = p
         root.addView(p.view, FrameLayout.LayoutParams(-1, -1))
         p.start(film) { closePlayer() }
+        p.view.post { p.view.pageEnter(1) }
         changed()
     }
 
@@ -997,6 +1091,7 @@ class PhoneActivity : Activity() {
     }
 
     private fun goBack() {
+        navDir = -1
         when {
             avatarCam != null -> closeAvatarCam()
             scan != null -> closeScan(null)
