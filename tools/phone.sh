@@ -20,6 +20,7 @@ import xml.etree.ElementTree as X
 mode = sys.argv[2]
 names = {
     'home': ('Home', 'Ana Sayfa'),
+    'cast': ('Gen Cast',),
     'gen': ('Gen TV', 'TV', 'Televizyon'),
     'library': ('Library', 'Kütüphane'),
     'search': ('Search', 'Ara'),
@@ -99,6 +100,16 @@ tap back || exit 1
 sleep 2
 dump || { echo 'MISSING: return from person'; exit 1; }
 grep -q 'Scan TV code' "$OUT/phone.xml" || { echo 'MISSING: return to TV tab'; exit 1; }
+
+# Gen Cast has its own place in the dock: the paired TV (or the way to pair one), what is
+# playing there, and the films this phone can send. Unpaired on the emulator, so the pairing
+# actions are what must be on screen.
+tap cast || exit 1
+sleep 3
+dump || { echo 'MISSING: Gen Cast hierarchy'; exit 1; }
+grep -q 'Gen Cast' "$OUT/phone.xml" || { echo 'MISSING: Gen Cast place'; exit 1; }
+grep -q 'Scan TV code' "$OUT/phone.xml" || { echo 'MISSING: Gen Cast pairing action'; exit 1; }
+adb exec-out screencap -p > "$OUT/cast.png"
 
 tap library || exit 1
 sleep 3

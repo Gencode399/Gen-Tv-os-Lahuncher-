@@ -62,6 +62,36 @@ object Ecosystem {
         since(since)
     }
 
+    // Gen Cast — what the TV is playing for the phone ---------------------------------------------------
+
+    @Volatile private var nowTitle = ""
+    @Volatile private var nowUrl = ""
+
+    /** The TV started playing [title] from [url] (Gen Cast, or its own cinema). Any thread. */
+    fun nowPlaying(title: String, url: String) {
+        synchronized(lock) {
+            nowTitle = title.take(200)
+            nowUrl = url
+        }
+    }
+
+    /** What the TV is playing right now; the phone's Gen Cast place reads this on open. */
+    fun nowPlayingState(): JSONObject = synchronized(lock) {
+        JSONObject().put("ok", true)
+            .put("title", nowTitle)
+            .put("url", nowUrl)
+            .put("playing", nowTitle.isNotEmpty())
+    }
+
+    /** Casting stopped: the state clears and the phone hears it in the same second. */
+    fun castStop() {
+        synchronized(lock) {
+            nowTitle = ""
+            nowUrl = ""
+        }
+        post("cast", JSONObject().put("action", "stop"))
+    }
+
     // Color Balance — the tvOS 14.5 feature, ported ---------------------------------------------------
 
     /**
