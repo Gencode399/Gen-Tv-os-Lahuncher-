@@ -519,6 +519,15 @@ fun mobileTabBar(
     }
     liquid.add(bar)
     val main = tabs.dropLast(1)
+    // Each tab's slot is decided up front, from the screen the pill will float on (the pill
+    // keeps 12dp on the left and 88dp for the search lens on the right): the pill's width
+    // shared evenly, at least a readable slot per tab so a narrow phone scrolls instead of
+    // squeezing labels into truncations. Explicit widths, never weights — inside a scroll
+    // view a weighted row is wrap-measured and squeezes every tab to its icon, the crowded
+    // corner this replaces. Rotation rebuilds the activity, and with it these numbers.
+    val pillWidth = ctx.resources.displayMetrics.widthPixels - 100.dp(ctx)
+    val slotWidth = maxOf(pillWidth / main.size, 76.dp(ctx))
+    val rowWidth = slotWidth * main.size
     val row = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -544,7 +553,7 @@ fun mobileTabBar(
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(selectedInk)
         })
-        row.addView(item, LinearLayout.LayoutParams(0, -1, 1f))
+        row.addView(item, LinearLayout.LayoutParams(slotWidth, -1))
     }
     // The dock swipes: when the tabs do not fit, the pill scrolls them and the chosen one
     // glides to the middle. When they fit, the strip spreads exactly as it always did.
@@ -552,14 +561,6 @@ fun mobileTabBar(
         isHorizontalScrollBarEnabled = false
         clipToPadding = false
     }
-    // The row's width is decided up front, from the screen the pill will float on (the pill
-    // keeps 12dp on the left and 88dp for the search lens on the right): at least the pill's
-    // own width so the tabs share it evenly, at least a readable slot per tab so a narrow
-    // phone scrolls instead of squeezing labels into truncations. A wrap-measured row inside
-    // a scroll view squeezes its weighted tabs to their labels — the crowded corner this
-    // replaces. Rotation rebuilds the activity, and with it this number.
-    val pillWidth = ctx.resources.displayMetrics.widthPixels - 100.dp(ctx)
-    val rowWidth = maxOf(pillWidth, main.size * 76.dp(ctx))
     strip.addView(row, FrameLayout.LayoutParams(rowWidth, -1))
     bar.addView(strip, FrameLayout.LayoutParams(-1, -1))
     // The chosen tab glides to the middle once, when the strip first knows its size.
