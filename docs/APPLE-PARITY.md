@@ -124,3 +124,12 @@ hazır değilse ölü hata ekranı yerine "başlatılıyor" durumu + beklemeye d
 ### Doğrulama
 `tools/phone.sh` artık Gen Cast sekmesini de gezer (yer + eşleme eylemi);
 öncekiler (kişi, kütüphane, doğrudan oynatıcı, arama) aynen korunur.
+
+### Tasarım düzeltmeleri (emülatör görüntülerinden)
+İlk koşudaki ekran görüntülerinden iki kusur doğrulandı ve giderildi:
+telefon gövdesindeki RecyclerView tutucu kökü WRAP_CONTENT ölçülüyordu —
+tam genişlik isteyen buton/kartlar içeriği kadar görünüyordu (`PhoneBody`
+kökü artık MATCH_PARENT). Sekme çubuğu hapı da aynı kökten, wrap ölçülmüş
+satırı post-layout düzeltme umuduyla sıkışık kalıyordu; satır genişliği
+artık layout'ta deterministik: en az hap genişliği, sekme başına en az
+76dp (dar ekranda sıkışma yerine kaydırma), seçili sekme ortaya kayar.

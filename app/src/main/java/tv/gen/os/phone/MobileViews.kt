@@ -554,13 +554,23 @@ fun mobileTabBar(
     }
     strip.addView(row, FrameLayout.LayoutParams(-2, -1))
     bar.addView(strip, FrameLayout.LayoutParams(-1, -1))
-    strip.post {
-        val pick = row.getChildAt(selected) as? View
-        if (row.width < strip.width) {
-            (row.layoutParams as FrameLayout.LayoutParams).width = -1
-            row.requestLayout()
+    // The row's width is decided on layout, not hoped for after it: at least the pill's own
+    // width (so the tabs share it evenly), at least a readable slot per tab (so a narrow
+    // phone scrolls instead of squeezing labels into truncations). The chosen tab is then
+    // glided to the middle once.
+    var centered = false
+    strip.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+        if (v.width == 0) return@addOnLayoutChangeListener
+        val wanted = maxOf(v.width, main.size * 76.dp(ctx))
+        if (row.layoutParams.width != wanted) {
+            row.layoutParams = FrameLayout.LayoutParams(wanted, -1)
+            return@addOnLayoutChangeListener
         }
-        pick?.let { strip.smoothScrollTo((it.left + it.width / 2 - strip.width / 2).coerceAtLeast(0), 0) }
+        if (!centered && selected < main.size) {
+            centered = true
+            val pick = row.getChildAt(selected) as? View
+            pick?.let { v.smoothScrollTo((it.left + it.width / 2 - v.width / 2).coerceAtLeast(0), 0) }
+        }
     }
     root.addView(bar, FrameLayout.LayoutParams(-1, 64.dp(ctx)).apply {
         leftMargin = 12.dp(ctx)
