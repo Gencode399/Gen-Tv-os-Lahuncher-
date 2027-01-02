@@ -234,6 +234,10 @@ object CompanionService {
                     request[0] == "POST" && path == "/gen/open" -> reply(output, 200, open(json))
                     request[0] == "POST" && path == "/gen/play" -> reply(output, 200, play(json))
                     request[0] == "POST" && path == "/gen/cast/stop" -> reply(output, 200, castStop())
+                    request[0] == "GET" && path == "/gen/widgets" -> reply(output, 200, widgetsList())
+                    request[0] == "POST" && path == "/gen/widgets/add" -> reply(output, 200, widgetAdd(json))
+                    request[0] == "POST" && path == "/gen/widgets/remove" -> reply(output, 200, widgetRemove(json))
+                    request[0] == "POST" && path == "/gen/widgets/image" -> reply(output, 200, widgetImage(json))
                     else -> reply(output, 404, JSONObject().put("ok", false).put("error", "not found"))
                 }
             }
@@ -243,6 +247,44 @@ object CompanionService {
                 reply(output, 400, JSONObject().put("ok", false).put("error", e.message?.take(300) ?: "request failed"))
             }
         }
+    }
+
+    /** The TV's widgets as JSON, for the phone's AI Studio to show and edit. */
+    private fun widgetsList(): JSONObject {
+        val out = org.json.JSONArray()
+        tv.gen.os.widgets.WidgetStore.all().forEach { out.put(it.toJson()) }
+        return org.json.JSONObject().put("widgets", out).put("ok", true)
+    }
+
+    /** A widget arriving from the phone (made with a picture, or by hand): added to the TV shelf. */
+    private fun widgetAdd(body: JSONObject): JSONObject {
+        val spec = tv.gen.os.widgets.WidgetSpec.fromJson(body.optJSONObject("widget") ?: return org.json.JSONObject().put("error", "bad widget"))
+            ?: return org.json.JSONObject().put("error", "bad widget")
+        tv.gen.os.widgets.WidgetStore.add(spec)
+        return org.json.JSONObject().put("ok", true).put("count", tv.gen.os.widgets.WidgetStore.all().size)
+    }
+
+    private fun widgetRemove(body: JSONObject): JSONObject {
+        tv.gen.os.widgets.WidgetStore.remove(body.optString("id"))
+        return org.json.JSONObject().put("ok", true).put("count", tv.gen.os.widgets.WidgetStore.all().size)
+    }
+
+    /** The bytes of a widget's picture, so a phone-made widget keeps its image on the TV. */
+    private fun widgetImage(body: JSONObject): JSONObject {
+        val hostId = body.optString("id")
+        val b64 = body.optString("image")
+        if (hostId.isEmpty() || b64.isEmpty()) return org.json.JSONObject().put("error", "bad image")
+        val raw = runCatching { android.util.Base64.decode(b64, android.util.Base64.NO_WRAP) }.getOrNull()
+            ?: return org.json.JSONObject().put("error", "bad image")
+        // The bytes are an image the user chose on the phone; the store caps the file by kind.
+        val probeSpec = tv.gen.os.widgets.WidgetStore.all().firstOrNull { it.id == hostId }
+        if (probeSpec != null && probeSpec.kind != "ai" && probeSpec.imageFile.isEmpty()) {
+            return org.json.JSONObject().put("error", "unknown widget")
+        }
+        val f = tv.gen.os.widgets.WidgetStore.imageFile(app ?: return org.json.JSONObject().put("error", "no context"), hostId)
+        if (raw.size > 4 * 1024 * 1024) return org.json.JSONObject().put("error", "too big")
+        f.writeBytes(raw)
+        return org.json.JSONObject().put("ok", true)
     }
 
     private fun status(): JSONObject {

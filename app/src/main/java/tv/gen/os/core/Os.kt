@@ -122,6 +122,7 @@ object Os {
     fun homeLook(): Int = listOf(
         Ui.look, store[Prefs.dockGlass], store[Prefs.showClock], store[Prefs.iconStyle], store[Prefs.iconTint], store[Prefs.iconCorner],
         store[Prefs.iconNames], store[Prefs.focusStyle], store[Prefs.focusLift], store[Prefs.wallBlur], store[Prefs.wallDim],
+        store[Prefs.widgetsOn], store[Prefs.widgets].length, store[Prefs.widgets].hashCode(),
     ).hashCode()
 
     /** Runs [work] off the main thread and delivers its result back on it. */
