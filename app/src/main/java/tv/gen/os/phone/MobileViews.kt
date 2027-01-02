@@ -569,7 +569,7 @@ fun mobileTabBar(
         if (!centered && selected < main.size) {
             centered = true
             val pick = row.getChildAt(selected) as? View
-            pick?.let { v.smoothScrollTo((it.left + it.width / 2 - v.width / 2).coerceAtLeast(0), 0) }
+            pick?.let { strip.smoothScrollTo((it.left + it.width / 2 - strip.width / 2).coerceAtLeast(0), 0) }
         }
     }
     root.addView(bar, FrameLayout.LayoutParams(-1, 64.dp(ctx)).apply {
