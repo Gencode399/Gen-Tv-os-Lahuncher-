@@ -28,8 +28,13 @@ import tv.gen.os.core.ui
 import tv.gen.os.core.white
 import tv.gen.os.glass.GlassPanel
 import tv.gen.os.glass.GlassScene
+import android.widget.LinearLayout
 import tv.gen.os.ui.ContextMenu
 import tv.gen.os.ui.Page
+import tv.gen.os.ui.focusable
+import tv.gen.os.widgets.WidgetSpec
+import tv.gen.os.widgets.WidgetStore
+import tv.gen.os.widgets.WidgetView
 import tv.gen.os.ui.Shade
 import tv.gen.os.ui.Stage
 import tv.gen.os.ui.StatusPill
@@ -101,8 +106,18 @@ class HomePage(stage: Stage) : Page(stage) {
     private var tileW = 0f
     private var tileH = 0f
 
+    /** The widget shelf: the user's cards between the dock and the grid. Empty store, no shelf, no shift. */
+    private val widgetSpecs = if (Os.store[Prefs.widgetsOn]) WidgetStore.all() else emptyList()
+    private val widgetShift = if (widgetSpecs.isEmpty()) 0f else 238f
+    private val widgetShelf = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        clipChildren = false
+        clipToPadding = false
+    }
+
     private val scroll: Spring = Spring(0f, 0.5f, 0.95f) {
         grid.translationY = -it
+        widgetShelf.translationY = -it
         placeDock()
         backdrop.melt = maxOf(haze, it / 420.u)
         shelf.alpha = (1f - it / 220.u).coerceIn(0f, 1f) * shelfIn
@@ -145,6 +160,20 @@ class HomePage(stage: Stage) : Page(stage) {
         shelf.place(shelfNote, 78, 668 + Ui.below, 1000, 84)
         fill(shelf)
         place(dock, 45, DOCK_Y + Ui.below, 1830, dockH)
+        if (widgetSpecs.isNotEmpty()) {
+            widgetSpecs.forEach { spec ->
+                val card = WidgetView(context, spec, ground) { openWidget(spec) }
+                val spring = Spring(0f, 0.5f, 0.9f) { v ->
+                    val s = 1f + 0.045f * v.coerceIn(0f, 1f)
+                    card.scaleX = s
+                    card.scaleY = s
+                }
+                card.focusable(spring) { openWidget(spec) }
+                card.contentDescription = spec.title.ifEmpty { spec.kind }
+                widgetShelf.addView(card, LinearLayout.LayoutParams(392.ui, 172.ui).apply { rightMargin = 24.ui })
+            }
+            place(widgetShelf, 45, DOCK_Y + dockH + 24 + Ui.below, 1830, 172)
+        }
         fill(grid)
         val clock = Os.store[Prefs.showClock]
         place(pill, if (clock) 1640 else 1760, 56, if (clock) 224 else 104, 60)
@@ -163,6 +192,7 @@ class HomePage(stage: Stage) : Page(stage) {
                 Prefs.columns -> rebuild()
                 Prefs.wallpaper, Prefs.topShelf, Prefs.wallShuffle -> showShelf()
                 Prefs.wallBlur, Prefs.wallDim -> Unit // Applied when the page comes back into view.
+                Prefs.widgets, Prefs.widgetsOn -> if (stage.isTop(this)) stage.renew()
                 Prefs.clock24, Prefs.doNotDisturb -> pill.refresh()
             }
         }
@@ -251,7 +281,16 @@ class HomePage(stage: Stage) : Page(stage) {
         return t
     }
 
-    private fun rowTop(row: Int): Float = Ui.below + if (row == 0) DOCK_Y + (dockH - below - tileH) / 2 else GRID_Y + below + (row - 1) * (tileH + 74)
+    private fun rowTop(row: Int): Float = Ui.below + if (row == 0) DOCK_Y + (dockH - below - tileH) / 2 else GRID_Y + widgetShift + below + (row - 1) * (tileH + 74)
+
+    /** Where a widget goes when chosen: films to the cinema, pictures to the dream, the rest to their own settings. */
+    private fun openWidget(spec: WidgetSpec) {
+        when (spec.kind) {
+            "continue" -> stage.openCinema()
+            "photos" -> stage.openSettings("saver")
+            else -> stage.openSettings("widgets")
+        }
+    }
 
     private val pitch get() = (ROW - tileW) / (columns - 1)
 

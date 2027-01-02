@@ -133,3 +133,45 @@ kökü artık MATCH_PARENT). Sekme çubuğu hapı da aynı kökten, wrap ölçü
 satırı post-layout düzeltme umuduyla sıkışık kalıyordu; satır genişliği
 artık yapım anında ekran ölçüsünden deterministik: en az hap genişliği, sekme başına en az
 76dp (dar ekranda sıkışma yerine kaydırma), seçili sekme ortaya kayar.
+
+## 0.2.6 — Widgets + AI Studio (Apple özelleştirmesinin tamamı tek çekirdekte)
+
+Apple'ın kişiselleştirme sistemi Gen TV OS'a taşındı: ana ekranda gerçek widget'lar,
+telefondan bağlanan herhangi bir AI sağlayıcısı ve kullanıcının kendi görseliyle
+widget üretimi.
+
+### Widgets (TV + telefon, aynı kart)
+Ana ekrana dock ile ızgara arasına widget rafı geldi (`home.WidgetView`): aynı kart
+telefonda ızgara döşemesi, TV'de raf kartı olarak, boyutundan tip çıkararak ölçeklenir.
+Türler: **Saat** (yerel saat + tarih, saniyede bir), **Hava Durumu** (Open-Meteo, şehir
+adı koordinata çevrilir; ° ve durum sözcüğü 15 dk'da bir yenilenir), **İzlemeye Devam
+Et** (geçmişteki film + kapak), **Fotoğraflar** (kullanıcının adresleri arasında 8 sn'de
+bir geçiş), **Haberler** (RSS/Atom başlıkları), **Sistem** (çalışan servisler + bellek)
+ve **AI kartları**. Rafta kart yoksa raf hiç yer kaplamaz; ızgara kayması (sabit 238)
+sadece widget varken uygulanır ve `homeLook()` hash'ine widget durumu dahil olduğundan
+sayfa doğru yenilenir. TV'de Ayarlar › Widgets: aç/kapa, mevcutları silme, hazır türleri
+ekleme (şehir / görsel adresi / akış adresi sorarak).
+
+### AI: herhangi bir OpenAI-uyumlu sağlayıcı
+Ayarlar › Artificial Intelligence ve telefondaki **AI Studio** sekmesi aynı kaydı paylaşır
+(`ai.Ai`): API adresi + model + anahtar. Anahtar Android Keystore ile AES/GCM mühürlenerek
+cihazda saklanır (`system.Secrets`), ekranda asla değeri gösterilmez; yazılmazsa kayıtlı
+anahtar korunur. Hazır ayarlar: OpenAI, OpenRouter, Groq, Ollama (yerel). Bağlantı testi
+`GET {base}/models` ile yapılır.
+
+### Widget üretimi: cümle + kullanıcının görseli
+Kullanıcı bir cümle yazar ve isterse telefonundan bir fotoğraf seçer. İstek sağlayıcıya
+`chat/completions` ile gider; görsel varsa vision modeli görür (cihazda ≤1024px JPEG'e
+küçültülür, örneklemeli çözümleme ile bellek güvenli). Modelden yalnızca tek JSON nesnesi
+istenir: başlık, alt satır, vurgu rengi, görsel adresi ve — canlı veri gerekiyorsa —
+gerçek bir herkese açık JSON API adresi + noktalı yol bağları. Sistem istemi ücretsiz
+anahtarsız API'leri (Open-Meteo, CoinGecko, OpenLibrary, Wikipedia, RSS) tercih ettirir;
+kullanıcının görseli eklenmişse görsel adresi boş bırakılır ve resim widget'ın kendisine
+yerel dosyada saklanır. Sonuç aynı `WidgetSpec` verisidir; yerleşik kartlarla aynı kod
+render eder. Telefonda AI Studio'da önizleme gösterilir; "Bu telefona ekle" yerel rafa,
+"TV'ye gönder" eşleşmiş TV'ye gönderir (Companion HTTP: `GET /gen/widgets`,
+`POST /gen/widgets/add|remove|image` — görsel baytları da taşınır). TV'den de Ayarlar ›
+Widgets › AI ile cümleyle üretim yapılabilir.
+
+### Doğrulama
+`tools/phone.sh` artık AI Studio sekmesini de gezer (sağlayıcı bölümü + alanlar).

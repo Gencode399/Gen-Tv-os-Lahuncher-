@@ -241,7 +241,12 @@ class Keyboard(ctx: Context, private val digitsOnly: Boolean = false, private va
 
 /** Full-screen text field. A phone on the same network can type into it through a QR code. */
 @SuppressLint("ViewConstructor")
-class TextPage(stage: Stage, private val title: String, initial: String, private val done: (String) -> Unit) : Page(stage) {
+class TextPage(
+    stage: Stage, private val title: String, initial: String,
+    /** How much text the field may keep. Names needed 40; API addresses and keys need room. */
+    private val limit: Int = 40,
+    private val done: (String) -> Unit,
+) : Page(stage) {
     override val lift get() = 0.5f
     private val field = context.label("", 46, 600)
     private val keys = Keyboard(context) { field.text = it.ifEmpty { " " } }.apply { autoCapital = true }
@@ -278,7 +283,7 @@ class TextPage(stage: Stage, private val title: String, initial: String, private
         if (t.isEmpty() || finished) return
         finished = true
         stage.pop()
-        done(t.take(40))
+        done(t.take(limit))
     }
 
     override fun focusFirst() {

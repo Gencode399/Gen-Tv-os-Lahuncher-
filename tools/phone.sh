@@ -23,6 +23,7 @@ names = {
     'cast': ('Gen Cast',),
     'gen': ('Gen TV', 'TV', 'Televizyon'),
     'library': ('Library', 'Kütüphane'),
+    'studio': ('AI Studio',),
     'search': ('Search', 'Ara'),
     'direct': ('Add a stream', 'Video ekle'),
     'back': ('Back', 'Geri'),
@@ -110,6 +111,16 @@ dump || { echo 'MISSING: Gen Cast hierarchy'; exit 1; }
 grep -q 'Gen Cast' "$OUT/phone.xml" || { echo 'MISSING: Gen Cast place'; exit 1; }
 grep -q 'Scan TV code' "$OUT/phone.xml" || { echo 'MISSING: Gen Cast pairing action'; exit 1; }
 adb exec-out screencap -p > "$OUT/cast.png"
+
+# AI Studio lives in the dock too: connect any AI provider (address, model, key) and make
+# widgets from a sentence and a picture of your own. Unconfigured on the emulator, so the
+# provider fields and the invitation to connect are what must be on screen.
+tap studio || exit 1
+sleep 3
+dump || { echo 'MISSING: AI Studio hierarchy'; exit 1; }
+grep -q 'AI provider' "$OUT/phone.xml" || { echo 'MISSING: AI provider section'; exit 1; }
+grep -q 'API address' "$OUT/phone.xml" || { echo 'MISSING: AI provider fields'; exit 1; }
+adb exec-out screencap -p > "$OUT/studio.png"
 
 tap library || exit 1
 sleep 3

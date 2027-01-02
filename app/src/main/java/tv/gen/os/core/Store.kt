@@ -54,6 +54,10 @@ object Prefs {
     val iconCorner = Pref("icon.corner", 17)
     val iconNames = Pref("icon.names", "focus")
     val dockGlass = Pref("dock.glass", true)
+    /** The Home Screen widgets, as one JSON array (widgets/WidgetStore). Device-level: the home is shared. */
+    val widgets = Pref("home.widgets", "", false)
+    /** Whether the widget shelf shows on the Home Screen at all. */
+    val widgetsOn = Pref("home.widgetsOn", true, false)
     val showClock = Pref("home.clock", true)
     val folders = Pref("home.folders", "")
     /** Gen Keyboard: "grid" is a compact block, "line" one long row of letters as on tvOS. */

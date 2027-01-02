@@ -15,7 +15,12 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.Toast
 import org.json.JSONObject
+import org.json.JSONArray
 import tv.gen.os.R
+import tv.gen.os.ai.Ai
+import tv.gen.os.widgets.WidgetSpec
+import tv.gen.os.widgets.WidgetStore
+import tv.gen.os.widgets.WidgetView
 import tv.gen.os.cinema.Accounts
 import tv.gen.os.cinema.Cinema
 import tv.gen.os.cinema.Episode
@@ -44,6 +49,7 @@ class PhoneActivity : Activity() {
         CAST(R.string.phone_cast, R.drawable.ic_cast_fill),
         TV(R.string.phone_tab_tv, R.drawable.ic_television_simple_fill),
         LIBRARY(R.string.phone_tab_library, R.drawable.ic_film_slate_fill),
+        CUSTOMIZE(R.string.phone_ai_studio, R.drawable.ic_sparkle_fill),
         // Search stays last: the dock draws the final tab as its detached round lens.
         SEARCH(R.string.search, R.drawable.ic_magnifying_glass_bold),
     }
@@ -68,9 +74,15 @@ class PhoneActivity : Activity() {
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
+    // AI Studio: the picture the user chose, the last widget the AI made, and what they typed.
+    private var aiImageB64: String? = null
+    private var aiImageBytes: ByteArray? = null
+    private var aiPreview: WidgetSpec? = null
+    private var aiPromptText = ""
     private var advanced: Boolean = false
 
     private var tab = Tab.HOME
+    private val REQ_AI_IMAGE = 47
     private var screen = "home"
     // How this page arrives: +1 pushed deeper, -1 returned, 0 a tab switch. Forward is the default
     // because almost every page here opens from a tap.
@@ -239,6 +251,7 @@ class PhoneActivity : Activity() {
             Tab.CAST -> showCast()
             Tab.TV -> showTV()
             Tab.LIBRARY -> showLibrary()
+            Tab.CUSTOMIZE -> showCustomize()
             Tab.SEARCH -> showSearch()
         }
     }
@@ -391,6 +404,7 @@ class PhoneActivity : Activity() {
         button(s(R.string.appearance) + " · " + s(Looks.theme(Os.store[Prefs.theme])), R.drawable.ic_paint_brush_fill) { showAppearance() }
         button(s(R.string.language) + " · " + languageLabel(), R.drawable.ic_globe_simple) { showLanguage() }
         button(s(R.string.version) + " · " + Updater.version(this), R.drawable.ic_arrow_clockwise) { checkPhoneUpdate() }
+        button(s(R.string.phone_ai_studio) + " · " + s(R.string.widgets), R.drawable.ic_sparkle_fill) { tab = Tab.CUSTOMIZE; showTab(Tab.CUSTOMIZE) }
         ensureLibrary()
     }
 
@@ -1022,6 +1036,194 @@ class PhoneActivity : Activity() {
         runCatching { startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
             .onFailure { say(s(R.string.phone_scan_bad)) }
         showTab(tab)
+    }
+
+    /** AI Studio: connect any AI provider, describe a widget (with a picture of your own), and put it on this phone and the TV. */
+    private fun showCustomize() {
+        begin("aistudio")
+        heading(s(R.string.phone_ai_studio), s(R.string.phone_ai_settings_note))
+        val cfg = Ai.config(this)
+        body.addView(sectionHead(s(R.string.phone_ai_provider)))
+        val baseField = mobileInput(this, s(R.string.ai_base_url), cfg.baseUrl)
+        val modelField = mobileInput(this, s(R.string.ai_model), cfg.model)
+        // The key is write-only on screen: filled means "a key is stored", never its value.
+        val keyField = mobileInput(this, s(R.string.ai_key), "", secret = true)
+        body.addView(baseField)
+        body.addView(modelField)
+        body.addView(keyField)
+        Ai.PRESETS.forEach { (name, base, model) ->
+            button(name + " · " + model, R.drawable.ic_sparkle_fill) {
+                baseField.setText(base)
+                modelField.setText(model)
+            }
+        }
+        fun saveAi(): Ai.Config {
+            val key = keyField.text.toString().trim()
+            val next = Ai.Config(baseField.text.toString().trim(), modelField.text.toString().trim(), key.ifEmpty { cfg.key })
+            Ai.save(this, next)
+            return next
+        }
+        button(s(R.string.phone_ai_save), R.drawable.ic_check) { saveAi(); say(s(R.string.ai_saved)); showCustomize() }
+        button(s(R.string.ai_test), R.drawable.ic_wifi_high_bold) {
+            val saved = saveAi()
+            if (!saved.ready) { say(s(R.string.ai_unconfigured)); return@button }
+            Ai.test(this) { r ->
+                say(if (r.isSuccess) s(R.string.ai_test_ok) else s(R.string.ai_test_fail, (r.exceptionOrNull()?.message ?: "").take(160)))
+            }
+        }
+        body.addView(sectionHead(s(R.string.ai_generate)))
+        if (!cfg.ready) card(s(R.string.ai_unconfigured), "")
+        val promptField = mobileInput(this, s(R.string.phone_ai_prompt_hint), aiPromptText)
+        promptField.isSingleLine = false
+        promptField.maxLines = 3
+        body.addView(promptField)
+        if (aiImageB64 != null) card(s(R.string.phone_ai_image_attached), s(R.string.phone_ai_image_attached))
+        button(if (aiImageB64 == null) s(R.string.phone_ai_choose_image) else s(R.string.phone_ai_choose_image) + " ✓", R.drawable.ic_image_fill) { pickAiImage() }
+        button(s(R.string.phone_ai_generate_btn), R.drawable.ic_sparkle_fill, primary = true) {
+            aiPromptText = promptField.text.toString()
+            val saved = saveAi()
+            if (!saved.ready) { say(s(R.string.ai_unconfigured)); return@button }
+            if (aiPromptText.isBlank() && aiImageB64 == null) { say(s(R.string.ai_prompt)); return@button }
+            say(s(R.string.phone_ai_generating))
+            Ai.generateWidget(this, aiPromptText.ifBlank { "A beautiful widget built around the attached image." }, aiImageB64) { r ->
+                if (destroyed) return@generateWidget
+                r.onSuccess { spec ->
+                    aiPreview = spec
+                    showCustomize()
+                }
+                r.onFailure {
+                    say(s(R.string.phone_ai_failed, (it.message ?: "").take(160)))
+                }
+            }
+        }
+        aiPreview?.let { spec ->
+            body.addView(sectionHead(s(R.string.phone_ai_preview)))
+            val preview = WidgetView(this, spec, glassScene) {}
+            preview.layoutParams = LinearLayout.LayoutParams(-1, 150.dp(this)).apply { topMargin = 10.dp(this@PhoneActivity) }
+            body.addView(preview)
+            button(s(R.string.phone_ai_add_here), R.drawable.ic_plus, primary = true) {
+                val withImage = attachAiImage(spec)
+                WidgetStore.add(withImage)
+                say(s(R.string.phone_ai_added))
+                showCustomize()
+            }
+            if (PhoneLink.tv != null) {
+                button(s(R.string.phone_ai_send_tv_btn), R.drawable.ic_television_simple_fill) {
+                    val withImage = attachAiImage(spec)
+                    WidgetStore.add(withImage)
+                    sendWidgetToTv(withImage) { ok -> if (ok) { say(s(R.string.phone_ai_sent)); showCustomize() } }
+                }
+            }
+        }
+        body.addView(sectionHead(s(R.string.widgets_current)))
+        val mine = WidgetStore.all()
+        if (mine.isEmpty()) {
+            card(s(R.string.widgets_empty), s(R.string.widgets_empty_note))
+        } else {
+            mine.forEach { w ->
+                card(w.title.ifEmpty { s(R.string.widget_custom) }, widgetKindWord(w.kind))
+                if (PhoneLink.tv != null) {
+                    button(s(R.string.phone_ai_send_tv_btn), R.drawable.ic_television_simple_fill) {
+                        sendWidgetToTv(w) { ok -> if (ok) say(s(R.string.phone_ai_sent)) }
+                    }
+                }
+                button(s(R.string.phone_ai_remove), R.drawable.ic_trash) {
+                    WidgetStore.remove(w.id)
+                    if (aiPreview?.id == w.id) aiPreview = null
+                    showCustomize()
+                }
+            }
+            if (PhoneLink.tv != null) {
+                button(s(R.string.phone_ai_send_all), R.drawable.ic_television_simple_fill, primary = true) {
+                    sendAllWidgetsToTv()
+                }
+            }
+        }
+    }
+
+    private fun widgetKindWord(kind: String): String = when (kind) {
+        "weather" -> s(R.string.widget_weather)
+        "continue" -> s(R.string.continue_watching)
+        "photos" -> s(R.string.widget_photos)
+        "rss" -> s(R.string.widget_news)
+        "stat" -> s(R.string.widget_stat)
+        "clock" -> s(R.string.widget_clock)
+        else -> s(R.string.widget_custom) + " · AI"
+    }
+
+    /** If the user brought a picture, the widget keeps it locally; the TV gets the same bytes on send. */
+    private fun attachAiImage(spec: WidgetSpec): WidgetSpec {
+        val bytes = aiImageBytes ?: return spec
+        if (spec.imageUrl.isNotEmpty() || spec.imageFile.isNotEmpty()) return spec
+        val f = WidgetStore.imageFile(this, spec.id)
+        runCatching { f.writeBytes(bytes) }
+        return spec.copy(imageFile = "photo")
+    }
+
+    private fun pickAiImage() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
+        startActivityForResult(Intent.createChooser(intent, s(R.string.phone_ai_choose_image)), REQ_AI_IMAGE)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_AI_IMAGE || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        Os.async({
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw java.io.IOException("image")
+            val b64 = Ai.jpegBase64(bytes) ?: throw java.io.IOException("image")
+            bytes to b64
+        }) { r ->
+            if (destroyed) return@async
+            r.onSuccess { (bytes, b64) ->
+                aiImageB64 = b64
+                aiImageBytes = runCatching { android.util.Base64.decode(b64, android.util.Base64.NO_WRAP) }.getOrNull() ?: bytes
+                say(s(R.string.phone_ai_image_attached))
+                showCustomize()
+            }.onFailure {
+                say(s(R.string.phone_ai_failed, (it.message ?: "").take(160)))
+            }
+        }
+    }
+
+    /** Sends one widget (and its picture, when it has one) to the paired TV. */
+    private fun sendWidgetToTv(spec: WidgetSpec, done: (Boolean) -> Unit) {
+        val target = PhoneLink.tv ?: return done(false)
+        Os.async({
+            val image = if (spec.imageFile.isNotEmpty()) {
+                val f = WidgetStore.imageFile(this@PhoneActivity, spec.id)
+                if (f.exists()) android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP) else ""
+            } else ""
+            PhoneLink.request(target, "POST", "/gen/widgets/add", JSONObject().put("widget", spec.toJson()))
+            if (image.isNotEmpty()) {
+                PhoneLink.request(target, "POST", "/gen/widgets/image", JSONObject().put("id", spec.id).put("image", image), 30_000)
+            }
+            true
+        }) { r -> done(r.getOrDefault(false)) }
+    }
+
+    private fun sendAllWidgetsToTv() {
+        val target = PhoneLink.tv ?: return
+        val all = WidgetStore.all()
+        Os.async({
+            all.forEach { spec ->
+                PhoneLink.request(target, "POST", "/gen/widgets/add", JSONObject().put("widget", spec.toJson()))
+                if (spec.imageFile.isNotEmpty()) {
+                    val f = WidgetStore.imageFile(this@PhoneActivity, spec.id)
+                    if (f.exists()) {
+                        PhoneLink.request(target, "POST", "/gen/widgets/image",
+                            JSONObject().put("id", spec.id).put("image", android.util.Base64.encodeToString(f.readBytes(), android.util.Base64.NO_WRAP)), 30_000)
+                    }
+                }
+            }
+            true
+        }) { r ->
+            if (!destroyed && r.isSuccess) { say(s(R.string.phone_ai_sent)); showCustomize() }
+        }
     }
 
     private fun showLibrary() {

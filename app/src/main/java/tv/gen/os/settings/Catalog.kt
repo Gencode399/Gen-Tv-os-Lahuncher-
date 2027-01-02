@@ -8,7 +8,9 @@ import tv.gen.os.avatar.AvatarStudioPage
 import tv.gen.os.cinema.Accounts
 import tv.gen.os.cinema.Addon
 import tv.gen.os.cinema.Captions
+import tv.gen.os.ai.Ai
 import tv.gen.os.cinema.Cinema
+import tv.gen.os.cinema.Http
 import tv.gen.os.cinema.LinkPage
 import tv.gen.os.cinema.MediaServer
 import tv.gen.os.cinema.Nuvio
@@ -34,6 +36,8 @@ import tv.gen.os.projectivy.ProjectivyWallpaper
 import tv.gen.os.projectivy.ProjectivyWallpapers
 import tv.gen.os.setup.Access
 import tv.gen.os.setup.AccessPage
+import tv.gen.os.widgets.WidgetSpec
+import tv.gen.os.widgets.WidgetStore
 import tv.gen.os.system.PinVault
 import tv.gen.os.ui.PinPage
 import tv.gen.os.ui.Stage
@@ -61,6 +65,8 @@ class Catalog(private val stage: Stage) {
         "keyboard" -> keyboard()
         "core" -> core()
         "captions" -> captions()
+        "widgets" -> widgets()
+        "ai" -> ai()
         "restrictions" -> profile(Os.profiles.current.id)
         else -> null
     }
@@ -71,6 +77,8 @@ class Catalog(private val stage: Stage) {
             add(Row.Link(s(R.string.profiles)) { profiles() })
             add(Row.Link(s(R.string.appearance)) { look() })
             add(Row.Link(s(R.string.home_screen)) { home() })
+            add(Row.Link(s(R.string.widgets)) { widgets() })
+            add(Row.Link(s(R.string.ai_title)) { ai() })
             add(Row.Link(s(R.string.control_center)) { control() })
             add(Row.Link(s(R.string.video_audio)) { media() })
             add(Row.Link(s(R.string.gen_dream)) { saver() })
@@ -133,6 +141,131 @@ class Catalog(private val stage: Stage) {
     }
 
     /** Android keeps the last word: turning a keyboard on and choosing it both happen in its own screens. */
+    private fun widgetLabel(kind: String): Int = when (kind) {
+        "clock" -> R.string.widget_clock
+        "weather" -> R.string.widget_weather
+        "continue" -> R.string.continue_watching
+        "photos" -> R.string.widget_photos
+        "rss" -> R.string.widget_news
+        "stat" -> R.string.widget_stat
+        else -> R.string.widget_custom
+    }
+
+    private fun addWidget(spec: WidgetSpec) {
+        WidgetStore.add(spec)
+        stage.toast(s(R.string.widget_added))
+        stage.renew()
+    }
+
+    /** The weather widget's city, resolved to coordinates by the free Open-Meteo geocoder. */
+    private fun addWeather(city: String) {
+        val name = city.trim().ifEmpty { "Istanbul" }
+        Os.async({
+            val q = java.net.URLEncoder.encode(name, "UTF-8")
+            val o = org.json.JSONObject(Http.get("https://geocoding-api.open-meteo.com/v1/search?name=$q&count=1"))
+            val hit = org.json.JSONArray(o.optString("results").ifEmpty { "[]" }).optJSONObject(0)
+                ?: o.optJSONArray("results")?.optJSONObject(0)
+                ?: throw java.io.IOException(name)
+            Triple(hit.optString("name").ifEmpty { name }, hit.optDouble("latitude"), hit.optDouble("longitude"))
+        }) { r ->
+            val (label, lat, lon) = r.getOrNull() ?: Triple(name, 41.0082, 28.9784)
+            addWidget(WidgetSpec(WidgetSpec.freshId(), "weather", title = label, city = label, lat = lat, lon = lon))
+        }
+    }
+
+    private fun generateFromTv(prompt: String) {
+        if (prompt.isBlank()) return
+        if (!Ai.config(ctx).ready) {
+            stage.dialog(s(R.string.ai_title), s(R.string.ai_unconfigured), s(R.string.done) to {})
+            return
+        }
+        stage.toast(s(R.string.phone_ai_generating))
+        Ai.generateWidget(ctx, prompt, null) { r ->
+            r.onSuccess { spec -> addWidget(spec) }
+            r.onFailure {
+                stage.dialog(s(R.string.ai_title), s(R.string.phone_ai_failed, (it.message ?: "").take(200)), s(R.string.done) to {})
+            }
+        }
+    }
+
+    /** Widgets: the shelf on the Home Screen, everything it can hold, and the AI that builds more. */
+    private fun widgets() = Screen(s(R.string.widgets), R.drawable.ic_squares_four_fill, s(R.string.widgets_note)) {
+        buildList {
+            add(Row.Toggle(s(R.string.widgets_on), Prefs.widgetsOn))
+            add(Row.Header(s(R.string.widgets_current)))
+            val current = WidgetStore.all()
+            if (current.isEmpty()) add(Row.Act(s(R.string.widgets_empty), note = s(R.string.widgets_empty_note)) {})
+            current.forEach { w ->
+                add(Row.Act(w.title.ifEmpty { s(widgetLabel(w.kind)) }, s(widgetLabel(w.kind))) {
+                    stage.dialog(s(R.string.widget_remove), s(R.string.widget_remove_note),
+                        s(R.string.delete) to { WidgetStore.remove(w.id); stage.renew() },
+                        s(R.string.cancel) to {})
+                })
+            }
+            add(Row.Header(s(R.string.widgets_add)))
+            add(Row.Act(s(R.string.widget_clock)) { addWidget(WidgetSpec(WidgetSpec.freshId(), "clock")) })
+            add(Row.Act(s(R.string.widget_weather), note = s(R.string.widget_city), chevron = true) {
+                stage.push(TextPage(stage, s(R.string.widget_city), "Istanbul", 60) { addWeather(it) })
+            })
+            add(Row.Act(s(R.string.continue_watching)) { addWidget(WidgetSpec(WidgetSpec.freshId(), "continue")) })
+            add(Row.Act(s(R.string.widget_photos), chevron = true) {
+                stage.push(TextPage(stage, s(R.string.widget_image_url), "", 2048) { url ->
+                    if (url.isNotBlank()) addWidget(WidgetSpec(WidgetSpec.freshId(), "photos", images = listOf(url)))
+                })
+            })
+            add(Row.Act(s(R.string.widget_news), chevron = true) {
+                stage.push(TextPage(stage, s(R.string.widget_feed_url), "", 2048) { url ->
+                    if (url.isNotBlank()) addWidget(WidgetSpec(WidgetSpec.freshId(), "rss", dataUrl = url))
+                })
+            })
+            add(Row.Act(s(R.string.widget_stat)) { addWidget(WidgetSpec(WidgetSpec.freshId(), "stat")) })
+            add(Row.Header(s(R.string.ai_title)))
+            add(Row.Act(s(R.string.ai_generate), note = s(R.string.ai_prompt), chevron = true) {
+                stage.push(TextPage(stage, s(R.string.ai_prompt), "", 400) { generateFromTv(it) })
+            })
+        }
+    }
+
+    /** Artificial Intelligence: the provider this device asks, and the test that it answers. */
+    private fun ai() = Screen(s(R.string.ai_title), R.drawable.ic_cpu_fill, s(R.string.ai_note)) {
+        buildList {
+            val cfg = Ai.config(ctx)
+            add(Row.Act(s(R.string.ai_base_url), cfg.baseUrl.ifEmpty { "—" }, chevron = true) {
+                stage.push(TextPage(stage, s(R.string.ai_base_url), cfg.baseUrl, 300) {
+                    Ai.save(ctx, Ai.config(ctx).copy(baseUrl = it)); stage.toast(s(R.string.ai_saved))
+                })
+            })
+            add(Row.Act(s(R.string.ai_model), cfg.model.ifEmpty { "—" }, chevron = true) {
+                stage.push(TextPage(stage, s(R.string.ai_model), cfg.model, 120) {
+                    Ai.save(ctx, Ai.config(ctx).copy(model = it)); stage.toast(s(R.string.ai_saved))
+                })
+            })
+            add(Row.Act(s(R.string.ai_key), if (cfg.key.isEmpty()) "" else "••••••", chevron = true) {
+                stage.push(TextPage(stage, s(R.string.ai_key), "", 300) { key ->
+                    if (key.isNotBlank()) Ai.save(ctx, Ai.config(ctx).copy(key = key.trim()))
+                    stage.toast(s(R.string.ai_saved))
+                })
+            })
+            add(Row.Act(s(R.string.ai_test)) {
+                Ai.test(ctx) { r ->
+                    if (r.isSuccess) {
+                        stage.dialog(s(R.string.ai_title), s(R.string.ai_test_ok), s(R.string.done) to {})
+                    } else {
+                        stage.dialog(s(R.string.ai_title), s(R.string.ai_test_fail, (r.exceptionOrNull()?.message ?: "").take(200)), s(R.string.done) to {})
+                    }
+                }
+            })
+            add(Row.Header(s(R.string.ai_presets)))
+            Ai.PRESETS.forEach { (name, base, model) ->
+                add(Row.Act(name, model) {
+                    Ai.save(ctx, Ai.config(ctx).copy(baseUrl = base, model = model))
+                    stage.toast(s(R.string.ai_saved))
+                    stage.renew()
+                })
+            }
+        }
+    }
+
     private fun keyboard() = Screen(s(R.string.keyboard), R.drawable.ic_keyboard_fill, s(R.string.keyboard_note)) {
         val on = SystemControls.keyboardOn(ctx)
         val (name, ours) = SystemControls.keyboard(ctx)
