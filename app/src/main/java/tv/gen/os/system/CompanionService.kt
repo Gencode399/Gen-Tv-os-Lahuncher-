@@ -281,7 +281,7 @@ object CompanionService {
         if (probeSpec != null && probeSpec.kind != "ai" && probeSpec.imageFile.isEmpty()) {
             return org.json.JSONObject().put("error", "unknown widget")
         }
-        val f = tv.gen.os.widgets.WidgetStore.imageFile(applicationContext, hostId)
+        val f = tv.gen.os.widgets.WidgetStore.imageFile(app ?: return org.json.JSONObject().put("error", "no context"), hostId)
         if (raw.size > 4 * 1024 * 1024) return org.json.JSONObject().put("error", "too big")
         f.writeBytes(raw)
         return org.json.JSONObject().put("ok", true)

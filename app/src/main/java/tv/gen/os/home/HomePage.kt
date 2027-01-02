@@ -168,7 +168,7 @@ class HomePage(stage: Stage) : Page(stage) {
                     card.scaleX = s
                     card.scaleY = s
                 }
-                card.focusable(spring) { openWidget(spec) }
+                card.focusable(spring, onClick = { openWidget(spec) })
                 card.contentDescription = spec.title.ifEmpty { spec.kind }
                 widgetShelf.addView(card, LinearLayout.LayoutParams(392.ui, 172.ui).apply { rightMargin = 24.ui })
             }
