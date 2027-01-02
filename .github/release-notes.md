@@ -1,38 +1,36 @@
-# Gen TV OS 0.2.5
+# Gen TV OS 0.2.6
 
-The repair round: Gen Cast gets its own place, the companion link joins the core, and the
-phone carries the TV's settings — with the design the emulator screenshots demanded.
+Apple's whole customisation comes home: real widgets on the Home Screen, and an AI you
+connect yourself — from the phone — that builds widgets from a sentence and your own picture.
 
-## Gen Cast has a place now
+## Widgets, on both screens
 
-Cast used to hide in a long-press menu. The dock has a **Gen Cast** tab: the paired TV, what
-it is playing right now (Now Playing, straight from the ecosystem core), play/pause and stop
-for the cast, cast by address, cast from Continue Watching, and the recent casts to send
-again. The detail page grew a visible Gen Cast button too. The TV answers with a new
-`/gen/cast/stop` — casting stops in the same second on both screens.
+A shelf of cards now sits between the dock and the grid on the TV, and the same cards live
+as tiles on the phone. Clock (ticking every second), weather for your city, Continue
+Watching with its artwork, your photos cycling, an RSS news card, a system card — and your
+own. One widget is plain data, so a widget made anywhere renders through the same code
+everywhere; the shelf takes no space at all while it is empty. Settings › Widgets turns the
+shelf on or off, adds the ready kinds, and removes what you no longer want.
 
-## The system, repaired
+## AI Studio: connect any provider
 
-The phone link (discovery, pairing, cast) is a **Gen OS Core service** now: a failed bind is
-restarted by Core instead of staying silently dead until reboot. The phone no longer gives
-up into a dead error screen while the core starts — it says "Starting…" and lands home by
-itself. The updater picks the APK of its own flavor, so a phone is never offered the TV's
-package. The remote gained play/pause and volume.
+Settings › Artificial Intelligence (mirrored by the phone's AI Studio tab) takes any
+OpenAI-compatible API: address, model, key. The key is sealed with the Android Keystore and
+never leaves the device except to that provider. Presets for OpenAI, OpenRouter, Groq and a
+local Ollama are one tap away, model fields included; "Test connection" proves the three
+agree before you rely on them.
 
-## The TV's settings, on the phone
+## Widgets the AI builds for you
 
-Profiles (switch, PIN gate, create), Appearance (theme, text size, motion, reduce motion),
-the full language menu, and software updates — all reading and writing the same shared
-preferences the TV uses, because both devices run the same core.
-
-## The design, as drawn
-
-The emulator told the truth: rows shrank to their labels and the tab pill was a crowded
-corner. Holder rows own the full width now, and every dock tab carries its slot — Home,
-Gen Cast, TV, Library spread evenly, Search its round lens beside them.
+Describe one — "a gold price in black and gold" — and attach a picture of your own, and the
+AI answers with the widget itself: title, line, accent colour, and, when it needs live
+data, a real free API with the exact path of its values (Open-Meteo, CoinGecko, OpenLibrary,
+Wikipedia, RSS). Your picture becomes the widget's picture. Preview it on the phone, add it
+here, or send it to the TV — picture bytes included — over the existing companion link. The
+TV can ask too: Settings › Widgets › Make a widget with AI.
 
 ## Assets
 
-- `gen-tv-os-0.2.5.apk` — Android TV, signed with the Gen release key (SHA-256 certificate
+- `gen-tv-os-0.2.6.apk` — Android TV, signed with the Gen release key (SHA-256 certificate
   `ffeae825f0134bee7eff4cda3c8df6b579b4cb3968cde459b5d267b516829be8`)
-- `gen-tv-os-phone-0.2.5.apk` — the phone companion
+- `gen-tv-os-phone-0.2.6.apk` — the phone companion, with AI Studio in its dock
