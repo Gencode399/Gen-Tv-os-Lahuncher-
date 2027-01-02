@@ -552,25 +552,23 @@ fun mobileTabBar(
         isHorizontalScrollBarEnabled = false
         clipToPadding = false
     }
-    strip.addView(row, FrameLayout.LayoutParams(-2, -1))
+    // The row's width is decided up front, from the screen the pill will float on (the pill
+    // keeps 12dp on the left and 88dp for the search lens on the right): at least the pill's
+    // own width so the tabs share it evenly, at least a readable slot per tab so a narrow
+    // phone scrolls instead of squeezing labels into truncations. A wrap-measured row inside
+    // a scroll view squeezes its weighted tabs to their labels — the crowded corner this
+    // replaces. Rotation rebuilds the activity, and with it this number.
+    val pillWidth = ctx.resources.displayMetrics.widthPixels - 100.dp(ctx)
+    val rowWidth = maxOf(pillWidth, main.size * 76.dp(ctx))
+    strip.addView(row, FrameLayout.LayoutParams(rowWidth, -1))
     bar.addView(strip, FrameLayout.LayoutParams(-1, -1))
-    // The row's width is decided on layout, not hoped for after it: at least the pill's own
-    // width (so the tabs share it evenly), at least a readable slot per tab (so a narrow
-    // phone scrolls instead of squeezing labels into truncations). The chosen tab is then
-    // glided to the middle once.
+    // The chosen tab glides to the middle once, when the strip first knows its size.
     var centered = false
     strip.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-        if (v.width == 0) return@addOnLayoutChangeListener
-        val wanted = maxOf(v.width, main.size * 76.dp(ctx))
-        if (row.layoutParams.width != wanted) {
-            row.layoutParams = FrameLayout.LayoutParams(wanted, -1)
-            return@addOnLayoutChangeListener
-        }
-        if (!centered && selected < main.size) {
-            centered = true
-            val pick = row.getChildAt(selected) as? View
-            pick?.let { strip.smoothScrollTo((it.left + it.width / 2 - strip.width / 2).coerceAtLeast(0), 0) }
-        }
+        if (v.width == 0 || centered || selected >= main.size) return@addOnLayoutChangeListener
+        centered = true
+        val pick = row.getChildAt(selected) as? View
+        pick?.let { strip.smoothScrollTo((it.left + it.width / 2 - strip.width / 2).coerceAtLeast(0), 0) }
     }
     root.addView(bar, FrameLayout.LayoutParams(-1, 64.dp(ctx)).apply {
         leftMargin = 12.dp(ctx)

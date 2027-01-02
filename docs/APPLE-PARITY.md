@@ -131,5 +131,5 @@ telefon gövdesindeki RecyclerView tutucu kökü WRAP_CONTENT ölçülüyordu �
 tam genişlik isteyen buton/kartlar içeriği kadar görünüyordu (`PhoneBody`
 kökü artık MATCH_PARENT). Sekme çubuğu hapı da aynı kökten, wrap ölçülmüş
 satırı post-layout düzeltme umuduyla sıkışık kalıyordu; satır genişliği
-artık layout'ta deterministik: en az hap genişliği, sekme başına en az
+artık yapım anında ekran ölçüsünden deterministik: en az hap genişliği, sekme başına en az
 76dp (dar ekranda sıkışma yerine kaydırma), seçili sekme ortaya kayar.
