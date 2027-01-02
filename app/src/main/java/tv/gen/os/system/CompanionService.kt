@@ -53,27 +53,32 @@ object CompanionService {
     private var httpPort = 0
     private var token = ""
 
+    /** True while the discovery socket is bound and its thread is listening. */
+    val running: Boolean get() = synchronized(lock) { started && udp?.isClosed == false }
+
+    /**
+     * Binds discovery and starts listening. A failed bind is thrown, not buried: this service is
+     * owned by Gen OS Core, which starts it again later — a port busy for one second must never
+     * leave the TV undiscoverable until the next reboot.
+     */
     @JvmStatic
     fun start(context: Context) {
         synchronized(lock) {
             if (started) return
             app = context.applicationContext
-            try {
-                val socket = DatagramSocket(null)
-                socket.reuseAddress = true
-                socket.bind(InetSocketAddress(DISCOVERY_PORT))
-                udp = socket
-                started = true
-            } catch (e: IOException) {
-                Log.w("GenCompanion", "discovery unavailable", e)
-                return
-            }
+            val socket = DatagramSocket(null)
+            socket.reuseAddress = true
+            socket.bind(InetSocketAddress(DISCOVERY_PORT))
+            udp = socket
+            started = true
         }
         Thread(::listen, "gen-companion").apply { isDaemon = true }.start()
+        Log.i("GenCompanion", "discovery listening on $DISCOVERY_PORT")
     }
 
     private fun listen() {
         val socket = udp ?: return
+        try {
         while (!socket.isClosed) {
             try {
                 val packet = DatagramPacket(ByteArray(2048), 2048)
@@ -94,6 +99,19 @@ object CompanionService {
             } catch (e: RuntimeException) {
                 Log.w("GenCompanion", "discovery request", e)
             }
+        }
+        } finally {
+            // The socket went away: forget it and bind again, so discovery heals instead of
+            // staying silently dead while Core still believes this service is running.
+            synchronized(lock) {
+                if (udp === socket) {
+                    udp = null
+                    started = false
+                }
+            }
+            val ctx = app
+            if (ctx != null) runCatching { start(ctx) }
+                .onFailure { Log.w("GenCompanion", "discovery restart failed", it) }
         }
     }
 
@@ -215,6 +233,7 @@ object CompanionService {
                     request[0] == "POST" && path == "/gen/calibrate/sample" -> reply(output, 200, calibrateSample(json))
                     request[0] == "POST" && path == "/gen/open" -> reply(output, 200, open(json))
                     request[0] == "POST" && path == "/gen/play" -> reply(output, 200, play(json))
+                    request[0] == "POST" && path == "/gen/cast/stop" -> reply(output, 200, castStop())
                     else -> reply(output, 404, JSONObject().put("ok", false).put("error", "not found"))
                 }
             }
@@ -230,6 +249,7 @@ object CompanionService {
         val context = app
         val debugging = if (context == null) "UNKNOWN" else runCatching { Access.stand(context).name }.getOrDefault("UNKNOWN")
         return JSONObject().put("ok", true).put("name", name())
+            .put("nowPlaying", tv.gen.os.core.Ecosystem.nowPlayingState())
             .put("version", BuildConfig.VERSION_NAME)
             .put("setupDone", runCatching { Os.store[Prefs.setupDone] }.getOrDefault(false))
             .put("adb", debugging)
@@ -262,8 +282,16 @@ object CompanionService {
         require(url.length <= 8192 && validUrl(url)) { "url" }
         main.post { HomeActivity.Companion.openFilm(app ?: return@post, url, title) }
         // The other side of the link hears it at once: the phone knows what the TV is playing.
+        tv.gen.os.core.Ecosystem.nowPlaying(title, url)
         tv.gen.os.core.Ecosystem.post("play", JSONObject().put("url", url).put("title", title))
         return JSONObject().put("ok", true)
+    }
+
+    /** The phone stopped casting: the TV goes home and its Now Playing clears everywhere. */
+    private fun castStop(): JSONObject {
+        tv.gen.os.core.Ecosystem.castStop()
+        main.post { runCatching { HomeActivity.current?.stage?.home() } }
+        return tv.gen.os.core.Ecosystem.nowPlayingState()
     }
 
     /** The event long poll: the phone holds the line and the TV answers the moment something happens. */

@@ -92,4 +92,44 @@ kökten kapanır (0.2.3'teki siyah ekranın kökü: `start()` hiç çağrılmıy
 - **Telefon dock'u (sekme çubuğu) kaydırılabilir:** taşan sekmeler yatay kayar,
   seçili sekme ortaya gelür.
 - **Demolar kaldırıldı:** telefon boş-kitaplık sahte hero kartı ve klavye
-  "deneme" sayfası (`TryPage`) silindi; boş durumlar artık dürüst.
+  "deneme" sayfasına ait sahte içerik kaldırıldı; boş durumlar artık dürüst.
+  (Not: `TryPage` turun bildiği bir klavye aracıdır, demo değildir — geri yüklendi.)
+
+## 0.2.5 — Gen Cast yeri + telefonun tam tvOS aynası
+
+### Gen Cast artık bir yer
+Cast daha önce yalnız uzun-bas menüsünün ve oynatıcıdaki TV düğmesinin arkasında
+gizliydi. Artık dock'ta kendi sekmesi var (`phone/GenCast.kt` + `showCast()`):
+eşli TV durumu, **Now Playing** (TV'nin ne oynattığı), Oynat/Duraklat-Durdur
+taşıması, adresle veya "Devam Et"ten cast, son cast'ler ("Tekrar Cast").
+Çekirdek tarafı: `Ecosystem.nowPlaying/nowPlayingState/castStop` tek durum;
+`CompanionService` `/gen/status`'a bunu ekler, `/gen/play` onu yazar,
+yeni `POST /gen/cast/stop` TV'yi ana ekrana döndürür ve durumu her iki cihazda
+aynı saniyede temizler. TV'nin kendi "film" rotası da Now Playing'i günceller.
+
+### CompanionService Core'a katıldı
+Keşif/eşleme/cast hattı artık `Os.parts()` içinde kayıtlı bir Core servisidir
+(TV lezzeti): bind hatası yutulmaz, Core 5/20/80 sn arayla yeniden başlatır;
+dinleyici ölürse soket yeniden bağlanır. Önceden `GenApp`'taki 2 sn'lik
+`postDelayed` başlatması ilk bind hatasında bağlantıyı kalıcı öldürüyordu.
+
+### Telefona gelen tvOS ayarları (aynı Prefs, aynı çekirdek)
+TV sekmesinde "Bu Telefon": **Profilller** (geçiş + PIN'li profilde PIN ekranı
++ yeni profil), **Görünüm** (tema koyu/açık/otomatik, metin boyutu, hareket
+stili, hareketi azalt), **Dil** (TV'nin 80+ dillik menüsünün aynısı, tek kayıt),
+**Sürüm/güncelleme** (`Updater` artık lezzete göre doğru APK'yı seçer — telefon
+TV APK'sını indirip reddedemez). Telefon açılışı da düzeltildi: çekirdek
+hazır değilse ölü hata ekranı yerine "başlatılıyor" durumu + beklemeye devam.
+
+### Doğrulama
+`tools/phone.sh` artık Gen Cast sekmesini de gezer (yer + eşleme eylemi);
+öncekiler (kişi, kütüphane, doğrudan oynatıcı, arama) aynen korunur.
+
+### Tasarım düzeltmeleri (emülatör görüntülerinden)
+İlk koşudaki ekran görüntülerinden iki kusur doğrulandı ve giderildi:
+telefon gövdesindeki RecyclerView tutucu kökü WRAP_CONTENT ölçülüyordu —
+tam genişlik isteyen buton/kartlar içeriği kadar görünüyordu (`PhoneBody`
+kökü artık MATCH_PARENT). Sekme çubuğu hapı da aynı kökten, wrap ölçülmüş
+satırı post-layout düzeltme umuduyla sıkışık kalıyordu; satır genişliği
+artık yapım anında ekran ölçüsünden deterministik: en az hap genişliği, sekme başına en az
+76dp (dar ekranda sıkışma yerine kaydırma), seçili sekme ortaya kayar.

@@ -138,6 +138,7 @@ class HomeActivity : Activity() {
                 }.getOrDefault(false)
                 if (valid) {
                     val source = tv.gen.os.cinema.Source(org.json.JSONObject().put("url", url).put("name", title), "Gen TV OS")
+                    tv.gen.os.core.Ecosystem.nowPlaying(title, url)
                     tv.gen.os.cinema.play(stage, tv.gen.os.cinema.Film("companion:" + url, title, "", source))
                 }
             }

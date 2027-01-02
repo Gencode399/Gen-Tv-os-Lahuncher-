@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import org.json.JSONObject
+import tv.gen.os.BuildConfig
 import tv.gen.os.cinema.Http
 import tv.gen.os.core.Os
 import java.net.HttpURLConnection
@@ -36,7 +37,12 @@ object Updater {
         val body = Http.getOrNull404(FEED) ?: return@async null
         val o = JSONObject(body)
         val assets = o.getJSONArray("assets")
-        val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") }
+        val apks = (0 until assets.length()).map { assets.getJSONObject(it) }.filter { it.getString("name").endsWith(".apk") }
+        // One release carries both packages; this device must never be offered the other's APK
+        // (the installer would reject it anyway, after the download).
+        val mine = if (BuildConfig.FLAVOR == "phone") apks.firstOrNull { "phone" in it.getString("name") }
+            else apks.firstOrNull { "phone" !in it.getString("name") }
+        val apk = mine ?: apks.firstOrNull()
         val tag = o.getString("tag_name")
         if (apk == null || !newer(tag, version(ctx))) null
         else Release(tag.removePrefix("v"), o.optString("body"), apk.getString("browser_download_url"))

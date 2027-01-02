@@ -1,6 +1,7 @@
 package tv.gen.os.phone
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import tv.gen.os.R
 import tv.gen.os.core.Os
@@ -29,7 +30,36 @@ object GenCast {
             PhoneLink.request(target, "POST", "/gen/play",
                 JSONObject().put("url", url).put("title", name.take(200)))
         }) { result ->
+            if (result.isSuccess) remember(ui, name.take(200), url)
             done(result.isSuccess)
         }
+    }
+
+    // The recent casts, newest first — exactly what the Gen Cast place offers to send again.
+
+    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("gen-cast", Context.MODE_PRIVATE)
+
+    fun remember(ctx: Context, title: String, url: String) {
+        if (url.isEmpty()) return
+        runCatching {
+            val kept = recent(ctx).filter { it.second != url }.take(7)
+            val a = JSONArray()
+            a.put(JSONObject().put("t", title).put("u", url))
+            kept.forEach { (t, u) -> a.put(JSONObject().put("t", t).put("u", u)) }
+            prefs(ctx).edit().putString("recent", a.toString()).apply()
+        }
+    }
+
+    /** The films sent to a TV lately, newest first, as title to URL pairs. */
+    fun recent(ctx: Context): List<Pair<String, String>> = runCatching {
+        val a = JSONArray(prefs(ctx).getString("recent", "[]") ?: "[]")
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            o.optString("t") to o.optString("u")
+        }.filter { it.second.isNotEmpty() }
+    }.getOrDefault(emptyList())
+
+    fun forget(ctx: Context) {
+        prefs(ctx).edit().remove("recent").apply()
     }
 }

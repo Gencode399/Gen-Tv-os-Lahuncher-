@@ -18,9 +18,7 @@ import tv.gen.os.core.Motion
 class PhoneBody(ctx: Context) {
     private class Item(val view: View?, val factory: (() -> View)?)
 
-    private class Holder(ctx: Context) : RecyclerView.ViewHolder(FrameLayout(ctx)) {
-        val root: FrameLayout get() = itemView as FrameLayout
-    }
+    private class Holder(val root: FrameLayout) : RecyclerView.ViewHolder(root)
 
     private val items = ArrayList<Item>()
     private val list = RecyclerView(ctx).apply {
@@ -31,7 +29,17 @@ class PhoneBody(ctx: Context) {
         overScrollMode = View.OVER_SCROLL_NEVER
         clipToPadding = false
         adapter = object : RecyclerView.Adapter<Holder>() {
-            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(parent.context)
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
+                // A holder root is WRAP_CONTENT by default, and then every row that asks for the
+                // full width is measured AT_MOST and shrinks to its content — buttons and cards
+                // hugging their labels was exactly that. Rows own the full width; a row that
+                // wants less (the hero's Play) still asks for wrap itself.
+                val root = FrameLayout(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                }
+                return Holder(root)
+            }
 
             override fun onBindViewHolder(holder: Holder, position: Int) {
                 holder.root.removeAllViews()

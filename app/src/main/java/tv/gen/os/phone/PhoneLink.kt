@@ -132,6 +132,13 @@ object PhoneLink {
             "ENTER" -> 66
             "BACK" -> 4
             "HOME" -> 3
+            "MENU" -> 82
+            "MEDIA_PLAY_PAUSE" -> 85
+            "MEDIA_STOP" -> 86
+            "MEDIA_PLAY" -> 126
+            "MEDIA_PAUSE" -> 127
+            "VOLUME_UP" -> 24
+            "VOLUME_DOWN" -> 25
             else -> throw IOException(tr(R.string.phone_link_unknown_key))
         }
         val (savedHost, port) = adbAddress(target)

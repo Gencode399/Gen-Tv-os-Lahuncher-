@@ -25,9 +25,14 @@ import tv.gen.os.cinema.Source
 import tv.gen.os.cinema.Title
 import tv.gen.os.cinema.Watch
 import tv.gen.os.core.Os
+import tv.gen.os.core.Prefs
+import tv.gen.os.core.Profile
 import tv.gen.os.core.Ui
 import tv.gen.os.glass.Glass
 import tv.gen.os.glass.GlassScene
+import tv.gen.os.settings.Catalog
+import tv.gen.os.settings.Looks
+import tv.gen.os.settings.Updater
 import tv.gen.os.setup.Adb
 import tv.gen.os.ui.Wordmark
 import java.io.IOException
@@ -36,8 +41,10 @@ import java.io.IOException
 class PhoneActivity : Activity() {
     private enum class Tab(val label: Int, val icon: Int) {
         HOME(R.string.phone_home_title, R.drawable.ic_house_simple_fill),
+        CAST(R.string.phone_cast, R.drawable.ic_cast_fill),
         TV(R.string.phone_tab_tv, R.drawable.ic_television_simple_fill),
         LIBRARY(R.string.phone_tab_library, R.drawable.ic_film_slate_fill),
+        // Search stays last: the dock draws the final tab as its detached round lens.
         SEARCH(R.string.search, R.drawable.ic_magnifying_glass_bold),
     }
 
@@ -54,6 +61,10 @@ class PhoneActivity : Activity() {
     private var cameraWant = ""
     private var watchSeq = 0L
     private var watching = false
+    // What the TV is playing for us (Gen Cast), kept current by the ecosystem events and status.
+    private var castNowTitle = ""
+    private var castNowUrl = ""
+    private var bootNoteShown = false
     private var adbHost: EditText? = null
     private var adbPort: EditText? = null
     private var adbCommand: EditText? = null
@@ -100,19 +111,23 @@ class PhoneActivity : Activity() {
         ready(0)
     }
 
-    /** The shared core starts its services in the background; the phone waits for its preferences. */
+    /**
+     * The shared core starts its services in the background; the phone waits for its preferences.
+     * Waiting never gives up into a dead screen: after a few seconds it says so plainly and
+     * keeps waiting, so a slow first boot still lands on the home page by itself.
+     */
     private fun ready(tries: Int) {
         if (destroyed) return
         if (Os.booted) {
             arrive()
             return
         }
-        if (tries >= 40) {
-            begin("error")
-            body.addView(this.mobileText(s(R.string.phone_core_failed), 18f))
-            return
+        if (tries == 8 && !bootNoteShown) {
+            bootNoteShown = true
+            begin("starting")
+            body.addView(this.mobileText(s(R.string.phone_starting), 16f, dim = true))
         }
-        Os.main.postDelayed({ ready(tries + 1) }, 250)
+        Os.main.postDelayed({ ready(tries + 1) }, if (tries < 12) 250 else 1_000)
     }
 
     /** First landing: the TV's pairing link, when the QR page or the scanner sent one. */
@@ -221,6 +236,7 @@ class PhoneActivity : Activity() {
         detailTitle = null
         when (next) {
             Tab.HOME -> showHome()
+            Tab.CAST -> showCast()
             Tab.TV -> showTV()
             Tab.LIBRARY -> showLibrary()
             Tab.SEARCH -> showSearch()
@@ -334,7 +350,7 @@ class PhoneActivity : Activity() {
     /** The TV page: connection status, three plain actions, everything else under Advanced. */
     private fun showTV() {
         begin("tv")
-        heading(s(R.string.phone_tab_tv), s(R.string.phone_home_subtitle))
+        heading(s(R.string.phone_tab_tv), s(R.string.phone_tv_subtitle))
         val target = PhoneLink.tv
         card(
             s(R.string.phone_tv),
@@ -369,7 +385,253 @@ class PhoneActivity : Activity() {
             button(s(R.string.phone_adb_setup), R.drawable.ic_keyboard_fill) { showAdb() }
             button(s(R.string.phone_direct), R.drawable.ic_plus) { showDirect() }
         }
+        // This phone, the tvOS settings it shares with the TV: profile, appearance, language, update.
+        body.addView(sectionHead(s(R.string.phone_this_phone)))
+        button(s(R.string.profiles) + " · " + Os.profiles.current.name, R.drawable.ic_users_three_fill) { showProfiles() }
+        button(s(R.string.appearance) + " · " + s(Looks.theme(Os.store[Prefs.theme])), R.drawable.ic_paint_brush_fill) { showAppearance() }
+        button(s(R.string.language) + " · " + languageLabel(), R.drawable.ic_globe_simple) { showLanguage() }
+        button(s(R.string.version) + " · " + Updater.version(this), R.drawable.ic_arrow_clockwise) { checkPhoneUpdate() }
         ensureLibrary()
+    }
+
+    private fun languageLabel(): String {
+        val tag = Os.store[Prefs.language]
+        return if (tag.isEmpty()) s(R.string.automatic) else Catalog.nativeName(tag)
+    }
+
+    /** Gen Cast's own place: the paired TV, what it is playing, and everything one tap can send. */
+    private fun showCast() {
+        begin("cast")
+        heading(s(R.string.phone_cast), s(R.string.phone_cast_subtitle))
+        val target = PhoneLink.tv
+        if (target == null) {
+            card(s(R.string.phone_tv), s(R.string.phone_status_not_connected))
+            button(s(R.string.phone_find_tv), R.drawable.ic_wifi_high_bold) { findTV() }
+            button(s(R.string.phone_scan), R.drawable.ic_magnifying_glass_bold, primary = true) { openScan() }
+            button(s(R.string.phone_connect_address), R.drawable.ic_network_bold) { showConnect() }
+            ensureLibrary()
+            return
+        }
+        card(
+            s(R.string.phone_tv),
+            s(R.string.phone_paired_with, target.name) + "\n" + target.host + ":" + target.port,
+        )
+        button(s(R.string.phone_remote), R.drawable.ic_game_controller_fill) { showRemote() }
+        // Now Playing, the way the TV reports it through the ecosystem core.
+        if (castNowTitle.isNotEmpty()) {
+            card(s(R.string.phone_cast_now), castNowTitle)
+            button(s(R.string.phone_play_pause), R.drawable.ic_play_fill) { sendKey("MEDIA_PLAY_PAUSE") }
+            button(s(R.string.phone_cast_stop), R.drawable.ic_pause_fill) { stopCast() }
+        } else {
+            card(s(R.string.phone_cast_now), s(R.string.phone_cast_nothing))
+        }
+        button(s(R.string.phone_cast_refresh), R.drawable.ic_arrow_clockwise) { refreshCastStatus() }
+        button(s(R.string.phone_open_cinema_tv)) { openOnTv("cinema") }
+        // Cast a film from this phone: an address, or anything already in Continue Watching.
+        body.addView(sectionHead(s(R.string.phone_cast_from_phone)))
+        val url = mobileInput(this, s(R.string.phone_film_address))
+        val name = mobileInput(this, s(R.string.cinema))
+        body.addView(url)
+        body.addView(name)
+        button(s(R.string.phone_cast_send_link), R.drawable.ic_cast_fill, primary = true) {
+            val address = url.text.toString().trim()
+            if (!address.startsWith("http://") && !address.startsWith("https://")) {
+                say(s(R.string.phone_http_address))
+                return@button
+            }
+            val filmName = name.text.toString().trim().ifEmpty { s(R.string.cinema) }
+            GenCast.send(this, address, filmName) { sent ->
+                if (destroyed) return@send
+                say(s(if (sent) R.string.phone_cast_sent else R.string.phone_cast_failed))
+                if (sent) {
+                    castNowTitle = filmName
+                    castNowUrl = address
+                    if (screen == "cast") showCast()
+                }
+            }
+        }
+        val history = History.open().filter { it.named }.distinctBy { it.content }
+        if (history.isNotEmpty()) {
+            body.addView(sectionHead(s(R.string.continue_watching)))
+            val row = mobileRankRow(this, history.map { it.title }, history.associate { it.content to it.part }, ::changed,
+                { showDetail(it) }, { titleMenu(it) })
+            row.layoutParams = LinearLayout.LayoutParams(-1, -2)
+            body.addView(row)
+        }
+        val recent = GenCast.recent(this)
+        if (recent.isNotEmpty()) {
+            body.addView(sectionHead(s(R.string.phone_cast_recent)))
+            recent.forEach { (filmName, link) ->
+                body.add {
+                    mobileListItem(this, "", filmName, link.take(72), ::changed, {
+                        GenCast.send(this@PhoneActivity, link, filmName) { sent ->
+                            if (destroyed) return@send
+                            say(s(if (sent) R.string.phone_cast_sent else R.string.phone_cast_failed))
+                            if (sent) {
+                                castNowTitle = filmName
+                                castNowUrl = link
+                                if (screen == "cast") showCast()
+                            }
+                        }
+                    })
+                }
+            }
+        }
+        ensureLibrary()
+        refreshCastStatus()
+    }
+
+    /** Asked the TV what it is playing; the Gen Cast place rebuilds only when that changed. */
+    private fun refreshCastStatus() {
+        val target = PhoneLink.tv ?: return
+        Os.async({ PhoneLink.request(target, "GET", "/gen/status") }) { result ->
+            if (destroyed) return@async
+            val np = result.getOrNull()?.optJSONObject("nowPlaying") ?: return@async
+            val title = np.optString("title")
+            val link = np.optString("url")
+            if (title == castNowTitle && link == castNowUrl) return@async
+            castNowTitle = title
+            castNowUrl = link
+            if (screen == "cast") showCast()
+        }
+    }
+
+    /** Tells the TV to stop casting and go home; its state clears here through the same answer. */
+    private fun stopCast() {
+        val target = PhoneLink.tv ?: return
+        Os.async({ PhoneLink.request(target, "POST", "/gen/cast/stop") }) { result ->
+            if (destroyed) return@async
+            result.onSuccess {
+                castNowTitle = ""
+                castNowUrl = ""
+                say(s(R.string.phone_cast_stopped))
+                if (screen == "cast") showCast()
+            }
+            result.onFailure { say(it.message ?: s(R.string.phone_cast_failed)) }
+        }
+    }
+
+    /** The TV's appearance, on the phone: theme, text size, motion — the same preferences. */
+    private fun showAppearance() {
+        begin("appearance")
+        back()
+        heading(s(R.string.appearance), s(R.string.look_note))
+        val theme = Os.store[Prefs.theme]
+        listOf("dark" to R.string.theme_dark, "light" to R.string.theme_light, "auto" to R.string.automatic).forEach { (value, label) ->
+            button((if (value == theme) "✓ " else "") + s(label), if (value == theme) R.drawable.ic_check else null) {
+                Os.store[Prefs.theme] = value
+                Os.applyProfile()
+                recreate()
+            }
+        }
+        val size = Os.store[Prefs.textSize]
+        button(s(R.string.text_size) + " · " + (size + 1) + " / " + Ui.TEXT.size, R.drawable.ic_text_aa_bold) {
+            Os.store[Prefs.textSize] = (size + 1).coerceAtMost(Ui.TEXT.lastIndex)
+            Os.applyProfile()
+            recreate()
+        }
+        val motion = Os.store[Prefs.motion]
+        button(s(R.string.motion) + " · " + s(Looks.motion(motion)), R.drawable.ic_waves_fill) {
+            val next = when (motion) {
+                "calm" -> "fluid"
+                "fluid" -> "playful"
+                else -> "calm"
+            }
+            Os.store[Prefs.motion] = next
+            Os.applyProfile()
+            showAppearance()
+        }
+        val reduced = Os.store[Prefs.reduceMotion]
+        button(s(R.string.reduce_motion) + " · " + s(if (reduced) R.string.off else R.string.on), R.drawable.ic_pause_fill) {
+            Os.store[Prefs.reduceMotion] = !reduced
+            Os.applyProfile()
+            showAppearance()
+        }
+    }
+
+    /** The phone speaks the TV's language menu, the same saved choice on both devices. */
+    private fun showLanguage() {
+        begin("language")
+        back()
+        heading(s(R.string.language))
+        val current = Os.store[Prefs.language]
+        Catalog.languages(this).forEach { tag ->
+            val label = if (tag.isEmpty()) s(R.string.automatic) else Catalog.nativeName(tag)
+            button((if (tag == current) "✓ " else "") + label) {
+                Os.store[Prefs.language] = tag
+                recreate()
+            }
+        }
+    }
+
+    /** The shared profiles: switch between them here, create a new one, PIN where the TV asks. */
+    private fun showProfiles() {
+        begin("profiles")
+        back()
+        heading(s(R.string.profiles), s(R.string.profiles_note))
+        val current = Os.profiles.current
+        Os.profiles.all.forEach { p ->
+            val label = (if (p.id == current.id) "✓ " else "") + p.name + if (p.locked) " · PIN" else ""
+            button(label, if (p.locked) R.drawable.ic_lock_simple_fill else R.drawable.ic_user_circle_fill) {
+                when {
+                    p.id == current.id -> say(s(R.string.phone_profile_switched))
+                    p.locked -> showProfilePin(p)
+                    else -> switchProfile(p)
+                }
+            }
+        }
+        val name = mobileInput(this, s(R.string.phone_new_profile))
+        body.addView(name)
+        button(s(R.string.add_profile), R.drawable.ic_plus, primary = true) {
+            val chosen = name.text.toString().trim().take(40)
+            if (chosen.isEmpty()) {
+                say(s(R.string.phone_new_profile))
+                return@button
+            }
+            Os.profiles.put(Os.profiles.create(chosen))
+            showProfiles()
+        }
+    }
+
+    private fun showProfilePin(p: Profile) {
+        begin("profilepin")
+        back()
+        heading(p.name, s(R.string.enter_pin))
+        val pin = mobileInput(this, s(R.string.enter_pin), secret = true)
+        body.addView(pin)
+        button(s(R.string.enter_pin), R.drawable.ic_lock_simple_fill, primary = true) {
+            if (p.unlocks(pin.text.toString())) switchProfile(p) else say(s(R.string.phone_wrong_pin))
+        }
+    }
+
+    private fun switchProfile(p: Profile) {
+        Os.profiles.activate(p.id)
+        Os.applyProfile()
+        say(s(R.string.phone_profile_switched))
+        recreate()
+    }
+
+    /** Software updates from the phone, for the phone package — Android confirms the install. */
+    private fun checkPhoneUpdate() {
+        say(s(R.string.update_checking))
+        Updater.check(this) { result ->
+            if (destroyed) return@check
+            val release = result.getOrNull()
+            if (release == null) {
+                say(s(R.string.phone_update_current))
+                return@check
+            }
+            begin("update")
+            back()
+            heading(s(R.string.update), "Gen TV OS " + release.version)
+            if (release.notes.isNotEmpty()) card(s(R.string.version), release.notes.take(900))
+            button(s(R.string.update_install), R.drawable.ic_arrow_clockwise, primary = true) {
+                say(s(R.string.update_downloading))
+                Updater.install(this, release) { ok ->
+                    if (!destroyed) say(s(if (ok) R.string.phone_update_installing else R.string.update_failed))
+                }
+            }
+        }
     }
 
     /** A small header row with the person's avatar and name; tapping it opens the account page. */
@@ -728,7 +990,16 @@ class PhoneActivity : Activity() {
                     "abort" -> closeColor()
                 }
             }
-            "play" -> say(s(R.string.phone_playing_on_tv, e.optString("title")))
+            "play" -> {
+                castNowTitle = e.optString("title")
+                castNowUrl = e.optString("url")
+                if (screen == "cast") showCast() else say(s(R.string.phone_playing_on_tv, castNowTitle))
+            }
+            "cast" -> if (e.optString("action") == "stop") {
+                castNowTitle = ""
+                castNowUrl = ""
+                if (screen == "cast") showCast()
+            }
         }
     }
 
@@ -848,6 +1119,8 @@ class PhoneActivity : Activity() {
         addHero(title, { playTitle(title) }, { if (title.episodes.isNotEmpty()) showEpisodes(title) }, showInfo = false)
         if (title.description.isNotEmpty()) card(s(R.string.info), title.description)
         if (title.type == "series" || title.episodes.isNotEmpty()) button(s(R.string.episodes), R.drawable.ic_film_slate_fill) { showEpisodes(title) }
+        // Gen Cast has a visible place here too, not only in the long-press menu.
+        button(s(R.string.phone_cast), R.drawable.ic_cast_fill) { playTitle(title, cast = true) }
         if (fetch) Os.async({ Cinema.details(title) }) { result ->
             if (destroyed || generation != navigation) return@async
             val detailed = result.getOrNull() ?: title
@@ -904,7 +1177,7 @@ class PhoneActivity : Activity() {
         body.addView(row)
     }
 
-    private val mediaScreens = setOf("home", "tv", "library", "search")
+    private val mediaScreens = setOf("home", "tv", "cast", "library", "search")
 
     private fun ensureLibrary() {
         if (!catalogsLoaded && !loadingLibrary) loadLibrary()
@@ -1123,6 +1396,7 @@ class PhoneActivity : Activity() {
         val keys = listOf(
             s(R.string.phone_up) to "DPAD_UP", s(R.string.phone_down) to "DPAD_DOWN", s(R.string.phone_left) to "DPAD_LEFT", s(R.string.phone_right) to "DPAD_RIGHT",
             s(R.string.key_enter) to "ENTER", s(R.string.button_back) to "BACK", s(R.string.button_home) to "HOME",
+            s(R.string.phone_play_pause) to "MEDIA_PLAY_PAUSE", s(R.string.phone_vol_up) to "VOLUME_UP", s(R.string.phone_vol_down) to "VOLUME_DOWN",
         )
         keys.forEach { (label, key) -> button(label) { sendKey(key) } }
         button(s(R.string.phone_open_cinema_tv)) { openOnTv("cinema") }
@@ -1219,6 +1493,7 @@ class PhoneActivity : Activity() {
             player != null -> closePlayer()
             screen == "episodes" -> detailTitle?.let { showDetail(it, fetch = false) } ?: showTab(tab)
             screen == "detail" -> showTab(tab)
+            screen in setOf("appearance", "language", "profiles", "profilepin", "update") -> showTab(Tab.TV)
             screen in setOf("direct", "connect", "remote", "adb", "results", "error", "person") -> showTab(tab)
             tab != Tab.HOME -> showHome()
             else -> super.onBackPressed()

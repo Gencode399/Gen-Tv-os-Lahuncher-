@@ -712,4 +712,24 @@
     <string name="phone_color_failed">The TV could not be calibrated</string>
     <string name="phone_color_needs_tv">Pair the phone with the TV first</string>
     <string name="phone_playing_on_tv">Playing on the TV: %1$s</string>
+    <string name="phone_tv_subtitle">Pair, cast, and control your TV</string>
+    <string name="phone_cast_subtitle">Films from this phone, on the big screen</string>
+    <string name="phone_cast_now">Now playing on your TV</string>
+    <string name="phone_cast_nothing">Nothing is playing on your TV right now</string>
+    <string name="phone_cast_stop">Stop on TV</string>
+    <string name="phone_cast_stopped">Stopped on your TV</string>
+    <string name="phone_cast_send_link">Cast to TV</string>
+    <string name="phone_cast_from_phone">Cast a film from this phone</string>
+    <string name="phone_cast_recent">Cast again</string>
+    <string name="phone_cast_refresh">Refresh</string>
+    <string name="phone_this_phone">This phone</string>
+    <string name="phone_wrong_pin">Wrong PIN</string>
+    <string name="phone_profile_switched">Profile switched</string>
+    <string name="phone_new_profile">New profile</string>
+    <string name="phone_update_current">Gen TV OS is up to date</string>
+    <string name="phone_update_installing">Android will ask you to confirm the installation</string>
+    <string name="phone_play_pause">Play / pause</string>
+    <string name="phone_vol_up">Volume up</string>
+    <string name="phone_vol_down">Volume down</string>
+    <string name="phone_starting">Starting Gen TV OS…</string>
 </resources>

@@ -65,6 +65,13 @@ object Os {
         add(Core.Service("look", R.string.appearance, listOf("engine", "profiles", "screen")) { applyProfile() })
         if (BuildConfig.FLAVOR != "phone") add(Core.Service("access", R.string.core_access, listOf("store"), early = false) { tv.gen.os.setup.Access.heal(app) })
         add(Core.Service("network", R.string.network, early = false, state = { localized(app).getString(if (online) R.string.connected else R.string.not_connected) }) { watchNetwork() })
+        // The phone link (discovery, pairing, Gen Cast) is a core service like everything else:
+        // Core starts it when the screen is quiet and starts it again when its bind failed.
+        // The phone flavor never listens for TVs.
+        if (BuildConfig.FLAVOR != "phone") add(Core.Service("companion", R.string.phone_cast, listOf("store"), early = false,
+            state = { if (tv.gen.os.system.CompanionService.running) localized(app).getString(R.string.phone_status_connected) else localized(app).getString(R.string.phone_status_not_connected) }) {
+            tv.gen.os.system.CompanionService.start(app)
+        })
         add(Core.Service("pictures", R.string.core_pictures, early = false, trim = { Images.trim(it) }, state = { "${Images.held() shr 20} MB" }) {})
         // Memory and device tuning are core services, not a separate Gen Boost screen.
         add(Core.Service("memory", R.string.core_memory, listOf("apps"), early = false, state = { Boost.memory().let { (free, _) -> Boost.size(free) } }) { Boost.start() })
@@ -141,8 +148,9 @@ object Os {
 class GenApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // CompanionService moved into Gen OS Core (the "companion" part in Os.parts):
+        // it starts with the rest and is restarted by Core when it fails.
         Os.boot(this)
-        if (BuildConfig.FLAVOR != "phone") Os.main.postDelayed({ tv.gen.os.system.CompanionService.start(this) }, 2000)
     }
 
     /** The system is short of memory, or another app came to the front and needs it more. */
